@@ -508,19 +508,20 @@ const DefaultSidebar = () => {
           <div className="admin-topbar-left">
             <button
               type="button"
-              className="sidebar-action-btn"
+              className="admin-mobile-menu-btn"
               style={{ display: isMobileMenuOpen ? 'none' : undefined }}
               onClick={() => setIsMobileMenuOpen(true)}
-              title="Toggle Menu"
+              title="Open Menu"
+              aria-label="Open Navigation Menu"
             >
-              <Menu size={20} />
+              <Menu size={19} />
             </button>
 
             <div className="admin-breadcrumb-area">
               <div className="admin-breadcrumb-trail">
                 <span>{isAdmin ? 'ADMINISTRATION' : 'MEMBER PORTAL'}</span>
                 <ChevronRight size={12} color="#94a3b8" />
-                <span>{location.pathname.split('/').filter(Boolean)[1] || 'OVERVIEW'}</span>
+                <span>{(location.pathname.split('/').filter(Boolean)[1] || 'OVERVIEW').replace(/-/g, ' ')}</span>
               </div>
               <h1 className="admin-page-heading">{headerTitle}</h1>
             </div>
@@ -626,20 +627,11 @@ const DefaultSidebar = () => {
             {/* LANGUAGE SWITCH BUTTON */}
             <button
               type="button"
-              className="admin-notif-btn"
+              className="admin-notif-btn admin-lang-btn"
               onClick={() => changeLanguage(language === 'en' ? 'ta' : 'en')}
               title={language === 'en' ? 'Switch to தமிழ் (Tamil)' : 'Switch to English'}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-                padding: '0 10px',
-                width: 'auto',
-                fontWeight: 600,
-                fontSize: 12.5,
-              }}
             >
-              <Globe size={15} color="#2563eb" />
+              <Globe size={15} color="#2E7D32" />
               <span>{language === 'en' ? 'தமிழ்' : 'ENG'}</span>
             </button>
 

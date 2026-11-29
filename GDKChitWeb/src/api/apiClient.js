@@ -48,25 +48,37 @@ const safeJson = async (response) => {
   throw new Error(`Unexpected response: ${text.substring(0, 200)}`);
 };
 
+let refreshPromise = null;
+
 const refreshAccessToken = async () => {
-  const refreshToken = tokenStore.getRefreshToken();
-  if (!refreshToken) {
-    throw new Error('No refresh token');
+  if (refreshPromise) return refreshPromise;
+
+  refreshPromise = (async () => {
+    const refreshToken = tokenStore.getRefreshToken();
+    if (!refreshToken) {
+      throw new Error('No refresh token');
+    }
+
+    const response = await fetch(`${API_URL}/auth/refresh-token`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refreshToken }),
+    });
+
+    const data = await safeJson(response);
+    if (!response.ok || !data?.success) {
+      throw new Error(data?.message || 'Refresh failed');
+    }
+
+    tokenStore.setTokens(data.data.accessToken, refreshToken);
+    return data.data.accessToken;
+  })();
+
+  try {
+    return await refreshPromise;
+  } finally {
+    refreshPromise = null;
   }
-
-  const response = await fetch(`${API_URL}/auth/refresh-token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refreshToken }),
-  });
-
-  const data = await safeJson(response);
-  if (!response.ok || !data?.success) {
-    throw new Error(data?.message || 'Refresh failed');
-  }
-
-  tokenStore.setTokens(data.data.accessToken, refreshToken);
-  return data.data.accessToken;
 };
 
 const makeRequest = async (path, options = {}) => {

@@ -653,9 +653,6 @@ const GroupCard = () => {
                         <span className="gc-hero-branch">Periyanayagi Amman Chit Funds</span>
                       </div>
                       <h2 className="gc-hero-name">{selectedGroup.groupName || selectedGroup.group_name}</h2>
-                      <p className="gc-hero-sub">
-                        Registered Scheme Code #{selectedGroup.id} • Maturing {selectedGroup.estimatedPayDate || selectedGroup.endDate || 'Standard Schedule'}
-                      </p>
                     </div>
                   </div>
 

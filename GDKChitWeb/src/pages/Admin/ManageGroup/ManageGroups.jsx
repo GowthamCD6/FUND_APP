@@ -74,8 +74,8 @@ const ManageGroups = () => {
 
   // ── Month offset calculation helpers ───────────────────────
   const getPeriodFromOffset = useCallback((offset) => {
-    const date = new Date();
-    date.setMonth(date.getMonth() + offset);
+    const now = new Date();
+    const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
     return {
       month: date.getMonth(),
       year: date.getFullYear(),
@@ -84,8 +84,8 @@ const ManageGroups = () => {
   }, []);
 
   const getMonthLabel = useCallback((offset) => {
-    const date = new Date();
-    date.setMonth(date.getMonth() + offset);
+    const now = new Date();
+    const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
     return date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
   }, []);
 
@@ -153,23 +153,23 @@ const ManageGroups = () => {
     return Math.max(0, diffDays);
   }, [selectedGroup]);
 
-  // Load snapshot when group or month changes
+  // Reset month offset & load group members only when the selected group ID changes
   useEffect(() => {
     if (selectedGroup?.id) {
-      loadMonthSnapshot(selectedGroup.id, currentMonth);
-      loadGroupMembers(selectedGroup.id);
-    }
-  }, [selectedGroup?.id, currentMonth, loadMonthSnapshot, loadGroupMembers]);
-
-  // Reset month offset when selectedGroup changes
-  useEffect(() => {
-    if (selectedGroup) {
       setCurrentMonth(0);
+      loadGroupMembers(selectedGroup.id);
     } else {
       setMonthlySnapshot(null);
       setGroupMembers([]);
     }
-  }, [selectedGroup]);
+  }, [selectedGroup?.id, loadGroupMembers]);
+
+  // Load month snapshot whenever selected group ID or currentMonth changes
+  useEffect(() => {
+    if (selectedGroup?.id) {
+      loadMonthSnapshot(selectedGroup.id, currentMonth);
+    }
+  }, [selectedGroup?.id, currentMonth, loadMonthSnapshot]);
 
   // Check if viewing month is start month
   const isStartMonth = useMemo(() => {

@@ -294,6 +294,7 @@ const UserHome = () => {
             <span>ஸ்ரீ பெரியநாயகி அம்மன் CHIT FUNDS • Est. 1999</span>
           </div>
           <h1 className="uh-name">{t('Welcome Back!')} {displayName}</h1>
+          <p className="uh-subtitle">{t('Official Member Dashboard • Regulated Chit Savings & Reverse Auctions')}</p>
         </div>
 
         <div className="uh-header-actions">
@@ -307,7 +308,7 @@ const UserHome = () => {
               <div className="uh-portfolio-pill-label">{t('Total Amount Invested')}</div>
               <div className="uh-portfolio-pill-value">{formatINR(totalPaid)}</div>
             </div>
-            <ArrowRight size={16} color="var(--primary)" />
+            <ArrowRight size={16} color="#1B3322" />
           </div>
 
           {/* Notifications Center */}
@@ -330,7 +331,7 @@ const UserHome = () => {
         <div className="uh-metric-card" onClick={() => navigate('/user/group-card')} style={{ cursor: 'pointer' }}>
           <div className="uh-metric-head">
             <span className="uh-metric-label">{t('Active Groups')}</span>
-            <div className="uh-metric-icon">
+            <div className="uh-metric-icon" style={{ background: '#f0fdf4', color: '#166534' }}>
               <Users size={18} />
             </div>
           </div>
@@ -373,11 +374,11 @@ const UserHome = () => {
         <div className="uh-metric-card">
           <div className="uh-metric-head">
             <span className="uh-metric-label">{t('Member Standing')}</span>
-            <div className="uh-metric-icon" style={{ background: '#eff6ff', color: '#1e40af' }}>
+            <div className="uh-metric-icon" style={{ background: '#eff6ff', color: '#2563eb' }}>
               <ShieldCheck size={18} />
             </div>
           </div>
-          <div className="uh-metric-value" style={{ color: '#1e40af', fontSize: '20px' }}>
+          <div className="uh-metric-value" style={{ color: '#2563eb', fontSize: '20px' }}>
             {t('Verified / Eligible')}
           </div>
           <p className="uh-metric-subtext">
@@ -386,10 +387,10 @@ const UserHome = () => {
         </div>
       </div>
 
-      {/* ── CHIT FUND CORE OPERATIONS (4 ACTION CARDS) ── */}
+      {/* ── CHIT FUND CORE OPERATIONS (6 ACTION CARDS) ── */}
       <div>
         <h2 className="uh-section-title">
-          <Landmark size={20} color="var(--primary)" />
+          <Landmark size={20} color="#1B3322" />
           <span>Chit Fund Core Operations</span>
         </h2>
         <div className="uh-actions-grid">
@@ -398,7 +399,7 @@ const UserHome = () => {
               <div className="uh-action-icon" style={{ background: '#eff6ff', color: '#1e40af' }}>
                 <Users size={22} />
               </div>
-              <ArrowRight size={18} color="var(--subtle)" />
+              <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
               <h3 className="uh-action-title">Join a Chit Group</h3>
@@ -415,7 +416,7 @@ const UserHome = () => {
               <div className="uh-action-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
                 <FileText size={22} />
               </div>
-              <ArrowRight size={18} color="var(--subtle)" />
+              <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
               <h3 className="uh-action-title">Digital Passbook & Ledger</h3>
@@ -432,7 +433,7 @@ const UserHome = () => {
               <div className="uh-action-icon" style={{ background: '#fef2f2', color: '#dc2626' }}>
                 <Gavel size={22} />
               </div>
-              <ArrowRight size={18} color="var(--subtle)" />
+              <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
               <h3 className="uh-action-title">Live Reverse Auction</h3>
@@ -449,7 +450,7 @@ const UserHome = () => {
               <div className="uh-action-icon" style={{ background: '#f5f3ff', color: '#6d28d9' }}>
                 <Coins size={22} />
               </div>
-              <ArrowRight size={18} color="var(--subtle)" />
+              <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
               <h3 className="uh-action-title">Smart Finance & Loans</h3>
@@ -466,7 +467,7 @@ const UserHome = () => {
               <div className="uh-action-icon" style={{ background: '#fdf2f8', color: '#db2777' }}>
                 <Bell size={22} />
               </div>
-              <ArrowRight size={18} color="var(--subtle)" />
+              <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
               <h3 className="uh-action-title">Notifications & Activity</h3>
@@ -483,7 +484,7 @@ const UserHome = () => {
               <div className="uh-action-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
                 <MessageSquare size={22} />
               </div>
-              <ArrowRight size={18} color="var(--subtle)" />
+              <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
               <h3 className="uh-action-title">Chit Messages & Support</h3>
@@ -502,10 +503,10 @@ const UserHome = () => {
         <div className="uh-schemes-header-row">
           <div>
             <h2 className="uh-section-title" style={{ margin: 0 }}>
-              <Award size={20} color="var(--primary)" />
+              <Award size={20} color="#1B3322" />
               <span>Official 20-Month Chit Schemes</span>
             </h2>
-            <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--muted)' }}>
+            <p style={{ margin: '4px 0 0', fontSize: 13, color: '#64748B' }}>
               Fully audited chit investment cycles regulated under the Reserve Bank of India & Chit Funds Act
             </p>
           </div>
@@ -601,7 +602,7 @@ const UserHome = () => {
       {/* ── EXPLORE GDK CHITFUNDS (4 CARDS WITH ASSETS) ── */}
       <div>
         <h2 className="uh-section-title">
-          <Globe size={20} color="var(--primary)" />
+          <Globe size={20} color="#1B3322" />
           <span>Explore GDK ChitFunds Portal</span>
         </h2>
         <div className="uh-explore-grid">

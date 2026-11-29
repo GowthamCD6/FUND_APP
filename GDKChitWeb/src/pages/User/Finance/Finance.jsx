@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import Lottie from 'lottie-react';
 import financeAnimation from '../../../animation/Finance.json';
+
+const LottieComponent = Lottie.default || Lottie;
 import {
   Coins, Briefcase, UserCheck, ShieldCheck, Zap, Headphones,
   CheckCircle2, ChevronDown, ChevronUp, Phone, Mail, Clock,
@@ -106,7 +108,7 @@ const Finance = () => {
         </div>
 
         <div className="fin-hero-animation-wrap">
-          <Lottie
+          <LottieComponent
             animationData={financeAnimation}
             loop={true}
             autoplay={true}
