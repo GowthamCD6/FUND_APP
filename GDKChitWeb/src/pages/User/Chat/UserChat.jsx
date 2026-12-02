@@ -9,7 +9,7 @@ const UserChat = () => {
   const [selectedChat, setSelectedChat] = useState(null);
 
   return (
-    <div className="chat-container">
+    <div className={`chat-container ${selectedChat ? 'has-selected-chat' : ''}`}>
       <div className="chat-sidebar">
         <ChatList 
           onSelectChat={setSelectedChat} 

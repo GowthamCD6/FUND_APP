@@ -38,8 +38,9 @@ server.on('upgrade', (request, socket, head) => {
   }
 });
 
-// Store active auction sessions
+// Store active auction sessions & setup sessions (including admin-private privilege configuration)
 const auctionSessions = new Map();
+const setupSessions = new Map(); // String(groupId) -> { auctionId, groupId, groupName, auctionType, participantIds, joinedIds, declinedIds, cycleMonth, collectionPeriod, isRerun, drawStrategy, privilegedWinnerId }
 const clientSessions = new Map();
 
 // WebSocket connection handler
@@ -86,16 +87,36 @@ wss.on('connection', (ws, req) => {
       ).catch(err => console.error('Error auto-expiring stale auctions on connect:', err));
 
       // Check for active or setup auctions for this user in the database on connection (only within last 2 hours)
-      db.promise().query(
-        `SELECT ga.id as auction_id, ga.group_id, ga.auction_type, ga.initial_amount, ga.duration, ga.status, g.group_name, gap.joined_status
-         FROM group_auctions ga
-         JOIN \`groups\` g ON ga.group_id = g.id
-         JOIN group_auction_participants gap ON ga.id = gap.auction_id
-         WHERE gap.user_id = ? 
-           AND ga.status IN ('setup', 'active')
-           AND ga.created_at >= NOW() - INTERVAL 2 HOUR`,
-        [finalUserId]
-      ).then(async ([rows]) => {
+      const fetchOnConnectQuery = async () => {
+        try {
+          const [rows] = await db.promise().query(
+            `SELECT ga.id as auction_id, ga.group_id, ga.auction_type, ga.initial_amount, ga.duration, ga.status,
+                    ga.cycle_month, ga.is_rerun, g.group_name, gap.joined_status
+             FROM group_auctions ga
+             JOIN \`groups\` g ON ga.group_id = g.id
+             JOIN group_auction_participants gap ON ga.id = gap.auction_id
+             WHERE gap.user_id = ? 
+               AND ga.status IN ('setup', 'active')
+               AND ga.created_at >= NOW() - INTERVAL 2 HOUR`,
+            [finalUserId]
+          );
+          return rows;
+        } catch (_) {
+          const [rows] = await db.promise().query(
+            `SELECT ga.id as auction_id, ga.group_id, ga.auction_type, ga.initial_amount, ga.duration, ga.status, g.group_name, gap.joined_status
+             FROM group_auctions ga
+             JOIN \`groups\` g ON ga.group_id = g.id
+             JOIN group_auction_participants gap ON ga.id = gap.auction_id
+             WHERE gap.user_id = ? 
+               AND ga.status IN ('setup', 'active')
+               AND ga.created_at >= NOW() - INTERVAL 2 HOUR`,
+            [finalUserId]
+          );
+          return rows;
+        }
+      };
+
+      fetchOnConnectQuery().then(async (rows) => {
         for (const row of rows) {
           if (row.status === 'setup' && row.joined_status === 'pending') {
             try {
@@ -105,12 +126,15 @@ wss.on('connection', (ws, req) => {
               );
               const participantIds = parts.map(p => p.user_id);
               if (ws.readyState === WebSocket.OPEN) {
+                // Sanitized invitation alert: NEVER expose privilegedWinnerId or drawStrategy
                 ws.send(JSON.stringify({
                   type: 'auction_created_alert',
                   data: {
                     groupId: row.group_id,
                     groupName: row.group_name,
                     auctionType: row.auction_type,
+                    cycleMonth: row.cycle_month || null,
+                    isRerun: Boolean(row.is_rerun),
                     participantIds
                   }
                 }));
@@ -139,6 +163,22 @@ wss.on('connection', (ws, req) => {
           }
         }
       }).catch(err => console.error('Error fetching active/setup auctions on connection:', err));
+
+      // If admin connects, sync current participant join statuses from setupSessions
+      if (verifiedRole === 'admin') {
+        setupSessions.forEach((sess) => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({
+              type: 'auction_participants_sync',
+              data: {
+                groupId: sess.groupId,
+                joinedUserIds: Array.from(sess.joinedIds || []),
+                declinedUserIds: Array.from(sess.declinedIds || []),
+              }
+            }));
+          }
+        });
+      }
 
       return true;
     } catch (err) {
@@ -682,10 +722,39 @@ async function handleAuctionMessage(type, data, clientId, userType) {
               `SELECT id FROM user_grouping WHERE group_id = ? AND user_id = ? LIMIT 1`,
               [groupId, client.userId]
             );
-            const [existingWins] = await db.promise().query(
-              `SELECT id FROM group_auction_winners WHERE group_id = ? AND winner_user_id = ? AND deleted_at IS NULL LIMIT 1`,
-              [groupId, client.userId]
-            );
+
+            // Check if current auction session is a re-run for a specific collection period
+            const sess = setupSessions.get(String(groupId));
+            let isRerunPeriod = Boolean(sess?.isRerun && sess?.collectionPeriod);
+            let rerunPeriod = sess?.collectionPeriod || null;
+
+            if (!isRerunPeriod) {
+              try {
+                const [rerunRows] = await db.promise().query(
+                  `SELECT is_rerun, collection_period FROM group_auctions
+                   WHERE group_id = ? AND status IN ('setup', 'active', 'paused')
+                   ORDER BY id DESC LIMIT 1`,
+                  [groupId]
+                );
+                if (rerunRows.length > 0 && rerunRows[0].is_rerun && rerunRows[0].collection_period) {
+                  isRerunPeriod = true;
+                  rerunPeriod = new Date(rerunRows[0].collection_period).toISOString().split('T')[0];
+                }
+              } catch (_) {}
+            }
+
+            const [existingWins] = isRerunPeriod && rerunPeriod
+              ? await db.promise().query(
+                  `SELECT id FROM group_auction_winners
+                   WHERE group_id = ? AND winner_user_id = ? AND collection_period != ? AND deleted_at IS NULL LIMIT 1`,
+                  [groupId, client.userId, rerunPeriod]
+                )
+              : await db.promise().query(
+                  `SELECT id FROM group_auction_winners
+                   WHERE group_id = ? AND winner_user_id = ? AND deleted_at IS NULL LIMIT 1`,
+                  [groupId, client.userId]
+                );
+
             const [overdueRows] = await db.promise().query(
               `SELECT id FROM monthly_collections WHERE group_id = ? AND user_id = ? AND status = 'overdue' AND deleted_at IS NULL LIMIT 1`,
               [groupId, client.userId]
@@ -705,6 +774,7 @@ async function handleAuctionMessage(type, data, clientId, userType) {
               client.ws.send(JSON.stringify({
                 type: 'eligibility_status',
                 data: {
+                  groupId,
                   isEligible,
                   reason,
                   isMember,
@@ -723,20 +793,43 @@ async function handleAuctionMessage(type, data, clientId, userType) {
     
     case 'setup_auction':
       if (userType === 'admin') {
-        const { groupId, type: auctionType, participantIds } = data;
+        const {
+          groupId,
+          type: auctionType,
+          participantIds = [],
+          cycleMonth = null,
+          collectionPeriod = null,
+          isRerun = false,
+          drawStrategy = 'random',
+          privilegedWinnerId = null,
+        } = data;
         try {
           // A. Mark any previous setup/active auctions for this group as ended
           await db.promise().query(
-            "UPDATE group_auctions SET status = 'ended' WHERE group_id = ? AND status IN ('setup', 'active')",
+            "UPDATE group_auctions SET status = 'ended' WHERE group_id = ? AND status IN ('setup', 'active', 'paused')",
             [groupId]
           );
 
-          // B. Create a new auction entry with status 'setup'
-          const [result] = await db.promise().query(
-            "INSERT INTO group_auctions (group_id, auction_type, initial_amount, duration, status) VALUES (?, ?, ?, ?, ?)",
-            [groupId, auctionType, 0.00, 300, 'setup']
-          );
-          const auctionId = result.insertId;
+          // B. Create a new auction entry with status 'setup' (keeping privileged_winner_id admin-only)
+          let auctionId;
+          const cleanStrategy = drawStrategy === 'privilege' || drawStrategy === 'manual' ? 'privilege' : 'random';
+          const privWinnerNum = cleanStrategy === 'privilege' && privilegedWinnerId ? Number(privilegedWinnerId) : null;
+          const cleanPeriod = collectionPeriod ? String(collectionPeriod).split('T')[0] : null;
+          try {
+            const [result] = await db.promise().query(
+              `INSERT INTO group_auctions
+               (group_id, auction_type, initial_amount, duration, status, cycle_month, collection_period, is_rerun, draw_strategy, privileged_winner_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              [groupId, auctionType, 0.00, 300, 'setup', cycleMonth ? Number(cycleMonth) : null, cleanPeriod, isRerun ? 1 : 0, cleanStrategy, privWinnerNum]
+            );
+            auctionId = result.insertId;
+          } catch (_) {
+            const [result] = await db.promise().query(
+              "INSERT INTO group_auctions (group_id, auction_type, initial_amount, duration, status) VALUES (?, ?, ?, ?, ?)",
+              [groupId, auctionType, 0.00, 300, 'setup']
+            );
+            auctionId = result.insertId;
+          }
 
           // C. Add the participants to the auction
           if (participantIds && participantIds.length > 0) {
@@ -756,17 +849,64 @@ async function handleAuctionMessage(type, data, clientId, userType) {
           );
           const groupName = rows[0]?.group_name || 'Group';
 
-          // E. Broadcast setup alert to selected participants
-          clientSessions.forEach((session, cid) => {
-            const match = participantIds && participantIds.map(pid => pid.toString()).includes(session.userId?.toString());
+          // Store setup session metadata in memory (privilegedWinnerId strictly kept server/admin-side)
+          setupSessions.set(String(groupId), {
+            auctionId,
+            groupId: Number(groupId),
+            groupName,
+            auctionType,
+            participantIds: participantIds.map(pid => String(pid)),
+            joinedIds: new Set(),
+            declinedIds: new Set(),
+            cycleMonth: cycleMonth ? Number(cycleMonth) : null,
+            collectionPeriod: cleanPeriod,
+            isRerun: Boolean(isRerun),
+            drawStrategy: cleanStrategy,
+            privilegedWinnerId: privWinnerNum ? String(privWinnerNum) : null,
+          });
+
+          // E. Broadcast setup alert to selected participants (NEVER include privilegedWinnerId or drawStrategy!)
+          const safeAlertData = {
+            groupId,
+            groupName,
+            auctionType, // 'betting' or 'random'
+            cycleMonth: cycleMonth ? Number(cycleMonth) : null,
+            isRerun: Boolean(isRerun),
+            participantIds
+          };
+
+          const participantIdSet = new Set((participantIds || []).map(pid => String(pid)));
+          clientSessions.forEach((session) => {
+            const match = participantIdSet.has(String(session.userId));
             if (match && session.ws.readyState === WebSocket.OPEN) {
               session.ws.send(JSON.stringify({
                 type: 'auction_created_alert',
+                data: safeAlertData
+              }));
+            }
+          });
+
+          // Also broadcast via realtimeBroadcastService (reaches users connected on Chat WS)
+          try {
+            realtimeBroadcastService.broadcastAuctionAlert(safeAlertData, participantIds);
+          } catch (_) {}
+
+          // Dispatch FCM Push Notification so mobile app users receive invitation even when backgrounded
+          fcmPushService.sendAuctionInvitationAlert(groupId, auctionType, participantIds, {
+            cycleMonth: cycleMonth ? Number(cycleMonth) : null,
+            isRerun: Boolean(isRerun),
+          }).catch(err => console.error('Error sending FCM auction invitation alert:', err?.message));
+
+          // Acknowledge back to Admin sessions
+          clientSessions.forEach((session) => {
+            if (String(session.userType).toLowerCase() === 'admin' && session.ws.readyState === WebSocket.OPEN) {
+              session.ws.send(JSON.stringify({
+                type: 'auction_setup_confirmed',
                 data: {
                   groupId,
-                  groupName,
-                  auctionType, // 'betting' or 'random'
-                  participantIds
+                  auctionId,
+                  joinedUserIds: [],
+                  declinedUserIds: [],
                 }
               }));
             }
@@ -781,89 +921,162 @@ async function handleAuctionMessage(type, data, clientId, userType) {
       if (userType === 'admin') {
         const { groupId, duration, finalValue, winner, initialAmount } = data;
         const rollInitialAmount = Number(initialAmount) || 0;
+        const rollDurationMs = Number(duration) || 30000;
+
+        // Enforce server-stored privileged winner if configured (still NEVER disclosed to users during roll)
+        const sess = setupSessions.get(String(groupId));
+        let resolvedWinner = winner;
+        let resolvedFinalValue = finalValue;
+
+        if (sess && sess.drawStrategy === 'privilege' && sess.privilegedWinnerId && !resolvedWinner) {
+          const privIdx = sess.participantIds.findIndex(id => String(id) === String(sess.privilegedWinnerId));
+          const maxDice = Math.min(Math.max(sess.participantIds.length, 1), 6);
+          if (privIdx >= 0) {
+            resolvedFinalValue = (privIdx % maxDice) + 1;
+            const [uRows] = await db.promise().query('SELECT id, name, phone FROM users WHERE id = ? LIMIT 1', [sess.privilegedWinnerId]);
+            if (uRows.length > 0) {
+              resolvedWinner = {
+                id: String(uRows[0].id),
+                userId: uRows[0].id,
+                name: uRows[0].name,
+                phone: uRows[0].phone,
+                avatar: (uRows[0].name || 'U').substring(0, 2).toUpperCase(),
+              };
+            }
+          }
+        }
+
         try {
-          // Update state in database — store initial_amount too
           db.promise().query(
             "UPDATE group_auctions SET status = 'active', initial_amount = ?, duration = ? WHERE group_id = ? AND status = 'setup'",
-            [rollInitialAmount, Math.floor(duration / 1000), groupId]
+            [rollInitialAmount, Math.floor(rollDurationMs / 1000), groupId]
           );
         } catch (err) {
           console.error('Error updating auction status to active (roll_dice) in DB:', err);
         }
-        // Broadcast dice rolling to all users
-        clientSessions.forEach((session, cid) => {
+
+        // Broadcast normal dice rolling event — NEVER include any privilege indicator
+        clientSessions.forEach((session) => {
           if (session.ws.readyState === WebSocket.OPEN) {
             session.ws.send(JSON.stringify({
               type: 'dice_rolling',
               data: {
                 groupId,
-                duration,
-                finalValue,
-                winner,
+                duration: rollDurationMs,
+                finalValue: resolvedFinalValue,
+                winner: resolvedWinner,
                 initialAmount: rollInitialAmount,
               }
             }));
           }
         });
 
-        // Auto-save the random auction winner to the database after dice roll completes (30s)
-        if (winner) {
-          const rollDurationMs = Number(duration) || 30000;
-          setTimeout(() => {
-            // Mark auction as ended
-            db.promise().query(
-              "UPDATE group_auctions SET status = 'ended' WHERE group_id = ? AND status IN ('setup', 'active')",
-              [groupId]
-            ).catch(err => console.error('Error ending random auction in DB:', err));
-
-            // Save winner to group_auction_winners — use initialAmount as the amount taken
-            saveAuctionWinnerToDb(groupId, {
-              userId: winner.id || winner.userId,
-              userName: winner.name || winner.userName,
-              amount: rollInitialAmount,
-            });
-            console.log(`🎲 Random auction winner auto-saved after ${rollDurationMs / 1000}s: ${winner.name || winner.userName}, Amount: ₹${rollInitialAmount}`);
-          }, rollDurationMs);
-        }
+        // Mark group_auctions as ended after the dice animation finishes;
+        // Admin explicitly confirms Month X via /admin/groups/saveAuctionWinner (or re-runs cleanly)
+        setTimeout(() => {
+          db.promise().query(
+            "UPDATE group_auctions SET status = 'ended' WHERE group_id = ? AND status IN ('setup', 'active')",
+            [groupId]
+          ).catch(err => console.error('Error ending random auction in DB:', err));
+          console.log(`🎲 Random draw animation completed after ${rollDurationMs / 1000}s for group ${groupId}`);
+        }, rollDurationMs);
       }
       break;
     
-    case 'user_joined_auction':
-      if (userType === 'user' || userType === 'User') {
-        const { groupId, userId } = data;
+    case 'join_auction':
+    case 'user_joined_auction': {
+      const client = clientSessions.get(clientId);
+      const groupId = data?.groupId;
+      const userId = String(client?.userId || data?.userId || '');
+      if (groupId && userId) {
         try {
-          // A. Find the active/setup auction for this group
           const [auctions] = await db.promise().query(
-            "SELECT id FROM group_auctions WHERE group_id = ? AND status IN ('setup', 'active') LIMIT 1",
+            "SELECT id FROM group_auctions WHERE group_id = ? AND status IN ('setup', 'active') ORDER BY id DESC LIMIT 1",
             [groupId]
           );
 
           if (auctions.length > 0) {
             const auctionId = auctions[0].id;
-            // B. Update participant status to 'joined'
             await db.promise().query(
               "UPDATE group_auction_participants SET joined_status = 'joined', joined_at = NOW() WHERE auction_id = ? AND user_id = ?",
               [auctionId, userId]
             );
           }
 
-          // C. Broadcast to admins that a user has joined
-          clientSessions.forEach((session, cid) => {
-            if ((session.userType === 'admin' || session.userType === 'Admin') && session.ws.readyState === WebSocket.OPEN) {
+          const sess = setupSessions.get(String(groupId));
+          if (sess) {
+            sess.joinedIds.add(String(userId));
+            sess.declinedIds.delete(String(userId));
+          }
+
+          const joinedUserIds = sess ? Array.from(sess.joinedIds) : [String(userId)];
+
+          // Broadcast to admins that this user has approved/joined
+          clientSessions.forEach((session) => {
+            if (String(session.userType).toLowerCase() === 'admin' && session.ws.readyState === WebSocket.OPEN) {
               session.ws.send(JSON.stringify({
                 type: 'user_joined_auction',
                 data: {
                   groupId,
-                  userId
+                  userId: String(userId),
+                  joinedUserIds,
                 }
               }));
             }
           });
+
+          // Acknowledge back to the joining user
+          if (client?.ws?.readyState === WebSocket.OPEN) {
+            client.ws.send(JSON.stringify({
+              type: 'user_join_ack',
+              data: { groupId, userId: String(userId), joined: true }
+            }));
+          }
         } catch (err) {
           console.error('Error updating user join status in DB:', err);
         }
       }
       break;
+    }
+
+    case 'user_declined_auction': {
+      const client = clientSessions.get(clientId);
+      const groupId = data?.groupId;
+      const userId = String(client?.userId || data?.userId || '');
+      if (groupId && userId) {
+        try {
+          const [auctions] = await db.promise().query(
+            "SELECT id FROM group_auctions WHERE group_id = ? AND status IN ('setup', 'active') ORDER BY id DESC LIMIT 1",
+            [groupId]
+          );
+          if (auctions.length > 0) {
+            try {
+              await db.promise().query(
+                "UPDATE group_auction_participants SET joined_status = 'declined', joined_at = NOW() WHERE auction_id = ? AND user_id = ?",
+                [auctions[0].id, userId]
+              );
+            } catch (_) {}
+          }
+          const sess = setupSessions.get(String(groupId));
+          if (sess) {
+            sess.declinedIds.add(String(userId));
+            sess.joinedIds.delete(String(userId));
+          }
+          const declinedUserIds = sess ? Array.from(sess.declinedIds) : [String(userId)];
+          clientSessions.forEach((session) => {
+            if (String(session.userType).toLowerCase() === 'admin' && session.ws.readyState === WebSocket.OPEN) {
+              session.ws.send(JSON.stringify({
+                type: 'user_declined_auction',
+                data: { groupId, userId: String(userId), declinedUserIds }
+              }));
+            }
+          });
+        } catch (err) {
+          console.error('Error updating user declined status:', err);
+        }
+      }
+      break;
+    }
 
     default:
       console.warn('Unknown message type:', type);
@@ -923,7 +1136,7 @@ function startAuction(data, adminClientId) {
 
     broadcastToGroup(groupId, {
       type: 'time_update',
-      data: { remainingTime, elapsed }
+      data: { groupId, remainingTime, elapsed }
     });
 
     if (remainingTime === 0) {
@@ -1000,12 +1213,36 @@ async function placeBid(data, clientId) {
     console.error('Error checking group membership in placeBid:', memErr);
   }
 
-  // 5. Ineligibility Check: Has user already won an auction in a previous cycle for this group?
+  // 5. Ineligibility Check: Has user already won an auction in another cycle for this group?
   try {
-    const [existingWins] = await db.promise().query(
-      `SELECT id FROM group_auction_winners WHERE group_id = ? AND (winner_user_id = ? OR LOWER(winner_name) = LOWER(?)) AND deleted_at IS NULL LIMIT 1`,
-      [groupId, userId, userName]
-    );
+    const sess = setupSessions.get(String(groupId));
+    let isRerunPeriod = Boolean(sess?.isRerun && sess?.collectionPeriod);
+    let rerunPeriod = sess?.collectionPeriod || null;
+
+    if (!isRerunPeriod) {
+      try {
+        const [rerunRows] = await db.promise().query(
+          `SELECT is_rerun, collection_period FROM group_auctions
+           WHERE group_id = ? AND status IN ('setup', 'active', 'paused')
+           ORDER BY id DESC LIMIT 1`,
+          [groupId]
+        );
+        if (rerunRows.length > 0 && rerunRows[0].is_rerun && rerunRows[0].collection_period) {
+          isRerunPeriod = true;
+          rerunPeriod = new Date(rerunRows[0].collection_period).toISOString().split('T')[0];
+        }
+      } catch (_) {}
+    }
+
+    const [existingWins] = isRerunPeriod && rerunPeriod
+      ? await db.promise().query(
+          `SELECT id FROM group_auction_winners WHERE group_id = ? AND (winner_user_id = ? OR LOWER(winner_name) = LOWER(?)) AND collection_period != ? AND deleted_at IS NULL LIMIT 1`,
+          [groupId, userId, userName, rerunPeriod]
+        )
+      : await db.promise().query(
+          `SELECT id FROM group_auction_winners WHERE group_id = ? AND (winner_user_id = ? OR LOWER(winner_name) = LOWER(?)) AND deleted_at IS NULL LIMIT 1`,
+          [groupId, userId, userName]
+        );
 
     if (existingWins && existingWins.length > 0) {
       client.ws.send(JSON.stringify({
@@ -1092,6 +1329,7 @@ async function placeBid(data, clientId) {
   broadcastToGroup(groupId, {
     type: 'bid_placed',
     data: {
+      groupId,
       userId,
       userName,
       amount: bidAmount,
@@ -1257,10 +1495,8 @@ function endAuction(groupId, adminClientId) {
     console.error('Error sending auction result push notification:', err);
   });
 
-  // Save winner to database
-  if (winner) {
-    saveAuctionWinnerToDb(groupId, winner);
-  }
+  // Note: Final DB persistence is confirmed explicitly by Admin via /admin/groups/saveAuctionWinner
+  // using the selected cycleMonth so re-runs and cycle mapping stay 100% accurate.
 
   auctionSessions.delete(auctionId);
   console.log(`🏁 Auction ended: ${auctionId}`);
@@ -1280,6 +1516,7 @@ function resetAuction(groupId, adminClientId) {
   ).catch(err => console.error('Error resetting auction in DB:', err));
 
   auctionSessions.delete(auctionId);
+  setupSessions.delete(String(groupId));
 
   broadcastToGroup(groupId, {
     type: 'auction_reset',

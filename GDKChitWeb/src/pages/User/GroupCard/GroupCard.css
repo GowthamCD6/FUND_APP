@@ -1736,6 +1736,112 @@
   background: #2e7d32;
 }
 
+/* ============================================================
+   MOBILE RESPONSIVENESS (< 768px & < 480px)
+   ============================================================ */
+@media (max-width: 768px) {
+  .gc-container {
+    gap: 16px;
+  }
+
+  .gc-header-banner {
+    padding: 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .gc-header-left {
+    gap: 12px;
+  }
+
+  .gc-header-icon-wrap {
+    width: 44px;
+    height: 44px;
+  }
+
+  .gc-header-title {
+    font-size: 18px;
+  }
+
+  .gc-passbook-hero-card {
+    padding: 16px 14px;
+  }
+
+  .gc-hero-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .gc-hero-stats-grid,
+  .gc-hero-stats-grid.compact {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .gc-statement-header {
+    padding: 14px 16px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .gc-statement-toolbar {
+    padding: 10px 14px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .gc-statement-filters {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    width: 100%;
+    padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .gc-filter-chip {
+    white-space: nowrap;
+    font-size: 11.5px;
+    padding: 5px 10px;
+  }
+
+  .gc-search-box {
+    width: 100%;
+  }
+
+  .gc-receipt-modal {
+    width: 95%;
+    max-width: 100%;
+    margin: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .gc-header-title {
+    font-size: 16px;
+  }
+
+  .gc-badge-live {
+    font-size: 10.5px;
+    padding: 2px 8px;
+  }
+
+  .gc-hero-name {
+    font-size: 16px;
+  }
+
+  .gc-hero-stat-value {
+    font-size: 15px;
+  }
+
+  .gc-statement-title {
+    font-size: 14.5px;
+  }
+}
+
 /* Print Optimization */
 @media print {
   body {

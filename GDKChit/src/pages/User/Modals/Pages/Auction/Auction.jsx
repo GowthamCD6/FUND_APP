@@ -70,6 +70,9 @@ const Auction = ({ route, navigation, onClose, selectedGroupId, selectedGroupTyp
   const { t, language } = useLanguage();
   const paramGroupId = route?.params?.groupId || selectedGroupId;
   const paramGroupType = route?.params?.auctionType || selectedGroupType;
+  const paramAutoJoined = Boolean(route?.params?.autoJoined);
+  const paramCycleMonth = route?.params?.cycleMonth || null;
+  const paramIsRerun = Boolean(route?.params?.isRerun);
 
   const [activeTab, setActiveTab] = useState('betting');
   const [participants, setParticipants] = useState([]);
@@ -81,6 +84,9 @@ const Auction = ({ route, navigation, onClose, selectedGroupId, selectedGroupTyp
   const [targetGroupForModal, setTargetGroupForModal] = useState(null);
   const [showNotActiveModal, setShowNotActiveModal] = useState(false);
   const [isAuctionActive, setIsAuctionActive] = useState(false);
+  const [auctionPhase, setAuctionPhase] = useState('setup');
+  const [hasJoinedInvite, setHasJoinedInvite] = useState(false);
+  const [cycleMeta, setCycleMeta] = useState({ cycleMonth: null, isRerun: false });
   const [liveAmount, setLiveAmount] = useState(null);
 
   useEffect(() => {
@@ -115,13 +121,16 @@ const Auction = ({ route, navigation, onClose, selectedGroupId, selectedGroupTyp
     if (paramGroupId && userGroups.length > 0) {
       const matched = userGroups.find(g => g.id.toString() === paramGroupId.toString());
       if (matched) {
-        handleGroupSelect(matched);
-        if (paramGroupType) {
-          setActiveTab(paramGroupType);
+        if (paramCycleMonth || paramIsRerun) {
+          setCycleMeta({ cycleMonth: paramCycleMonth, isRerun: paramIsRerun });
         }
+        handleGroupSelect(matched, {
+          autoJoined: paramAutoJoined,
+          forcedType: paramGroupType,
+        });
       }
     }
-  }, [paramGroupId, paramGroupType, userGroups]);
+  }, [paramGroupId, paramGroupType, paramAutoJoined, paramCycleMonth, paramIsRerun, userGroups]);
 
   const fetchUserGroups = async () => {
     try {
@@ -158,7 +167,7 @@ const Auction = ({ route, navigation, onClose, selectedGroupId, selectedGroupTyp
     }
   };
 
-  const handleGroupSelect = async (group) => {
+  const handleGroupSelect = async (group, options = {}) => {
     setTargetGroupForModal(group);
     setLiveAmount(group.groupAmount || null);
 
@@ -184,36 +193,71 @@ const Auction = ({ route, navigation, onClose, selectedGroupId, selectedGroupTyp
       setParticipants([]);
     }
 
-    // Check if live auction is active for this group
-    let active = false;
+    // Check if live auction or setup invitation is open for this group
+    let canEnter = false;
+    let status = 'setup';
+    let serverType = options.forcedType || null;
+    let joined = Boolean(options.autoJoined);
+
     try {
       const resp = await ApiService.makeRequest(`/user/auctions/active?groupId=${cleanGroupId}`, { method: 'GET' });
       const auctionData = await resp.json();
       if (auctionData && auctionData.success && auctionData.active) {
-        active = true;
+        canEnter = true;
+        status = auctionData.auctionStatus || 'setup';
+        if (auctionData.auctionType) serverType = auctionData.auctionType;
+        if (auctionData.hasJoined) joined = true;
+        if (auctionData.cycleMonth != null || auctionData.isRerun != null) {
+          setCycleMeta({
+            cycleMonth: auctionData.cycleMonth || null,
+            isRerun: Boolean(auctionData.isRerun),
+          });
+        }
       }
     } catch (e) {
-      // Default to false if active auction not confirmed yet
+      // Fallback handled below
     }
 
-    if (active) {
-      setIsAuctionActive(true);
+    if (canEnter || options.autoJoined) {
+      setAuctionPhase(status);
+      setHasJoinedInvite(joined);
+      setIsAuctionActive(status === 'active');
+      if (serverType) setActiveTab(serverType);
       setSelectedGroup(group);
       setShowNotActiveModal(false);
     } else {
       setIsAuctionActive(false);
+      setHasJoinedInvite(false);
       setSelectedGroup(null); // Keep user OUTSIDE the auction page while auction is not held
       setShowNotActiveModal(true); // Display modal over group list page
     }
   };
 
-  // Socket listener to automatically bring user into auction room when admin starts auction
+  const handleApproveAndJoin = async () => {
+    if (!selectedGroup?.id) return;
+    try {
+      const userId = await AsyncStorage.getItem('userId');
+      if (userId) {
+        AuctionWebSocketService.joinAuction(selectedGroup.id, userId);
+      }
+      await ApiService.makeRequest('/user/auctions/respond', {
+        method: 'POST',
+        body: JSON.stringify({ groupId: selectedGroup.id, action: 'joined' }),
+      }).catch(() => {});
+      setHasJoinedInvite(true);
+    } catch (err) {
+      console.error('Approve join failed:', err);
+    }
+  };
+
+  // Socket listener to automatically bring user into auction room & sync state
   useEffect(() => {
     const activeGroup = targetGroupForModal || selectedGroup;
     if (!activeGroup) return;
 
     let unsubStart = null;
     let unsubEnd = null;
+    let unsubReset = null;
 
     const initSocket = async () => {
       try {
@@ -222,14 +266,21 @@ const Auction = ({ route, navigation, onClose, selectedGroupId, selectedGroupTyp
         if (token && userId) {
           await AuctionWebSocketService.connect(token, userId, 'user');
           unsubStart = AuctionWebSocketService.on('auction_started', (data) => {
-            console.log('📢 Live Auction started for group:', data);
+            if (data?.groupId && String(data.groupId) !== String(activeGroup.id)) return;
+            setAuctionPhase('active');
             setIsAuctionActive(true);
             setShowNotActiveModal(false);
-            setSelectedGroup(activeGroup); // Automatically enter auction page when started!
+            setSelectedGroup(activeGroup);
           });
-          unsubEnd = AuctionWebSocketService.on('auction_ended', () => {
-            console.log('📢 Live Auction ended');
+          unsubEnd = AuctionWebSocketService.on('auction_ended', (data) => {
+            if (data?.groupId && String(data.groupId) !== String(activeGroup.id)) return;
             setIsAuctionActive(false);
+          });
+          unsubReset = AuctionWebSocketService.on('auction_reset', (data) => {
+            if (data?.groupId && String(data.groupId) !== String(activeGroup.id)) return;
+            setAuctionPhase('setup');
+            setIsAuctionActive(false);
+            setHasJoinedInvite(false);
           });
         }
       } catch (err) {
@@ -242,6 +293,7 @@ const Auction = ({ route, navigation, onClose, selectedGroupId, selectedGroupTyp
     return () => {
       if (typeof unsubStart === 'function') unsubStart();
       if (typeof unsubEnd === 'function') unsubEnd();
+      if (typeof unsubReset === 'function') unsubReset();
     };
   }, [targetGroupForModal, selectedGroup]);
 
@@ -527,6 +579,40 @@ const Auction = ({ route, navigation, onClose, selectedGroupId, selectedGroupTyp
       {renderAuctionHeader()}
       {renderAuctionTabs()}
 
+      {auctionPhase === 'setup' && (
+        <View style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          backgroundColor: hasJoinedInvite ? '#ECFDF5' : '#FFFBEB',
+          borderBottomWidth: 1,
+          borderBottomColor: hasJoinedInvite ? '#A7F3D0' : '#FDE68A',
+          paddingHorizontal: 16,
+          paddingVertical: 10,
+        }}>
+          <View style={{ flex: 1, paddingRight: 8 }}>
+            <Text style={{ fontSize: 12.5, fontWeight: '700', color: hasJoinedInvite ? '#065F46' : '#92400E' }}>
+              {hasJoinedInvite
+                ? `Approved & Joined${cycleMeta.cycleMonth ? ` (Month ${cycleMeta.cycleMonth})` : ''}`
+                : 'Invitation Pending Approval'}
+            </Text>
+            <Text style={{ fontSize: 11.5, color: hasJoinedInvite ? '#047857' : '#B45309', marginTop: 2 }}>
+              {hasJoinedInvite
+                ? 'Waiting for Admin to start the auction.'
+                : 'Tap Approve & Join to confirm your participation.'}
+            </Text>
+          </View>
+          {!hasJoinedInvite && (
+            <TouchableOpacity
+              onPress={handleApproveAndJoin}
+              style={{ backgroundColor: '#1B3322', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8 }}
+            >
+              <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '700' }}>Approve & Join</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
       <View style={styles.contentContainer}>
         {activeTab === 'betting' ? (
           <BettingAuction
@@ -545,6 +631,7 @@ const Auction = ({ route, navigation, onClose, selectedGroupId, selectedGroupTyp
             onAuctionComplete={handleAuctionComplete}
             onAuctionStatusChange={setIsAuctionActive}
             onAmountChange={(amount) => setLiveAmount(amount)}
+            initialHasJoined={hasJoinedInvite}
           />
         )}
       </View>

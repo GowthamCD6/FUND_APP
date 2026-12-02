@@ -1215,3 +1215,62 @@
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
+
+/* ============================================================
+   MOBILE RESPONSIVENESS (< 768px & < 480px)
+   ============================================================ */
+@media (max-width: 768px) {
+  .ua-skeleton-list {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .ua-metrics-two-col {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .ua-mode-tabs-container {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ua-mode-tab {
+    font-size: 12px;
+    padding: 7px 10px;
+    white-space: nowrap;
+  }
+
+  .ua-bidding-card {
+    padding: 16px 14px;
+  }
+
+  .ua-modal-not-active,
+  .ua-winner-modal {
+    width: calc(100% - 24px);
+    max-width: 100%;
+    margin: 12px;
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ua-timer-digits {
+    font-size: 26px;
+  }
+
+  .ua-lb-amount {
+    font-size: 22px;
+  }
+
+  .ua-quick-bid-buttons {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .ua-quick-btn {
+    padding: 7px 6px;
+    font-size: 11px;
+  }
+}

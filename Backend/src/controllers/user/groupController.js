@@ -327,18 +327,75 @@ exports.getGroupMonthlyInfo = async (req, res) => {
 exports.checkActiveAuction = async (req, res) => {
   try {
     const { groupId } = req.query;
+    const userId = req.user ? (req.user.userId || req.user.id) : null;
     if (!groupId) {
       return res.status(400).json({ success: false, message: 'groupId is required' });
     }
-    const [rows] = await db.promise().query(
-      "SELECT id, auction_type, initial_amount, duration, status FROM group_auctions WHERE group_id = ? AND status = 'active' LIMIT 1",
-      [groupId]
-    );
+
+    let rows = [];
+    try {
+      const [resRows] = await db.promise().query(
+        `SELECT id, auction_type, initial_amount, duration, status, cycle_month, is_rerun, created_at
+         FROM group_auctions
+         WHERE group_id = ? AND status IN ('setup', 'active')
+           AND created_at >= NOW() - INTERVAL 2 HOUR
+         ORDER BY id DESC LIMIT 1`,
+        [groupId]
+      );
+      rows = resRows;
+    } catch (_) {
+      const [resRows] = await db.promise().query(
+        `SELECT id, auction_type, initial_amount, duration, status, created_at
+         FROM group_auctions
+         WHERE group_id = ? AND status IN ('setup', 'active')
+           AND created_at >= NOW() - INTERVAL 2 HOUR
+         ORDER BY id DESC LIMIT 1`,
+        [groupId]
+      );
+      rows = resRows;
+    }
+
     if (rows.length > 0) {
+      const row = rows[0];
+      let hasJoined = false;
+      let isParticipant = true;
+
+      if (userId) {
+        const [partRows] = await db.promise().query(
+          'SELECT user_id, joined_status FROM group_auction_participants WHERE auction_id = ?',
+          [row.id]
+        );
+        if (partRows.length > 0) {
+          const myPart = partRows.find(p => Number(p.user_id) === Number(userId));
+          isParticipant = Boolean(myPart);
+          hasJoined = myPart ? String(myPart.joined_status).toLowerCase() === 'joined' : false;
+        }
+      }
+
+      if (!isParticipant && row.status === 'setup') {
+        return res.json({ success: true, active: false, auction: null });
+      }
+
+      // Sanitized response — NEVER expose privileged_winner_id or draw_strategy to users
       return res.json({
         success: true,
         active: true,
-        auction: rows[0]
+        auctionStatus: row.status,
+        auctionType: row.auction_type,
+        currentBid: Number(row.initial_amount) || null,
+        timeLeft: Number(row.duration) || 300,
+        cycleMonth: row.cycle_month || null,
+        isRerun: Boolean(row.is_rerun),
+        hasJoined,
+        auction: {
+          id: row.id,
+          auction_type: row.auction_type,
+          initial_amount: row.initial_amount,
+          duration: row.duration,
+          status: row.status,
+          cycle_month: row.cycle_month || null,
+          is_rerun: Boolean(row.is_rerun),
+        }
       });
     } else {
       return res.json({
@@ -350,5 +407,68 @@ exports.checkActiveAuction = async (req, res) => {
   } catch (error) {
     console.error('Error checking active auction status:', error);
     return res.status(500).json({ success: false, message: 'Server error checking auction status' });
+  }
+};
+
+exports.respondToAuctionInvite = async (req, res) => {
+  try {
+    const userId = req.user ? (req.user.userId || req.user.id) : null;
+    const { groupId, status } = req.body;
+    if (!userId || !groupId) {
+      return res.status(400).json({ success: false, message: 'groupId is required' });
+    }
+    const nextStatus = String(status).toLowerCase() === 'declined' ? 'declined' : 'joined';
+
+    const [auctions] = await db.promise().query(
+      `SELECT id FROM group_auctions
+       WHERE group_id = ? AND status IN ('setup', 'active')
+         AND created_at >= NOW() - INTERVAL 2 HOUR
+       ORDER BY id DESC LIMIT 1`,
+      [groupId]
+    );
+
+    if (auctions.length === 0) {
+      return res.status(404).json({ success: false, message: 'No active auction invitation found' });
+    }
+
+    const auctionId = auctions[0].id;
+    try {
+      const [existing] = await db.promise().query(
+        'SELECT id FROM group_auction_participants WHERE auction_id = ? AND user_id = ?',
+        [auctionId, userId]
+      );
+      if (existing.length > 0) {
+        await db.promise().query(
+          'UPDATE group_auction_participants SET joined_status = ?, joined_at = NOW() WHERE auction_id = ? AND user_id = ?',
+          [nextStatus, auctionId, userId]
+        );
+      } else {
+        await db.promise().query(
+          'INSERT INTO group_auction_participants (auction_id, user_id, joined_status, joined_at) VALUES (?, ?, ?, NOW())',
+          [auctionId, userId, nextStatus]
+        );
+      }
+    } catch (e) {
+      // Fallback if ENUM hasn't expanded to include declined yet
+      if (nextStatus === 'joined') {
+        await db.promise().query(
+          "UPDATE group_auction_participants SET joined_status = 'joined', joined_at = NOW() WHERE auction_id = ? AND user_id = ?",
+          [auctionId, userId]
+        );
+      }
+    }
+
+    const realtimeBroadcastService = require('../../services/realtimeBroadcastService');
+    const eventType = nextStatus === 'declined' ? 'user_declined_auction' : 'user_joined_auction';
+    realtimeBroadcastService.broadcastAuctionEvent(eventType, {
+      groupId: Number(groupId),
+      userId: String(userId),
+      status: nextStatus,
+    }, 'admin');
+
+    return res.json({ success: true, status: nextStatus });
+  } catch (error) {
+    console.error('Error responding to auction invite:', error);
+    return res.status(500).json({ success: false, message: 'Failed to record auction response' });
   }
 };

@@ -112,6 +112,7 @@ const ManageUsers = () => {
   // Edit form state
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
+  const [editEmail, setEditEmail] = useState('');
   const [editRole, setEditRole] = useState('user');
   const [editNickname, setEditNickname] = useState('');
   const [editDob, setEditDob] = useState('');
@@ -133,6 +134,9 @@ const ManageUsers = () => {
 
   // Groups for user
   const [userGroups, setUserGroups] = useState([]);
+  const [allGroupsList, setAllGroupsList] = useState([]);
+  const [assignGroupId, setAssignGroupId] = useState('');
+  const [assigningGroup, setAssigningGroup] = useState(false);
   const [groupsLoading, setGroupsLoading] = useState(false);
 
   // Pagination (10 rows is standard and clean for tabular display)
@@ -179,6 +183,7 @@ const ManageUsers = () => {
     if (mode === 'edit' || mode === 'view' || mode === 'password') {
       setEditName(user.name || user.nickname || '');
       setEditPhone(user.phone || '');
+      setEditEmail(user.email || user.mail || '');
       setEditRole(String(user.type || 'user').toLowerCase());
       setEditNickname(user.nickname || '');
       const rawDob = user.dateOfBirth && user.dateOfBirth !== 'N/A' ? String(user.dateOfBirth).split('T')[0] : '';
@@ -189,6 +194,7 @@ const ManageUsers = () => {
       setEditYear(rawYob);
     }
     if (mode === 'view') {
+      setAssignGroupId('');
       loadUserGroups(user);
     }
   }, []);
@@ -201,6 +207,7 @@ const ManageUsers = () => {
       const data = await safeJson(res);
       if (res.ok && data?.success) {
         const allGroups = data.data || [];
+        setAllGroupsList(allGroups);
         const enrolledNames = getUserGroupsList(user?.contributedGroups);
         
         // Match groups where user is a participant
@@ -215,6 +222,67 @@ const ManageUsers = () => {
       console.warn('Error loading user groups:', err);
     } finally {
       setGroupsLoading(false);
+    }
+  };
+
+  const handleAssignUserToGroup = async () => {
+    if (!selectedUser || !assignGroupId) return;
+    setAssigningGroup(true);
+    setNotice(null);
+    try {
+      const res = await makeRequest('/admin/groups/addMembers', {
+        method: 'POST',
+        body: JSON.stringify({ groupId: Number(assignGroupId), members: [selectedUser.id] }),
+      });
+      const data = await safeJson(res);
+      if (res.ok && data?.success) {
+        const targetGroup = allGroupsList.find(g => String(g.id) === String(assignGroupId));
+        const gName = targetGroup?.name || targetGroup?.group_name || '';
+        const nextList = Array.from(new Set([...getUserGroupsList(selectedUser.contributedGroups), gName])).filter(Boolean);
+        const nextStr = nextList.length ? nextList.join(', ') : 'None';
+        const updatedUser = { ...selectedUser, contributedGroups: nextStr };
+        setSelectedUser(updatedUser);
+        setUsers(prev => prev.map(u => (u.id === selectedUser.id ? updatedUser : u)));
+        if (targetGroup) setUserGroups(prev => [...prev, targetGroup]);
+        setAssignGroupId('');
+        setNotice({ text: `Assigned ${selectedUser.name} to ${gName}!`, success: true });
+      } else {
+        setNotice({ text: data?.message || 'Failed to assign user to group', success: false });
+      }
+    } catch (err) {
+      setNotice({ text: 'Network error assigning user to group', success: false });
+    } finally {
+      setAssigningGroup(false);
+    }
+  };
+
+  const handleRemoveUserFromGroup = async (group) => {
+    if (!selectedUser || !group?.id) return;
+    const gName = group.name || group.group_name || 'this group';
+    if (!window.confirm(`Remove ${selectedUser.name || 'this user'} from ${gName}?`)) return;
+    setAssigningGroup(true);
+    setNotice(null);
+    try {
+      const res = await makeRequest('/admin/groups/removeMembers', {
+        method: 'POST',
+        body: JSON.stringify({ groupId: Number(group.id), members: [selectedUser.id] }),
+      });
+      const data = await safeJson(res);
+      if (res.ok && data?.success) {
+        const nextList = getUserGroupsList(selectedUser.contributedGroups).filter(n => n.toLowerCase() !== gName.toLowerCase());
+        const nextStr = nextList.length ? nextList.join(', ') : 'None';
+        const updatedUser = { ...selectedUser, contributedGroups: nextStr };
+        setSelectedUser(updatedUser);
+        setUsers(prev => prev.map(u => (u.id === selectedUser.id ? updatedUser : u)));
+        setUserGroups(prev => prev.filter(g => String(g.id) !== String(group.id)));
+        setNotice({ text: `Removed from ${gName}`, success: true });
+      } else {
+        setNotice({ text: data?.message || 'Failed to remove user from group', success: false });
+      }
+    } catch (err) {
+      setNotice({ text: 'Network error removing user from group', success: false });
+    } finally {
+      setAssigningGroup(false);
     }
   };
 
@@ -238,6 +306,7 @@ const ManageUsers = () => {
           userId: selectedUser.id,
           name: editName.trim(),
           phone: editPhone.trim(),
+          email: editEmail.trim(),
           type: editRole,
           nickname: editNickname.trim(),
           yearOfBirth: finalYob,
@@ -251,7 +320,8 @@ const ManageUsers = () => {
             ? { 
                 ...u, 
                 name: editName.trim(), 
-                phone: editPhone.trim(), 
+                phone: editPhone.trim(),
+                email: editEmail.trim(),
                 type: editRole, 
                 nickname: editNickname.trim(), 
                 yearOfBirth: finalYob,
@@ -262,7 +332,8 @@ const ManageUsers = () => {
         setSelectedUser(prev => ({ 
           ...prev, 
           name: editName.trim(), 
-          phone: editPhone.trim(), 
+          phone: editPhone.trim(),
+          email: editEmail.trim(),
           type: editRole, 
           nickname: editNickname.trim(), 
           yearOfBirth: finalYob,
@@ -1103,89 +1174,157 @@ const ManageUsers = () => {
                       <p style={{ color: '#64748b', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
                         <RiLoader4Line className="spin-anim" size={14} /> Loading groups...
                       </p>
-                    ) : getRealGroupCount(selectedUser) === 0 ? (
-                      <p style={{ color: '#64748b', fontSize: 13, margin: '8px 0' }}>Not enrolled in any chit groups yet.</p>
                     ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                        {userGroups.length > 0 ? (
-                          userGroups.map((g, idx) => (
-                            <div 
-                              key={g.id || idx} 
-                              className="mu-group-card clickable"
-                              onClick={() => {
-                                closePanel();
-                                navigate('/admin/reports', { state: { groupId: g.id, groupName: g.name || g.group_name } });
-                              }}
-                              title="Go to group reports & collections"
+                      <>
+                        {/* Quick Assign Group Bar (Admin Privilege) */}
+                        {allGroupsList.length > 0 && (
+                          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+                            <select
+                              className="mu-form-select"
+                              style={{ flex: 1, height: 36, fontSize: 12.5, padding: '4px 10px' }}
+                              value={assignGroupId}
+                              onChange={e => setAssignGroupId(e.target.value)}
+                              disabled={assigningGroup}
                             >
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <div style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                                    <h5 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
-                                      {g.name || g.group_name || 'Chit Plan'}
-                                    </h5>
-                                    <span 
-                                      className={`mu-group-status ${String(g.status || '').toLowerCase().includes('comp') ? 'mu-status-pending' : 'mu-status-active'}`}
-                                    >
-                                      {String(g.status || 'Active').toUpperCase()}
-                                    </span>
-                                  </div>
-                                  <p className="mu-group-meta" style={{ margin: 0 }}>
-                                    ₹{Number(g.groupAmount || g.group_amount || 0).toLocaleString()} • {g.duration || g.totalMembers || 20} months
-                                  </p>
-                                </div>
-                                <button
-                                  className="mu-group-arrow-btn"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
+                              <option value="">-- Assign to Chit Group --</option>
+                              {allGroupsList
+                                .filter(ag => !userGroups.some(ug => String(ug.id) === String(ag.id)))
+                                .map(ag => (
+                                  <option key={ag.id} value={ag.id}>
+                                    {ag.name || ag.group_name} ({ag.duration || ag.totalMembers || 20} mo)
+                                  </option>
+                                ))}
+                            </select>
+                            <button
+                              type="button"
+                              disabled={!assignGroupId || assigningGroup}
+                              onClick={handleAssignUserToGroup}
+                              style={{
+                                height: 36,
+                                padding: '0 14px',
+                                borderRadius: 8,
+                                border: 'none',
+                                background: assignGroupId ? '#1b3322' : '#cbd5e1',
+                                color: '#fff',
+                                fontWeight: 700,
+                                fontSize: 12,
+                                cursor: assignGroupId ? 'pointer' : 'not-allowed',
+                                whiteSpace: 'nowrap'
+                              }}
+                            >
+                              {assigningGroup ? 'Saving...' : '+ Assign'}
+                            </button>
+                          </div>
+                        )}
+
+                        {getRealGroupCount(selectedUser) === 0 ? (
+                          <p style={{ color: '#64748b', fontSize: 13, margin: '8px 0' }}>Not enrolled in any chit groups yet.</p>
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            {userGroups.length > 0 ? (
+                              userGroups.map((g, idx) => (
+                                <div 
+                                  key={g.id || idx} 
+                                  className="mu-group-card clickable"
+                                  onClick={() => {
                                     closePanel();
                                     navigate('/admin/reports', { state: { groupId: g.id, groupName: g.name || g.group_name } });
                                   }}
                                   title="Go to group reports & collections"
                                 >
-                                  <RiArrowRightSLine size={16} />
-                                </button>
-                              </div>
-                            </div>
-                          ))
-                        ) : (
-                          getUserGroupsList(selectedUser.contributedGroups).map((gName, idx) => (
-                            <div 
-                              key={idx} 
-                              className="mu-group-card clickable"
-                              onClick={() => {
-                                closePanel();
-                                navigate('/admin/reports', { state: { groupName: gName } });
-                              }}
-                              title="Go to group reports & collections"
-                            >
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <div style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                    <h5 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
-                                      {gName}
-                                    </h5>
-                                    <span className="mu-group-status mu-status-active">
-                                      ACTIVE
-                                    </span>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                                        <h5 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
+                                          {g.name || g.group_name || 'Chit Plan'}
+                                        </h5>
+                                        <span 
+                                          className={`mu-group-status ${String(g.status || '').toLowerCase().includes('comp') ? 'mu-status-pending' : 'mu-status-active'}`}
+                                        >
+                                          {String(g.status || 'Active').toUpperCase()}
+                                        </span>
+                                      </div>
+                                      <p className="mu-group-meta" style={{ margin: 0 }}>
+                                        ₹{Number(g.groupAmount || g.group_amount || 0).toLocaleString()} • {g.duration || g.totalMembers || 20} months
+                                      </p>
+                                    </div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                      <button
+                                        type="button"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleRemoveUserFromGroup(g);
+                                        }}
+                                        disabled={assigningGroup}
+                                        title="Remove user from group"
+                                        style={{
+                                          background: '#fef2f2',
+                                          color: '#dc2626',
+                                          border: '1px solid #fecaca',
+                                          borderRadius: 6,
+                                          padding: '5px 7px',
+                                          cursor: 'pointer',
+                                          display: 'flex',
+                                          alignItems: 'center'
+                                        }}
+                                      >
+                                        <RiDeleteBinLine size={13} />
+                                      </button>
+                                      <button
+                                        className="mu-group-arrow-btn"
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          closePanel();
+                                          navigate('/admin/reports', { state: { groupId: g.id, groupName: g.name || g.group_name } });
+                                        }}
+                                        title="Go to group reports & collections"
+                                      >
+                                        <RiArrowRightSLine size={16} />
+                                      </button>
+                                    </div>
                                   </div>
                                 </div>
-                                <button
-                                  className="mu-group-arrow-btn"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
+                              ))
+                            ) : (
+                              getUserGroupsList(selectedUser.contributedGroups).map((gName, idx) => (
+                                <div 
+                                  key={idx} 
+                                  className="mu-group-card clickable"
+                                  onClick={() => {
                                     closePanel();
                                     navigate('/admin/reports', { state: { groupName: gName } });
                                   }}
                                   title="Go to group reports & collections"
                                 >
-                                  <RiArrowRightSLine size={16} />
-                                </button>
-                              </div>
-                            </div>
-                          ))
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                    <div style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
+                                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                        <h5 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
+                                          {gName}
+                                        </h5>
+                                        <span className="mu-group-status mu-status-active">
+                                          ACTIVE
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <button
+                                      className="mu-group-arrow-btn"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        closePanel();
+                                        navigate('/admin/reports', { state: { groupName: gName } });
+                                      }}
+                                      title="Go to group reports & collections"
+                                    >
+                                      <RiArrowRightSLine size={16} />
+                                    </button>
+                                  </div>
+                                </div>
+                              ))
+                            )}
+                          </div>
                         )}
-                      </div>
+                      </>
                     )}
                   </div>
                 </>
@@ -1209,6 +1348,16 @@ const ManageUsers = () => {
                       value={editPhone} 
                       onChange={e => setEditPhone(e.target.value)} 
                       placeholder="10-digit phone" 
+                    />
+                  </div>
+                  <div className="mu-form-group">
+                    <label className="mu-form-label">Email Address</label>
+                    <input 
+                      type="email"
+                      className="mu-form-input" 
+                      value={editEmail} 
+                      onChange={e => setEditEmail(e.target.value)} 
+                      placeholder="member@example.com" 
                     />
                   </div>
                   <div className="mu-form-group">

@@ -136,7 +136,13 @@ async function checkAndInitializeDatabase() {
       "ALTER TABLE users ADD COLUMN device_model VARCHAR(100) NULL",
       "ALTER TABLE users ADD COLUMN device_bound_at TIMESTAMP NULL",
       "ALTER TABLE users ADD COLUMN device_last_login TIMESTAMP NULL",
-      "ALTER TABLE users ADD COLUMN device_status ENUM('UNBOUND', 'BOUND', 'REVOKED') NOT NULL DEFAULT 'UNBOUND'"
+      "ALTER TABLE users ADD COLUMN device_status ENUM('UNBOUND', 'BOUND', 'REVOKED') NOT NULL DEFAULT 'UNBOUND'",
+      "ALTER TABLE group_auctions ADD COLUMN cycle_month INT NULL",
+      "ALTER TABLE group_auctions ADD COLUMN collection_period DATE NULL",
+      "ALTER TABLE group_auctions ADD COLUMN is_rerun TINYINT(1) NOT NULL DEFAULT 0",
+      "ALTER TABLE group_auctions ADD COLUMN draw_strategy VARCHAR(32) NOT NULL DEFAULT 'random'",
+      "ALTER TABLE group_auctions ADD COLUMN privileged_winner_id BIGINT UNSIGNED NULL",
+      "ALTER TABLE group_auction_participants MODIFY COLUMN joined_status VARCHAR(20) NOT NULL DEFAULT 'pending'"
     ];
 
     for (const q of alterQueries) {

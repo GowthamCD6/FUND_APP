@@ -1087,3 +1087,77 @@
   color: #94a3b8;
   cursor: not-allowed;
 }
+
+/* ============================================================
+   MOBILE RESPONSIVENESS (< 768px & < 480px)
+   ============================================================ */
+@media (max-width: 768px) {
+  .mg-top-tabs-bar {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    padding: 3px;
+  }
+
+  .mg-top-tab-btn {
+    flex: none;
+    padding: 8px 14px;
+    font-size: 12.5px;
+  }
+
+  .mg-subtoolbar-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 12px 14px;
+  }
+
+  .mg-search-container {
+    max-width: 100%;
+    width: 100%;
+  }
+
+  .mg-new-group-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mg-enhanced-card .gc-header {
+    padding: 14px 16px;
+  }
+
+  .rn-modal {
+    max-width: calc(100% - 24px);
+    margin: 12px;
+    padding: 18px 16px;
+    border-radius: 14px;
+  }
+
+  .rn-form-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 480px) {
+  .mg-header-title-row {
+    gap: 6px;
+  }
+
+  .mg-enhanced-card .gc-name {
+    font-size: 15.5px;
+  }
+
+  .mg-status-pill,
+  .mg-month-pill,
+  .mg-days-pill {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .mg-card-metrics-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}

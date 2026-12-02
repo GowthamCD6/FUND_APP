@@ -288,10 +288,13 @@
 @media (max-width: 1024px) {
   .login-container {
     grid-template-columns: 1fr;
+    height: auto;
+    min-height: 100vh;
   }
 
   .hero-section {
-    height: 35vh;
+    height: 30vh;
+    min-height: 180px;
   }
   
   .logo-section, .company-name, .hero-tagline {
@@ -299,10 +302,39 @@
   }
   
   .hero-content {
-    padding: 30px;
+    padding: 24px;
   }
 
   .login-section {
-    padding: 40px 20px;
+    padding: 32px 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-section {
+    height: 22vh;
+    min-height: 150px;
+  }
+
+  .logo {
+    width: 60px;
+    height: 55px;
+    border-radius: 14px;
+  }
+
+  .company-name {
+    font-size: 20px;
+  }
+
+  .hero-tagline {
+    font-size: 12.5px;
+  }
+
+  .login-section {
+    padding: 24px 16px;
+  }
+
+  .login-card {
+    padding: 20px 16px;
   }
 }

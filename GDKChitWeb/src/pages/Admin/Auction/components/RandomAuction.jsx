@@ -10,6 +10,7 @@ const RandomAuction = ({
   selectedGroup,
   participants,
   joinedParticipants,
+  declinedParticipants = new Set(),
   isRolling,
   diceValue,
   rollTimer,
@@ -54,7 +55,7 @@ const RandomAuction = ({
               onClick={() => setDrawMode && setDrawMode('manual')}
             >
               <Crown size={16} />
-              <span>Pre-Select Winner</span>
+              <span>Admin Privilege</span>
             </button>
           </div>
         )}
@@ -67,15 +68,15 @@ const RandomAuction = ({
                 <>
                   <Crown size={18} className="auc-crown-icon" />
                   <div className="auc-info-text">
-                    <strong>Designated Winner:</strong> {selectedWinner.name}
-                    <span className="auc-info-subtext">Will emerge as winner after the 30-second roll.</span>
+                    <strong>Admin Privilege Winner:</strong> {selectedWinner.name}
+                    <span className="auc-info-subtext">Confidential to Admin — hidden from members during live draw; revealed after dice roll.</span>
                   </div>
                 </>
               ) : (
                 <>
                   <MousePointerClick size={18} color="#6B46C1" />
                   <div className="auc-info-text">
-                    <strong>Pre-selection active:</strong> Click a member in the list on the right to select them as winner.
+                    <strong>Admin Privilege active:</strong> Click any participant on the right to secretly pre-select the winner.
                   </div>
                 </>
               )
@@ -217,6 +218,7 @@ const RandomAuction = ({
           {participants.map((p, index) => {
             const participantId = String(p.userId || p.id);
             const hasJoined = joinedParticipants.has(participantId);
+            const hasDeclined = declinedParticipants.has(participantId);
             const isSelected = drawMode === 'manual' && String(selectedWinnerId) === participantId;
 
             return (
@@ -236,14 +238,19 @@ const RandomAuction = ({
                     <span className="auc-member-name">{p.name}</span>
                     {isSelected && (
                       <span className="auc-designated-tag">
-                        <Crown size={11} /> Pre-Selected Winner
+                        <Crown size={11} /> Admin Privilege Winner
                       </span>
                     )}
                   </div>
                 </div>
-                <div className={`auc-join-badge ${hasJoined ? 'joined' : 'pending'}`}>
+                <div
+                  className={`auc-join-badge ${hasJoined ? 'joined' : 'pending'}`}
+                  style={hasDeclined ? { backgroundColor: '#FEE2E2', color: '#B91C1C', borderColor: '#FCA5A5' } : undefined}
+                >
                   {hasJoined ? (
                     <><RiUserCheckLine size={12} /> Joined</>
+                  ) : hasDeclined ? (
+                    <><RiTimeLine size={12} /> Declined</>
                   ) : (
                     <><RiTimeLine size={12} /> Pending</>
                   )}

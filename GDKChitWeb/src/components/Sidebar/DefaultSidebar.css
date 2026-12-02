@@ -86,6 +86,32 @@
   line-height: 1.15;
 }
 
+.sidebar-mobile-close-btn {
+  display: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #64748B;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.sidebar-mobile-close-btn:hover {
+  background: #F1F5F9;
+  color: #0F172A;
+}
+
+@media (max-width: 768px) {
+  .sidebar-mobile-close-btn {
+    display: inline-flex;
+  }
+}
+
 .sidebar-brand-subtitle {
   font-size: 10.5px;
   font-weight: 700;
@@ -782,7 +808,12 @@
     top: 0;
     left: 0;
     bottom: 0;
+    width: min(290px, 85vw);
+    min-width: 0;
+    z-index: 1000;
     transform: translateX(-100%);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    -webkit-overflow-scrolling: touch;
   }
 
   .admin-sidebar.open {
@@ -792,24 +823,107 @@
   .admin-mobile-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(15, 23, 42, 0.4);
-    backdrop-filter: blur(2px);
-    z-index: 99;
+    background: rgba(15, 23, 42, 0.5);
+    backdrop-filter: blur(3px);
+    z-index: 999;
   }
 
   .admin-topbar {
-    padding: 0 16px;
+    height: 62px;
+    min-height: 62px;
+    padding: 0 14px;
+  }
+
+  .admin-topbar-left {
+    min-width: 0;
+    flex: 1;
+    gap: 10px;
+  }
+
+  .admin-topbar-crumb {
+    display: none;
+  }
+
+  .admin-topbar-heading {
+    font-size: 16.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 180px;
+  }
+
+  .admin-topbar-right {
+    gap: 8px;
+    flex-shrink: 0;
   }
 
   .admin-mobile-menu-btn {
     display: inline-flex;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
   }
 
   .admin-page-scroll {
-    padding: 16px;
+    padding: 16px 14px;
+    -webkit-overflow-scrolling: touch;
   }
 
   .admin-cycle-pill {
     display: none;
+  }
+
+  /* Notifications dropdown on mobile */
+  .admin-notif-dropdown {
+    position: fixed;
+    top: 66px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18);
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-topbar {
+    height: 58px;
+    min-height: 58px;
+    padding: 0 10px;
+  }
+
+  .admin-topbar-heading {
+    font-size: 15px;
+    max-width: 130px;
+  }
+
+  .admin-topbar-user-name {
+    display: none;
+  }
+
+  .admin-topbar-profile {
+    padding: 0;
+    border: none;
+    background: transparent;
+  }
+
+  .admin-topbar-profile:hover {
+    background: transparent;
+  }
+
+  .admin-notif-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .admin-lang-btn {
+    height: 34px;
+    padding: 0 8px;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .admin-page-scroll {
+    padding: 12px 10px;
   }
 }

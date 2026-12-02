@@ -137,6 +137,23 @@ class RealtimeBroadcastService {
   }
 
   /**
+   * Broadcast generic auction event across connected auction clients
+   * Optional userTypeFilter ('admin' | 'user')
+   */
+  broadcastAuctionEvent(type, data = {}, userTypeFilter = null) {
+    const serialized = JSON.stringify({ type, data });
+    this.auctionClients.forEach(client => {
+      if (client.ws.readyState === WebSocket.OPEN) {
+        if (userTypeFilter) {
+          const role = String(client.userType || '').toLowerCase();
+          if (role !== String(userTypeFilter).toLowerCase()) return;
+        }
+        client.ws.send(serialized);
+      }
+    });
+  }
+
+  /**
    * Send arbitrary payload to a specific connected user
    */
   sendToChatUser(userId, payload) {

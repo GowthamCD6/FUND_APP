@@ -34,6 +34,7 @@ router.put('/preferences', authenticateToken, preferencesController.updatePrefer
 router.get('/rate-app', authenticateToken, ratingsController.submitRating);
 router.get('/my-rating', authenticateToken, ratingsController.getMyRating);
 router.get('/auctions/active', authenticateToken, groupController.checkActiveAuction);
+router.post('/auctions/respond', authenticateToken, groupController.respondToAuctionInvite);
 
 // OTP Routes
 router.get('/otp-requests', authenticateToken, otpController.getOTPRequests);

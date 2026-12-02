@@ -78,6 +78,8 @@ const Defaulters = () => {
 
   // Quick Accept Payment State
   const [acceptingItem, setAcceptingItem] = useState(null);
+  const [acceptAmount, setAcceptAmount] = useState('');
+  const [acceptNotes, setAcceptNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [isAccepting, setIsAccepting] = useState(false);
 
@@ -118,6 +120,15 @@ const Defaulters = () => {
   // Quick Accept Payment Handler
   const handleConfirmPayment = async () => {
     if (!acceptingItem) return;
+    const finalAmount = acceptAmount !== '' && !Number.isNaN(Number(acceptAmount))
+      ? Number(acceptAmount)
+      : Number(acceptingItem.amount);
+
+    if (finalAmount <= 0) {
+      showToast('Please enter a valid payment amount.', true);
+      return;
+    }
+
     try {
       setIsAccepting(true);
       const res = await makeRequest('/admin/reports/payment-status', {
@@ -128,18 +139,21 @@ const Defaulters = () => {
           month: acceptingItem.month,
           year: acceptingItem.year,
           status: 'paid',
-          amount: acceptingItem.amount,
+          amount: finalAmount,
           dueDate: acceptingItem.due_date,
-          paymentMethod: paymentMethod
+          paymentMethod: paymentMethod,
+          notes: acceptNotes.trim() || undefined,
         })
       });
 
       const data = await safeJson(res);
       if (res.ok && data?.success) {
-        showToast(`Payment of ${formatCurrency(acceptingItem.amount)} accepted for ${acceptingItem.user_name}!`);
+        showToast(`Payment of ${formatCurrency(finalAmount)} accepted for ${acceptingItem.user_name}!`);
         // Remove from list
         setDefaulters(prev => prev.filter(d => d.id !== acceptingItem.id));
         setAcceptingItem(null);
+        setAcceptAmount('');
+        setAcceptNotes('');
       } else {
         showToast(data?.message || 'Failed to accept payment', true);
       }
@@ -549,7 +563,11 @@ const Defaulters = () => {
                       <div className="def-action-group">
                         <button 
                           className="def-accept-btn"
-                          onClick={() => setAcceptingItem(item)}
+                          onClick={() => {
+                            setAcceptingItem(item);
+                            setAcceptAmount(String(item.amount || ''));
+                            setAcceptNotes('');
+                          }}
                           title="Accept and Record Payment"
                         >
                           <RiCheckLine size={14} />
@@ -630,6 +648,30 @@ const Defaulters = () => {
 
               <div>
                 <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1B3322', marginBottom: 6 }}>
+                  Amount Collected (₹) — Customizable
+                </label>
+                <input
+                  type="number"
+                  value={acceptAmount}
+                  onChange={e => setAcceptAmount(e.target.value)}
+                  disabled={isAccepting}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    borderRadius: 8,
+                    border: '1px solid #DCE3DC',
+                    fontSize: 13.5,
+                    fontWeight: 700,
+                    fontFamily: 'inherit',
+                    outline: 'none',
+                    background: '#ffffff',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1B3322', marginBottom: 6 }}>
                   Payment Method
                 </label>
                 <select
@@ -652,6 +694,30 @@ const Defaulters = () => {
                   <option value="bank_transfer">Bank Transfer / NEFT</option>
                   <option value="cheque">Cheque</option>
                 </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1B3322', marginBottom: 6 }}>
+                  Admin Note / Waiver Remark (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={acceptNotes}
+                  onChange={e => setAcceptNotes(e.target.value)}
+                  placeholder="e.g. Discount adjusted or late fee waived"
+                  disabled={isAccepting}
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    borderRadius: 8,
+                    border: '1px solid #DCE3DC',
+                    fontSize: 13,
+                    fontFamily: 'inherit',
+                    outline: 'none',
+                    background: '#ffffff',
+                    boxSizing: 'border-box'
+                  }}
+                />
               </div>
 
               <p style={{ margin: 0, fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>

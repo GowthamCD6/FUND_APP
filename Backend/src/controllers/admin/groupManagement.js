@@ -1,8 +1,9 @@
-const db = require('../../config/db')
+﻿const db = require('../../config/db')
 const { groupEncryptAES, groupDecryptAES } = require('../../utils/decryptAES');
 const { sendSMS } = require('../../services/smsService');
 const { logAuditEvent } = require('../../utils/auditLogger');
 const fcmPushService = require('../../services/fcmPushService');
+const realtimeBroadcastService = require('../../services/realtimeBroadcastService');
 
 exports.getAdminNotifications = async (req, res) => {
     try {
@@ -108,7 +109,7 @@ exports.getAdminNotifications = async (req, res) => {
 };
 
 exports.updateGroup = async (req, res) => {
-    const { groupId, groupName, totalAmount, numberOfUsers, createdDate } = req.body;
+    const { groupId, groupName, totalAmount, numberOfUsers, duration, status, groupCode, createdDate } = req.body;
     const adminId = req.user ? (req.user.userId || req.user.id) : null;
 
     if (!groupId) {
@@ -126,18 +127,38 @@ exports.updateGroup = async (req, res) => {
             : new Date(createdDate.split('/').reverse().join('-')))
         : null;
 
+    const normalizeStatusForDb = (val) => {
+        if (!val) return null;
+        const low = String(val).trim().toLowerCase();
+        if (low === 'active' || low === 'ongoing') return 'OnGoing';
+        if (low === 'completed' || low === 'closed') return 'Completed';
+        if (low === 'not started' || low === 'not-started' || low === 'not_started') return 'not started';
+        return val;
+    };
+
     try {
         // Fetch old values for audit logging
         const [[oldGroup]] = await db.promise().query(
-            'SELECT group_name, group_amount, total_members, start_date FROM `groups` WHERE id = ? AND deleted_at IS NULL',
+            'SELECT group_name, group_amount, total_members, duration, status, group_code, start_date FROM `groups` WHERE id = ? AND deleted_at IS NULL',
             [groupIdNum]
         );
+
+        if (!oldGroup) {
+            return res.status(404).json({ success: false, message: 'Group not found or already deleted' });
+        }
+
+        const nextDuration = duration !== undefined ? Number(duration) : (numberOfUsers !== undefined ? Number(numberOfUsers) : oldGroup.duration);
+        const nextStatus = status !== undefined ? normalizeStatusForDb(status) : oldGroup.status;
+        const nextCode = groupCode !== undefined ? (String(groupCode).trim() || oldGroup.group_code) : oldGroup.group_code;
 
         const sql = `
             UPDATE \`groups\`
             SET group_name = ?,
                 group_amount = ?,
                 total_members = ?,
+                duration = ?,
+                status = ?,
+                group_code = ?,
                 start_date = ?,
                 updated_by = ?,
                 version = version + 1
@@ -145,10 +166,13 @@ exports.updateGroup = async (req, res) => {
         `;
 
         const params = [
-            groupName || null,
-            totalAmount !== undefined ? Number(totalAmount) : null,
-            numberOfUsers !== undefined ? Number(numberOfUsers) : null,
-            parsedStartDate,
+            groupName || oldGroup.group_name,
+            totalAmount !== undefined ? Number(totalAmount) : oldGroup.group_amount,
+            numberOfUsers !== undefined ? Number(numberOfUsers) : oldGroup.total_members,
+            Number.isNaN(nextDuration) ? oldGroup.duration : nextDuration,
+            nextStatus,
+            nextCode,
+            parsedStartDate || oldGroup.start_date,
             adminId ? Number(adminId) : null,
             groupIdNum,
         ];
@@ -164,7 +188,7 @@ exports.updateGroup = async (req, res) => {
             tableName: 'groups',
             recordId: groupIdNum,
             oldValues: oldGroup || null,
-            newValues: { groupName, totalAmount, numberOfUsers, start_date: parsedStartDate }
+            newValues: { groupName, totalAmount, numberOfUsers, duration: nextDuration, status: nextStatus, groupCode: nextCode, start_date: parsedStartDate }
         });
 
         return res.status(200).json({ success: true, message: 'Group updated successfully' });
@@ -267,6 +291,15 @@ exports.getGroupMembers = async (req, res) => {
         `;
         const [rows] = await db.promise().query(sql, [groupIdNum]);
 
+        // Fetch all past winners for this group to map exact won periods & cycle indices per member
+        const [allGroupWinners] = await db.promise().query(
+            `SELECT winner_user_id, winner_member_phone, winner_name, collection_period, amount_taken, auction_date
+             FROM group_auction_winners
+             WHERE group_id = ? AND deleted_at IS NULL
+             ORDER BY collection_period ASC, auction_date ASC`,
+            [groupIdNum]
+        );
+
         // Deduplicate rows per user (in case multiple prize records exist)
         const membersMap = new Map();
         rows.forEach(r => {
@@ -275,6 +308,21 @@ exports.getGroupMembers = async (req, res) => {
             const amtTaken = r.auction_amount_taken || r.gaw_amount_taken || null;
             const actDate = r.auction_taken_date || r.gaw_auction_date || null;
             const colPeriod = r.gaw_collection_period || null;
+
+            // Match all cycle wins for this user
+            const userWins = [];
+            allGroupWinners.forEach((w, idx) => {
+                const matchById = w.winner_user_id && Number(w.winner_user_id) === Number(uId);
+                const matchByPhone = w.winner_member_phone && r.phone && String(w.winner_member_phone).trim() === String(r.phone).trim();
+                if (matchById || matchByPhone) {
+                    userWins.push({
+                        cycleMonth: idx + 1,
+                        collectionPeriod: w.collection_period ? new Date(w.collection_period).toISOString().split('T')[0] : null,
+                        amountTaken: w.amount_taken ? Number(w.amount_taken) : null,
+                        auctionDate: w.auction_date,
+                    });
+                }
+            });
 
             if (!membersMap.has(uId) || (!membersMap.get(uId).hasWonAuction && hasWon)) {
                 membersMap.set(uId, {
@@ -288,6 +336,9 @@ exports.getGroupMembers = async (req, res) => {
                     amountTaken: amtTaken ? Number(amtTaken) : null,
                     auctionDate: actDate,
                     collectionPeriod: colPeriod,
+                    wonPeriods: userWins.map(w => w.collectionPeriod).filter(Boolean),
+                    wonCycleNumbers: userWins.map(w => w.cycleMonth),
+                    wonCycles: userWins,
                 });
             }
         });
@@ -694,6 +745,22 @@ exports.saveAuctionWinner = async (req, res) => {
         // Prevent a member from winning multiple times in the same group (strict reverse auction rules)
         const cleanPhone = (chitWinnerMemberId || '').trim();
         const cleanName = (chitWinnerName || '').trim();
+        let resolvedWinnerUserId = winnerUserId ? Number(winnerUserId) : null;
+
+        if (!resolvedWinnerUserId && (cleanPhone || cleanName)) {
+            const [matchedUserRows] = await connection.query(
+                `SELECT u.id
+                 FROM user_grouping ug
+                 JOIN users u ON u.id = ug.user_id
+                 WHERE ug.group_id = ?
+                   AND ((u.phone = ? AND u.phone != '') OR LOWER(u.name) = LOWER(?))
+                 LIMIT 1`,
+                [groupIdNum, cleanPhone, cleanName]
+            );
+            if (matchedUserRows.length > 0) {
+                resolvedWinnerUserId = Number(matchedUserRows[0].id);
+            }
+        }
 
         const [alreadyWonRows] = await connection.query(
             `SELECT collection_period FROM group_auction_winners 
@@ -706,10 +773,10 @@ exports.saveAuctionWinner = async (req, res) => {
                    OR (LOWER(winner_name) = LOWER(?))
                ) 
              LIMIT 1`,
-            [groupIdNum, collectionPeriodStr, winnerUserId ? Number(winnerUserId) : -1, cleanPhone, cleanName]
+            [groupIdNum, collectionPeriodStr, resolvedWinnerUserId || -1, cleanPhone, cleanName]
         );
 
-        // Also check if member has manually taken auction prize flag in user_grouping
+        // Check manual prize flag in user_grouping ONLY when this user has no matching record for this exact period
         const [userGroupingWonRows] = await connection.query(
             `SELECT ug.user_id, u.name, ug.auction_amount_taken 
              FROM user_grouping ug
@@ -722,21 +789,37 @@ exports.saveAuctionWinner = async (req, res) => {
                    OR (LOWER(u.name) = LOWER(?))
                )
              LIMIT 1`,
-            [groupIdNum, winnerUserId ? Number(winnerUserId) : -1, cleanPhone, cleanName]
+            [groupIdNum, resolvedWinnerUserId || -1, cleanPhone, cleanName]
         );
 
         const isCurrentPeriodWinner = oldWinner && (
-            (oldWinner.winner_user_id && Number(oldWinner.winner_user_id) === Number(winnerUserId)) ||
-            (oldWinner.winner_member_phone && oldWinner.winner_member_phone === cleanPhone) ||
-            (oldWinner.winner_name && oldWinner.winner_name.toLowerCase() === cleanName.toLowerCase())
+            (oldWinner.winner_user_id && resolvedWinnerUserId && Number(oldWinner.winner_user_id) === Number(resolvedWinnerUserId)) ||
+            (oldWinner.winner_member_phone && cleanPhone && oldWinner.winner_member_phone === cleanPhone) ||
+            (oldWinner.winner_name && cleanName && oldWinner.winner_name.toLowerCase() === cleanName.toLowerCase())
         );
 
         if ((alreadyWonRows && alreadyWonRows.length > 0) || (userGroupingWonRows && userGroupingWonRows.length > 0 && !isCurrentPeriodWinner)) {
-            connection.release();
-            return res.status(400).json({ 
-                success: false, 
-                message: `Member "${cleanName}" has ALREADY taken or won an auction prize for this group and cannot win again.` 
-            });
+            // Double check if userGroupingWonRows user has ANY other win record; if their only win WAS oldWinner, allow re-run
+            const [otherWinnerCount] = await connection.query(
+                `SELECT id FROM group_auction_winners
+                 WHERE group_id = ? AND collection_period != ? AND deleted_at IS NULL
+                   AND (
+                     (winner_user_id IS NOT NULL AND winner_user_id = ?)
+                     OR (winner_member_phone = ? AND winner_member_phone != '')
+                     OR (LOWER(winner_name) = LOWER(?))
+                   )
+                 LIMIT 1`,
+                [groupIdNum, collectionPeriodStr, resolvedWinnerUserId || -1, cleanPhone, cleanName]
+            );
+            const hasManualOrOtherWin = (alreadyWonRows && alreadyWonRows.length > 0) || (otherWinnerCount && otherWinnerCount.length > 0) || !oldWinner;
+            if (hasManualOrOtherWin) {
+                await connection.rollback();
+                connection.release();
+                return res.status(400).json({ 
+                    success: false, 
+                    message: `Member "${cleanName}" has ALREADY taken or won an auction prize for this group and cannot win again.` 
+                });
+            }
         }
 
         await connection.query(
@@ -757,7 +840,7 @@ exports.saveAuctionWinner = async (req, res) => {
             [
                 groupIdNum,
                 collectionPeriodStr,
-                winnerUserId ? Number(winnerUserId) : null,
+                resolvedWinnerUserId,
                 String(chitWinnerName),
                 chitWinnerMemberId ? String(chitWinnerMemberId) : null,
                 amountTakenNum,
@@ -765,6 +848,54 @@ exports.saveAuctionWinner = async (req, res) => {
                 adminId ? Number(adminId) : null,
                 adminId ? Number(adminId) : null,
             ],
+        );
+
+        // If overwriting an old winner with a DIFFERENT winner, release old winner's prize flag if they have no other cycle wins
+        if (oldWinner && !isCurrentPeriodWinner) {
+            const oldWId = oldWinner.winner_user_id ? Number(oldWinner.winner_user_id) : -1;
+            const oldWPhone = (oldWinner.winner_member_phone || '').trim();
+            const oldWName = (oldWinner.winner_name || '').trim();
+
+            const [otherWinsForOld] = await connection.query(
+                `SELECT id FROM group_auction_winners
+                 WHERE group_id = ? AND collection_period != ? AND deleted_at IS NULL
+                   AND (
+                     (winner_user_id IS NOT NULL AND winner_user_id = ?)
+                     OR (winner_member_phone = ? AND winner_member_phone != '')
+                     OR (LOWER(winner_name) = LOWER(?))
+                   )
+                 LIMIT 1`,
+                [groupIdNum, collectionPeriodStr, oldWId, oldWPhone, oldWName]
+            );
+
+            if (otherWinsForOld.length === 0) {
+                if (oldWId > 0) {
+                    await connection.query(
+                        `UPDATE user_grouping
+                         SET has_taken_auction_amount = 0,
+                             auction_amount_taken = NULL,
+                             auction_taken_date = NULL
+                         WHERE group_id = ? AND user_id = ?`,
+                        [groupIdNum, oldWId]
+                    );
+                } else if (oldWPhone) {
+                    await connection.query(
+                        `UPDATE user_grouping ug
+                         JOIN users u ON u.id = ug.user_id
+                         SET ug.has_taken_auction_amount = 0,
+                             ug.auction_amount_taken = NULL,
+                             ug.auction_taken_date = NULL
+                         WHERE ug.group_id = ? AND u.phone = ?`,
+                        [groupIdNum, oldWPhone]
+                    );
+                }
+            }
+        }
+
+        // Ensure any setup/active auction session for this group is marked ended
+        await connection.query(
+            "UPDATE group_auctions SET status = 'ended' WHERE group_id = ? AND status IN ('setup', 'active', 'paused')",
+            [groupIdNum]
         );
 
         // Get group details to update status automatically based on duration and cycle count
@@ -793,14 +924,14 @@ exports.saveAuctionWinner = async (req, res) => {
         }
 
         // Sync winner status to user_grouping
-        if (winnerUserId) {
+        if (resolvedWinnerUserId) {
             await connection.query(
                 `UPDATE user_grouping 
                  SET has_taken_auction_amount = 1, 
                      auction_amount_taken = ?, 
                      auction_taken_date = ? 
                  WHERE group_id = ? AND user_id = ?`,
-                [amountTakenNum, auctionDate, groupIdNum, Number(winnerUserId)]
+                [amountTakenNum, auctionDate, groupIdNum, resolvedWinnerUserId]
             );
         } else if (cleanPhone) {
             await connection.query(
@@ -822,7 +953,7 @@ exports.saveAuctionWinner = async (req, res) => {
             oldValues: oldWinner || null,
             newValues: {
                 collection_period: collectionPeriodStr,
-                winner_user_id: winnerUserId ? Number(winnerUserId) : null,
+                winner_user_id: resolvedWinnerUserId,
                 winner_name: String(chitWinnerName),
                 winner_member_phone: chitWinnerMemberId ? String(chitWinnerMemberId) : null,
                 amount_taken: amountTakenNum,
@@ -832,12 +963,24 @@ exports.saveAuctionWinner = async (req, res) => {
 
         await connection.commit();
 
+        try {
+            realtimeBroadcastService.broadcastAuctionEvent('auction_winner_saved', {
+                groupId: groupIdNum,
+                month: monthNum,
+                year: yearNum,
+                collectionPeriod: collectionPeriodStr,
+                winnerName: String(chitWinnerName),
+                amountTaken: amountTakenNum,
+            });
+        } catch (_) {}
+
         return res.status(200).json({
             success: true,
             data: {
                 groupId: groupIdNum,
                 month: monthNum,
                 year: yearNum,
+                winnerUserId: resolvedWinnerUserId,
                 chitWinnerName: String(chitWinnerName),
                 chitWinnerMemberId: chitWinnerMemberId ? String(chitWinnerMemberId) : null,
                 amountTaken: amountTakenNum,
@@ -1499,7 +1642,7 @@ exports.toggleMemberAuctionPrize = async (req, res) => {
         return res.status(200).json({ 
             success: true, 
             message: hasWon 
-                ? `Auction prize flag enabled for ${memberName} (₹${amt.toLocaleString('en-IN')})` 
+                ? `Auction prize flag enabled for ${memberName} (â‚¹${amt.toLocaleString('en-IN')})` 
                 : `Auction prize flag removed for ${memberName}`,
             data: {
                 userId: userIdNum,
@@ -1513,6 +1656,167 @@ exports.toggleMemberAuctionPrize = async (req, res) => {
         await connection.rollback();
         console.error('Error toggling member auction prize:', error);
         return res.status(500).json({ success: false, message: 'Failed to update member auction prize status' });
+    } finally {
+        connection.release();
+    }
+};
+
+exports.getActiveAuctionAdminStatus = async (req, res) => {
+    const groupIdNum = Number(req.query.groupId);
+    if (Number.isNaN(groupIdNum)) {
+        return res.status(400).json({ success: false, message: 'Invalid groupId' });
+    }
+
+    try {
+        let rows = [];
+        try {
+            const [resRows] = await db.promise().query(
+                `SELECT id, group_id, auction_type, initial_amount, duration, status,
+                        cycle_month, collection_period, is_rerun, draw_strategy, privileged_winner_id, created_at
+                 FROM group_auctions
+                 WHERE group_id = ? AND status IN ('setup', 'active', 'paused')
+                   AND created_at >= NOW() - INTERVAL 2 HOUR
+                 ORDER BY id DESC LIMIT 1`,
+                [groupIdNum]
+            );
+            rows = resRows;
+        } catch (_) {
+            const [resRows] = await db.promise().query(
+                `SELECT id, group_id, auction_type, initial_amount, duration, status, created_at
+                 FROM group_auctions
+                 WHERE group_id = ? AND status IN ('setup', 'active', 'paused')
+                   AND created_at >= NOW() - INTERVAL 2 HOUR
+                 ORDER BY id DESC LIMIT 1`,
+                [groupIdNum]
+            );
+            rows = resRows;
+        }
+
+        if (!rows || rows.length === 0) {
+            return res.status(200).json({ success: true, active: false, data: null });
+        }
+
+        const auction = rows[0];
+        const [parts] = await db.promise().query(
+            `SELECT gap.user_id, gap.joined_status, gap.joined_at, u.name, u.phone
+             FROM group_auction_participants gap
+             LEFT JOIN users u ON u.id = gap.user_id
+             WHERE gap.auction_id = ?`,
+            [auction.id]
+        );
+
+        const joinedUserIds = parts
+            .filter(p => String(p.joined_status).toLowerCase() === 'joined')
+            .map(p => String(p.user_id));
+        const declinedUserIds = parts
+            .filter(p => String(p.joined_status).toLowerCase() === 'declined')
+            .map(p => String(p.user_id));
+
+        return res.status(200).json({
+            success: true,
+            active: true,
+            data: {
+                auctionId: auction.id,
+                groupId: auction.group_id,
+                auctionType: auction.auction_type,
+                initialAmount: Number(auction.initial_amount) || 0,
+                duration: Number(auction.duration) || 300,
+                status: auction.status,
+                cycleMonth: auction.cycle_month || null,
+                collectionPeriod: auction.collection_period || null,
+                isRerun: Boolean(auction.is_rerun),
+                drawStrategy: auction.draw_strategy || 'random',
+                privilegedWinnerId: auction.privileged_winner_id ? String(auction.privileged_winner_id) : null,
+                participants: parts.map(p => ({
+                    userId: String(p.user_id),
+                    name: p.name || 'Member',
+                    phone: p.phone || '',
+                    joinedStatus: p.joined_status,
+                })),
+                joinedUserIds,
+                declinedUserIds,
+            },
+        });
+    } catch (error) {
+        console.error('Error fetching admin auction status:', error);
+        return res.status(500).json({ success: false, message: 'Failed to fetch auction status' });
+    }
+};
+
+exports.deleteAuctionWinner = async (req, res) => {
+    const { groupId, month, year, cycleMonth } = req.body;
+    const adminId = req.user ? (req.user.userId || req.user.id) : null;
+    const groupIdNum = Number(groupId);
+    const monthNum = Number(month);
+    const yearNum = Number(year);
+
+    if (Number.isNaN(groupIdNum) || Number.isNaN(monthNum) || Number.isNaN(yearNum)) {
+        return res.status(400).json({ success: false, message: 'Valid groupId, month, and year are required' });
+    }
+
+    const collectionPeriodStr = `${yearNum}-${String(monthNum + 1).padStart(2, '0')}-01`;
+    const connection = await db.promise().getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const [existingWinners] = await connection.query(
+            `SELECT id, winner_user_id, winner_name, winner_member_phone
+             FROM group_auction_winners
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [groupIdNum, collectionPeriodStr]
+        );
+
+        if (!existingWinners || existingWinners.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({ success: false, message: 'No winner record found for this cycle month' });
+        }
+
+        await connection.query(
+            `UPDATE group_auction_winners
+             SET deleted_at = CURRENT_TIMESTAMP, updated_by = ?
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [adminId ? Number(adminId) : null, groupIdNum, collectionPeriodStr]
+        );
+
+        for (const oldWin of existingWinners) {
+            let targetUserId = oldWin.winner_user_id ? Number(oldWin.winner_user_id) : null;
+            if (!targetUserId && oldWin.winner_member_phone) {
+                const [[uRow]] = await connection.query(
+                    'SELECT id FROM users WHERE phone = ? AND deleted_at IS NULL LIMIT 1',
+                    [oldWin.winner_member_phone]
+                );
+                if (uRow) targetUserId = uRow.id;
+            }
+            if (targetUserId) {
+                const [remainingWins] = await connection.query(
+                    `SELECT id FROM group_auction_winners
+                     WHERE group_id = ? AND winner_user_id = ? AND deleted_at IS NULL`,
+                    [groupIdNum, targetUserId]
+                );
+                if (!remainingWins || remainingWins.length === 0) {
+                    await connection.query(
+                        `UPDATE user_grouping
+                         SET has_taken_auction_amount = 0, auction_amount_taken = NULL, auction_taken_date = NULL
+                         WHERE group_id = ? AND user_id = ?`,
+                        [groupIdNum, targetUserId]
+                    );
+                }
+            }
+        }
+
+        await logAuditEvent(req, {
+            actionType: 'DELETE_AUCTION_WINNER',
+            tableName: 'group_auction_winners',
+            recordId: existingWinners[0].id,
+            oldValues: { groupId: groupIdNum, collectionPeriod: collectionPeriodStr, cycleMonth, winners: existingWinners.map(w => w.winner_name) },
+        });
+
+        await connection.commit();
+        return res.status(200).json({ success: true, message: 'Auction winner removed successfully' });
+    } catch (error) {
+        await connection.rollback();
+        console.error('Error deleting auction winner:', error);
+        return res.status(500).json({ success: false, message: 'Failed to remove auction winner' });
     } finally {
         connection.release();
     }

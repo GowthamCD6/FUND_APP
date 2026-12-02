@@ -56,6 +56,9 @@ const RandomAuction = ({
   participants = [],
   selectedGroup,
   onAuctionComplete,
+  initialDrawMode = 'random',
+  initialWinnerId = null,
+  isMemberIneligible = null,
 }) => {
   const { t } = useLanguage();
   const [poolAmount, setPoolAmount] = useState(selectedGroup?.groupAmount?.toString() || '');
@@ -63,8 +66,16 @@ const RandomAuction = ({
   const [isDiceRolling, setIsDiceRolling] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [joinedParticipants, setJoinedParticipants] = useState(new Set());
-  const [drawMode, setDrawMode] = useState('random'); // 'random' | 'manual'
-  const [selectedWinnerId, setSelectedWinnerId] = useState(null);
+  const [drawMode, setDrawMode] = useState(initialDrawMode || 'random'); // 'random' | 'manual'
+  const [selectedWinnerId, setSelectedWinnerId] = useState(initialWinnerId || null);
+
+  useEffect(() => {
+    setDrawMode(initialDrawMode || 'random');
+  }, [initialDrawMode]);
+
+  useEffect(() => {
+    setSelectedWinnerId(initialWinnerId || null);
+  }, [initialWinnerId]);
 
   const animX = useRef(new Animated.Value(0)).current;
   const animY = useRef(new Animated.Value(0)).current;
@@ -82,16 +93,25 @@ const RandomAuction = ({
 
   useEffect(() => {
     const handleUserJoined = (data) => {
-      if (data.groupId === selectedGroup?.id) {
+      if (String(data?.groupId) === String(selectedGroup?.id)) {
         setJoinedParticipants(prev => {
           const newSet = new Set(prev);
-          newSet.add(data.userId.toString());
+          newSet.add(String(data.userId));
           return newSet;
         });
       }
     };
-    const unsubscribe = AuctionWebSocketService.on('user_joined_auction', handleUserJoined);
-    return () => unsubscribe();
+    const handleParticipantsSync = (data) => {
+      if (String(data?.groupId) === String(selectedGroup?.id) && Array.isArray(data.joinedIds)) {
+        setJoinedParticipants(new Set(data.joinedIds.map(String)));
+      }
+    };
+    const unsubJoin = AuctionWebSocketService.on('user_joined_auction', handleUserJoined);
+    const unsubSync = AuctionWebSocketService.on('auction_participants_sync', handleParticipantsSync);
+    return () => {
+      unsubJoin?.();
+      unsubSync?.();
+    };
   }, [selectedGroup]);
 
   useEffect(() => {
@@ -126,6 +146,8 @@ const RandomAuction = ({
     let winner = null;
     let finalValue = 1;
 
+    const checkIneligible = (m) => (typeof isMemberIneligible === 'function' ? isMemberIneligible(m) : Boolean(m?.hasWonAuction));
+
     if (drawMode === 'manual') {
       if (!selectedWinnerId) {
         Alert.alert(t("Selection Required"), t("Please select a participant from the list below before starting the draw."));
@@ -137,14 +159,14 @@ const RandomAuction = ({
         return;
       }
       winner = participants[winnerIdx];
-      if (winner && winner.hasWonAuction) {
+      if (winner && checkIneligible(winner)) {
         Alert.alert(t("Ineligible Winner"), t("This participant has already taken an auction prize for this group and is not eligible to win again."));
         return;
       }
       finalValue = (winnerIdx % maxParticipants) + 1;
     } else {
-      // For random draw, filter eligible participants if possible
-      const eligible = participants.filter(p => !p.hasWonAuction);
+      // For random draw, filter eligible participants
+      const eligible = participants.filter(p => !checkIneligible(p));
       if (eligible.length > 0) {
         finalValue = Math.floor(Math.random() * Math.min(eligible.length, maxParticipants)) + 1;
         winner = eligible[finalValue - 1] || eligible[0];

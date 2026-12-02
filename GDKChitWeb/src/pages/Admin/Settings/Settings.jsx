@@ -35,6 +35,8 @@ import AdminRulesModal from './Modals/AdminRulesModal.jsx';
 import AdminHelpModal from './Modals/AdminHelpModal.jsx';
 import AdminShareModal from './Modals/AdminShareModal.jsx';
 import AdminRateModal from './Modals/AdminRateModal.jsx';
+import AdminPlatformConfigModal from './Modals/AdminPlatformConfigModal.jsx';
+import { Sliders } from 'lucide-react';
 
 import './Settings.css';
 
@@ -61,6 +63,7 @@ const Settings = () => {
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showRateModal, setShowRateModal] = useState(false);
+  const [showPlatformModal, setShowPlatformModal] = useState(false);
 
   const [loadingProfile, setLoadingProfile] = useState(true);
 
@@ -104,6 +107,7 @@ const Settings = () => {
     else if (m === 'help') setShowHelpModal(true);
     else if (m === 'share') setShowShareModal(true);
     else if (m === 'rate') setShowRateModal(true);
+    else if (m === 'platform') setShowPlatformModal(true);
   }, [location.search]);
 
   const displayName = adminProfile?.profile?.name || adminProfile?.name || adminProfile?.username || user?.name || 'Administrator';
@@ -136,6 +140,14 @@ const Settings = () => {
   ];
 
   const PREFERENCES_GROUP = [
+    {
+      icon: Sliders,
+      label: 'Platform Governance & Customization',
+      sub: 'Edit org branding, receipt prefix, late penalty, and feature permissions',
+      color: '#059669',
+      badge: 'Admin Privilege',
+      onClick: () => setShowPlatformModal(true),
+    },
     {
       icon: Languages,
       label: 'Regional Interface Language',
@@ -501,6 +513,11 @@ const Settings = () => {
       <AdminRateModal
         isOpen={showRateModal}
         onClose={() => setShowRateModal(false)}
+      />
+
+      <AdminPlatformConfigModal
+        isOpen={showPlatformModal}
+        onClose={() => setShowPlatformModal(false)}
       />
     </div>
   );

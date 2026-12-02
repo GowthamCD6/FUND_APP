@@ -72,31 +72,97 @@ const MemberChitCard = ({ member, monthlyAmount, onClose }) => (
 ════════════════════════════════════════════════════════════════ */
 const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSave, onClose, isSubmitting }) => {
   const [newStatus, setNewStatus] = useState(payment?.status || 'pending');
+  const [editAmount, setEditAmount] = useState(String(payment?.amount || monthlyAmount || ''));
+  const [paymentMethod, setPaymentMethod] = useState(payment?.paymentMethod || 'cash');
+  const [receiptNumber, setReceiptNumber] = useState(payment?.receiptNumber || '');
+  const [notes, setNotes] = useState(payment?.notes || '');
+
   const OPTIONS = [
     { value: 'paid', label: 'Mark as Paid / Accepted', Icon: RiCheckLine, desc: 'Payment received & confirmed in ledger' },
     { value: 'pending', label: 'Mark as Pending', Icon: RiTimeLine, desc: 'Awaiting payment from member' },
     { value: 'overdue', label: 'Mark as Overdue', Icon: RiAlertLine, desc: 'Payment past due date' },
   ];
 
+  const resolvedAmount = editAmount !== '' && !Number.isNaN(Number(editAmount))
+    ? Number(editAmount)
+    : Number(payment?.amount || monthlyAmount || 0);
+
   return (
     <div className="rn-modal-backdrop" onClick={onClose}>
-      <div className="rn-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 420 }}>
+      <div className="rn-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 460 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
           <RiEditLine size={20} color="var(--primary)" />
-          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Update Collection Status</h3>
+          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Edit & Customize Payment</h3>
         </div>
-        <p style={{ margin: '4px 0 6px', fontSize: 14, color: 'var(--muted)' }}>
+        <p style={{ margin: '4px 0 14px', fontSize: 13.5, color: 'var(--muted)' }}>
           {member.name} · {MONTHS[selMonth]} {selYear}
         </p>
-        <p style={{ margin: '0 0 18px', fontWeight: 800, fontSize: 26, color: 'var(--text-heading, #0B140E)' }}>
-          {formatCurrency(payment?.amount || monthlyAmount)}
-        </p>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 22 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
+          <div>
+            <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+              Amount (₹)
+            </label>
+            <input
+              type="number"
+              value={editAmount}
+              onChange={e => setEditAmount(e.target.value)}
+              disabled={isSubmitting}
+              style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 14, fontWeight: 700, boxSizing: 'border-box' }}
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+              Payment Method
+            </label>
+            <select
+              value={paymentMethod}
+              onChange={e => setPaymentMethod(e.target.value)}
+              disabled={isSubmitting}
+              style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff', boxSizing: 'border-box' }}
+            >
+              <option value="cash">Cash</option>
+              <option value="upi">UPI</option>
+              <option value="bank_transfer">Bank Transfer</option>
+              <option value="cheque">Cheque</option>
+            </select>
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
+          <div>
+            <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+              Custom Receipt # (Optional)
+            </label>
+            <input
+              type="text"
+              value={receiptNumber}
+              onChange={e => setReceiptNumber(e.target.value)}
+              placeholder="Auto-generated if blank"
+              disabled={isSubmitting}
+              style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 12.5, boxSizing: 'border-box' }}
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
+              Admin Note (Optional)
+            </label>
+            <input
+              type="text"
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+              placeholder="Adjustment / remark"
+              disabled={isSubmitting}
+              style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 12.5, boxSizing: 'border-box' }}
+            />
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
           {OPTIONS.map(({ value, label, Icon, desc }) => (
-            <button key={value} onClick={() => setNewStatus(value)}
+            <button key={value} type="button" onClick={() => setNewStatus(value)}
               style={{ 
-                padding: '14px 16px', 
+                padding: '11px 14px', 
                 border: `2px solid ${newStatus === value ? scOf(value) : 'var(--border)'}`, 
                 borderRadius: '8px', 
                 background: newStatus === value ? `${scOf(value)}12` : 'var(--surface)', 
@@ -107,12 +173,12 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
                 alignItems: 'center', 
                 gap: 12 
               }}>
-              <div style={{ width: 36, height: 36, borderRadius: '50%', background: `${scOf(value)}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <Icon size={18} color={scOf(value)} />
+              <div style={{ width: 32, height: 32, borderRadius: '50%', background: `${scOf(value)}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Icon size={16} color={scOf(value)} />
               </div>
               <div style={{ flex: 1 }}>
-                <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: newStatus === value ? scOf(value) : 'var(--text)' }}>{label}</p>
-                <p style={{ margin: 0, fontSize: 12, color: 'var(--muted)' }}>{desc}</p>
+                <p style={{ margin: 0, fontWeight: 700, fontSize: 13.5, color: newStatus === value ? scOf(value) : 'var(--text)' }}>{label}</p>
+                <p style={{ margin: 0, fontSize: 11.5, color: 'var(--muted)' }}>{desc}</p>
               </div>
               {newStatus === value && <RiCheckLine size={16} color={scOf(value)} />}
             </button>
@@ -124,16 +190,16 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
             type="button"
             disabled={isSubmitting}
             onClick={onClose} 
-            style={{ padding: '13px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--surface2, #E8ECE8)', fontWeight: 700, cursor: 'pointer', fontSize: 14, color: 'var(--text)' }}
+            style={{ padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--surface2, #E8ECE8)', fontWeight: 700, cursor: 'pointer', fontSize: 14, color: 'var(--text)' }}
           >
             Cancel
           </button>
           <button 
             type="button"
             disabled={isSubmitting}
-            onClick={() => onSave(member.id || member.userId, newStatus, payment?.amount || monthlyAmount)}
+            onClick={() => onSave(member.id || member.userId, newStatus, resolvedAmount, { paymentMethod, receiptNumber, notes })}
             style={{ 
-              padding: '13px', 
+              padding: '12px', 
               borderRadius: '8px', 
               border: 'none', 
               background: scOf(newStatus), 
@@ -148,7 +214,7 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
             }}
           >
             {isSubmitting ? <RiLoader4Line size={16} className="spin-anim" /> : <RiCheckLine size={16} />} 
-            Save Status
+            Save Changes
           </button>
         </div>
       </div>
@@ -257,11 +323,12 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
   }, [members, statusFilter, searchMember, selMonth, selYear]);
 
   // Update payment directly to the backend API
-  const handleUpdatePayment = useCallback(async (memberId, newStatus, customAmount) => {
+  const handleUpdatePayment = useCallback(async (memberId, newStatus, customAmount, extra = {}) => {
     setIsSaving(true);
     setUpdatingMemberId(memberId);
     setNotice(null);
     try {
+      const resolvedAmount = customAmount !== undefined && customAmount !== null ? Number(customAmount) : monthlyAmt;
       const res = await makeRequest('/admin/reports/payment-status', {
         method: 'POST',
         body: JSON.stringify({
@@ -270,8 +337,10 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
           month: selMonth,
           year: selYear,
           status: newStatus,
-          amount: customAmount || monthlyAmt,
-          paymentMethod: 'cash',
+          amount: resolvedAmount,
+          paymentMethod: extra.paymentMethod || 'cash',
+          receiptNumber: extra.receiptNumber ? extra.receiptNumber.trim() : undefined,
+          notes: extra.notes !== undefined ? extra.notes.trim() : undefined,
         }),
       });
       const data = await safeJson(res);
@@ -287,9 +356,11 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
               if (Number(p.month) !== Number(selMonth) || Number(p.year) !== Number(selYear)) return p;
               return {
                 ...p,
+                amount: resolvedAmount,
                 status: newStatus,
                 paidDate: newStatus === 'paid' ? (data.data?.paidDate || new Date().toISOString()) : null,
                 receiptNumber: data.data?.receiptNumber || (newStatus === 'paid' ? `RCP-${group.id}-${memberId}` : null),
+                notes: data.data?.notes ?? extra.notes ?? p.notes,
               };
             })
           : [
@@ -297,11 +368,12 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                 month: selMonth,
                 year: selYear,
                 monthName: `${MONTHS[selMonth]} ${selYear}`,
-                amount: customAmount || monthlyAmt,
+                amount: resolvedAmount,
                 status: newStatus,
                 dueDate: `${selYear}-${String(selMonth + 1).padStart(2, '0')}-15`,
                 paidDate: newStatus === 'paid' ? (data.data?.paidDate || new Date().toISOString()) : null,
                 receiptNumber: data.data?.receiptNumber || (newStatus === 'paid' ? `RCP-${group.id}-${memberId}` : null),
+                notes: data.data?.notes ?? extra.notes ?? null,
               },
               ...existingHistory,
             ];
@@ -310,9 +382,11 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
           ...m,
           currentPayment: {
             ...(m.currentPayment || {}),
+            amount: resolvedAmount,
             status: newStatus,
             paidDate: newStatus === 'paid' ? (data.data?.paidDate || new Date().toISOString()) : null,
             receiptNumber: data.data?.receiptNumber || null,
+            notes: data.data?.notes ?? extra.notes ?? null,
           },
           paymentHistory: updatedHistory,
         };

@@ -1,0 +1,246 @@
+.gam-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(5px);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  animation: gamFadeIn 0.2s ease-out;
+}
+
+@keyframes gamFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.gam-modal {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border-radius: 22px;
+  border: 1px solid #e2e8f0;
+  padding: 22px 24px 24px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
+  animation: gamScaleIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes gamScaleIn {
+  from { transform: translateY(16px) scale(0.96); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.gam-handle-bar {
+  display: none;
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: #cbd5e1;
+  margin: 0 auto 16px;
+}
+
+.gam-badge-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.gam-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.gam-type-badge.betting {
+  background: #f5f3ff;
+  color: #6b46c1;
+  border: 1px solid #ddd6fe;
+}
+
+.gam-type-badge.random {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.gam-cycle-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gam-rerun-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gam-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.gam-icon-wrap {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gam-icon-wrap.betting {
+  background: #f5f3ff;
+  color: #6b46c1;
+  border: 1px solid #ddd6fe;
+}
+
+.gam-icon-wrap.random {
+  background: #ecfdf5;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.gam-title {
+  margin: 0 0 2px;
+  font-size: 19px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.gam-subtitle {
+  margin: 0;
+  font-size: 12.5px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.gam-body-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.gam-message {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.gam-group-name {
+  color: #1b3322;
+  font-weight: 800;
+}
+
+.gam-note-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  color: #475569;
+  line-height: 1.45;
+}
+
+.gam-note-row svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.gam-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.gam-btn-decline {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.gam-btn-decline:hover {
+  background: #f8fafc;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.gam-btn-join {
+  flex: 1.5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: #1b3322;
+  border: 1px solid #1b3322;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 4px 12px rgba(27, 51, 34, 0.22);
+}
+
+.gam-btn-join:hover:not(:disabled) {
+  background: #2e7d32;
+  border-color: #2e7d32;
+}
+
+.gam-btn-join:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .gam-backdrop {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .gam-modal {
+    max-width: 100%;
+    border-radius: 22px 22px 0 0;
+    padding: 12px 18px 24px;
+  }
+
+  .gam-handle-bar {
+    display: block;
+  }
+}

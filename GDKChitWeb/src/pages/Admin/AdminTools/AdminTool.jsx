@@ -13,7 +13,8 @@ import {
   ShieldCheck,
   Zap,
   Smartphone,
-  Calculator
+  Calculator,
+  Sliders
 } from 'lucide-react';
 import './AdminTool.css';
 
@@ -114,6 +115,15 @@ const TOOL_SECTIONS = [
         route: '/admin/admintool/office-location',
         color: '#A3704C',
         bg: '#FDF6F0'
+      },
+      {
+        id: 'platform-config',
+        Icon: Sliders,
+        title: 'Platform & Policy Customization',
+        desc: 'Branding, rules, penalties & feature toggles',
+        route: '/admin/settings?modal=platform',
+        color: '#059669',
+        bg: '#ECFDF5'
       }
     ]
   }

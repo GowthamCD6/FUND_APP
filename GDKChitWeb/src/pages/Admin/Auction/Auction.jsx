@@ -11,7 +11,8 @@ import {
   Trophy as RiTrophyLine, Crown as RiCrownLine, History as RiHistoryLine, Zap as RiZapLine,
   Wifi as RiWifiLine, WifiOff as RiWifiOffLine, UserCheck as RiUserCheckLine,
   Clock as RiTimeLine, CircleDollarSign as RiMoneyDollarCircleLine, Calendar as RiCalendarLine,
-  Phone as RiPhoneLine, CheckCircle2 as RiCheckCircle2, ArrowRight as RiArrowRightLine
+  Phone as RiPhoneLine, CheckCircle2 as RiCheckCircle2, ArrowRight as RiArrowRightLine,
+  Lock as RiLockLine, Edit3 as RiEditLine, Info as RiInfoLine
 } from 'lucide-react';
 import './Auction.css';
 import BettingAuction from './components/BettingAuction.jsx';
@@ -94,18 +95,28 @@ const Auction = () => {
   const [activeBidders, setActiveBidders] = useState([]);
   const [wsConnected, setWsConnected] = useState(false);
 
-  // ──── Random Auction State ────
+  // ──── Random Auction & Side Modal Configuration State ────
+  const [setupMode, setSetupMode] = useState('random'); // 'random' | 'betting' | 'direct'
   const [isRolling, setIsRolling] = useState(false);
   const [diceValue, setDiceValue] = useState(1);
   const [rollTimer, setRollTimer] = useState(0);
   const [joinedParticipants, setJoinedParticipants] = useState(new Set());
+  const [declinedParticipants, setDeclinedParticipants] = useState(new Set());
   const [showDiceResult, setShowDiceResult] = useState(false);
-  const [drawMode, setDrawMode] = useState('random'); // 'random' | 'manual'
+  const [drawMode, setDrawMode] = useState('random'); // 'random' | 'manual' (manual = Admin Privilege)
   const [selectedWinnerId, setSelectedWinnerId] = useState(null);
   const [auctionCycleMonth, setAuctionCycleMonth] = useState(1);
   const [completedAuctions, setCompletedAuctions] = useState([]);
   const [loadingCompletedAuctions, setLoadingCompletedAuctions] = useState(false);
   const [isOverridingCompletedMonth, setIsOverridingCompletedMonth] = useState(false);
+
+  // ──── Direct Winner Entry State (inside Side Modal) ────
+  const [directWinnerMemberId, setDirectWinnerMemberId] = useState('');
+  const [directWinnerName, setDirectWinnerName] = useState('');
+  const [directWinnerPhone, setDirectWinnerPhone] = useState('');
+  const [directAmountTaken, setDirectAmountTaken] = useState('');
+  const [directDatePicked, setDirectDatePicked] = useState(() => new Date().toISOString().split('T')[0]);
+  const [savingDirectWinner, setSavingDirectWinner] = useState(false);
 
   const unsubscribeRef = useRef([]);
   const timerRef = useRef(null);
@@ -131,6 +142,8 @@ const Auction = () => {
             AuctionWS.on('auction_resumed', () => setIsAuctionActive(true)),
             AuctionWS.on('auction_reset', handleAuctionResetEvent),
             AuctionWS.on('user_joined_auction', handleUserJoinedEvent),
+            AuctionWS.on('user_declined_auction', handleUserDeclinedEvent),
+            AuctionWS.on('auction_participants_sync', handleParticipantsSyncEvent),
             AuctionWS.on('error', (err) => console.error('WebSocket Error:', err)),
           ];
           unsubscribeRef.current = unsubs;
@@ -218,12 +231,84 @@ const Auction = () => {
   }, []);
 
   const handleUserJoinedEvent = useCallback((data) => {
-    setJoinedParticipants(prev => {
-      const newSet = new Set(prev);
-      newSet.add(String(data.userId));
-      return newSet;
-    });
+    if (!data) return;
+    if (Array.isArray(data.joinedUserIds)) {
+      setJoinedParticipants(prev => {
+        const next = new Set(prev);
+        data.joinedUserIds.forEach(id => next.add(String(id)));
+        return next;
+      });
+    } else if (data.userId) {
+      setJoinedParticipants(prev => {
+        const newSet = new Set(prev);
+        newSet.add(String(data.userId));
+        return newSet;
+      });
+    }
+    if (data.userId) {
+      setDeclinedParticipants(prev => {
+        const next = new Set(prev);
+        next.delete(String(data.userId));
+        return next;
+      });
+    }
   }, []);
+
+  const handleUserDeclinedEvent = useCallback((data) => {
+    if (!data) return;
+    if (data.userId) {
+      setDeclinedParticipants(prev => {
+        const next = new Set(prev);
+        next.add(String(data.userId));
+        return next;
+      });
+      setJoinedParticipants(prev => {
+        const next = new Set(prev);
+        next.delete(String(data.userId));
+        return next;
+      });
+    }
+  }, []);
+
+  const handleParticipantsSyncEvent = useCallback((data) => {
+    if (!data) return;
+    if (Array.isArray(data.joinedUserIds)) {
+      setJoinedParticipants(new Set(data.joinedUserIds.map(String)));
+    }
+    if (Array.isArray(data.declinedUserIds)) {
+      setDeclinedParticipants(new Set(data.declinedUserIds.map(String)));
+    }
+  }, []);
+
+  // Poll /admin/auctions/status while waiting in 'run' view so Web & Mobile App stay synced
+  useEffect(() => {
+    if (currentStep !== 'run' || !selectedGroup?.id) return;
+    let active = true;
+    const syncStatus = async () => {
+      try {
+        const res = await makeRequest(`/admin/auctions/status?groupId=${selectedGroup.id}`);
+        const json = await safeJson(res);
+        if (active && json?.success && json?.active && json?.data) {
+          if (Array.isArray(json.data.joinedUserIds)) {
+            setJoinedParticipants(prev => {
+              const next = new Set(prev);
+              json.data.joinedUserIds.forEach(id => next.add(String(id)));
+              return next;
+            });
+          }
+          if (Array.isArray(json.data.declinedUserIds)) {
+            setDeclinedParticipants(new Set(json.data.declinedUserIds.map(String)));
+          }
+        }
+      } catch (_) {}
+    };
+    syncStatus();
+    const iv = setInterval(syncStatus, 3500);
+    return () => {
+      active = false;
+      clearInterval(iv);
+    };
+  }, [currentStep, selectedGroup?.id]);
 
   // ──── Local Timer Sync for Betting ────
   useEffect(() => {
@@ -313,18 +398,15 @@ const Auction = () => {
     if (!sortedCompletedAuctions || sortedCompletedAuctions.length === 0) return null;
 
     const num = Number(cycleNum);
-    if (!num || num < 1 || num > sortedCompletedAuctions.length) {
-      return null;
-    }
+    if (!num || num < 1) return null;
 
-    // Direct cycle_month match if explicitly given by backend and in range
+    // Direct cycle_month match if explicitly given by backend
     const byExplicitCycle = sortedCompletedAuctions.find(ca => Number(ca.cycle_month) === num);
     if (byExplicitCycle) return byExplicitCycle;
 
-    // Strict 1-to-1 sequential mapping:
-    // Cycle 1 -> sortedCompletedAuctions[0]
-    // Cycle 2 -> sortedCompletedAuctions[1]
-    // Cycle N -> sortedCompletedAuctions[N - 1]
+    if (num > sortedCompletedAuctions.length) return null;
+
+    // Sequential fallback for legacy rows without explicit cycle_month
     return sortedCompletedAuctions[num - 1] || null;
   }, [sortedCompletedAuctions]);
 
@@ -340,9 +422,28 @@ const Auction = () => {
     return getWinnerForCycle(auctionCycleMonth);
   }, [getWinnerForCycle, auctionCycleMonth]);
 
+  const targetCyclePeriod = useMemo(() => {
+    const startDt = selectedGroup?.startDate ? new Date(selectedGroup.startDate) : new Date();
+    const targetDate = !isNaN(startDt.getTime())
+      ? new Date(startDt.getFullYear(), startDt.getMonth() + (Math.max(1, Number(auctionCycleMonth) || 1) - 1), 1)
+      : new Date();
+    const y = targetDate.getFullYear();
+    const m = targetDate.getMonth();
+    return {
+      month: m, // 0-11
+      year: y,
+      periodStr: `${y}-${String(m + 1).padStart(2, '0')}`,
+    };
+  }, [selectedGroup?.startDate, auctionCycleMonth]);
+
   const handleSelectCycleMonth = (cycleNum) => {
     setAuctionCycleMonth(cycleNum);
     setIsOverridingCompletedMonth(false);
+    setSelectedMembers([]);
+    setSelectedWinnerId(null);
+    setDirectWinnerMemberId('');
+    setDirectWinnerName('');
+    setDirectWinnerPhone('');
     setPageNotice({ text: '', type: 'error' });
   };
 
@@ -352,9 +453,20 @@ const Auction = () => {
     setLoadingMembers(true);
     setSelectedMembers([]);
     setIsOverridingCompletedMonth(false);
+    setSetupMode('random');
+    setAuctionType('random');
+    setDrawMode('random');
+    setSelectedWinnerId(null);
+    setDeclinedParticipants(new Set());
+    setDirectWinnerMemberId('');
+    setDirectWinnerName('');
+    setDirectWinnerPhone('');
+    setDirectDatePicked(new Date().toISOString().split('T')[0]);
     const initialCycle = group?.completedCycles ? Number(group.completedCycles) + 1 : 1;
     setAuctionCycleMonth(initialCycle);
-    setPoolAmount(group?.groupAmount ? String(group.groupAmount) : '');
+    const defaultAmt = group?.groupAmount ? String(group.groupAmount) : '';
+    setPoolAmount(defaultAmt);
+    setDirectAmountTaken(defaultAmt);
 
     fetchCompletedAuctions(group.id);
 
@@ -371,8 +483,35 @@ const Auction = () => {
     }
   };
 
+  // Determine whether a member is locked/ineligible for the currently selected cycle.
+  // In Re-run Mode for a completed month, the previous winner of THAT exact cycle becomes eligible again.
+  const isMemberIneligibleForCurrentCycle = useCallback((member) => {
+    if (!member) return false;
+    if (!member.hasWonAuction) return false;
+
+    if (isOverridingCompletedMonth && currentCycleWinner) {
+      const wonCycles = Array.isArray(member.wonCycleNumbers) ? member.wonCycleNumbers.map(Number) : [];
+      const wonPeriods = Array.isArray(member.wonPeriods) ? member.wonPeriods : [];
+      const isCurrentCycleWinner =
+        (currentCycleWinner.winner_user_id && String(currentCycleWinner.winner_user_id) === String(member.userId)) ||
+        (currentCycleWinner.winner_name && String(currentCycleWinner.winner_name).trim().toLowerCase() === String(member.name).trim().toLowerCase()) ||
+        wonCycles.includes(Number(auctionCycleMonth)) ||
+        wonPeriods.includes(targetCyclePeriod.periodStr);
+
+      if (isCurrentCycleWinner) {
+        // Only unlock if they haven't won OTHER unrelated cycles too
+        const wonOtherCycles = wonCycles.filter(c => c !== Number(auctionCycleMonth));
+        const wonOtherPeriods = wonPeriods.filter(p => p !== targetCyclePeriod.periodStr);
+        if (wonOtherCycles.length === 0 && wonOtherPeriods.length === 0) {
+          return false;
+        }
+      }
+    }
+    return true;
+  }, [isOverridingCompletedMonth, currentCycleWinner, auctionCycleMonth, targetCyclePeriod.periodStr]);
+
   const toggleMemberSelection = (member) => {
-    if (member.hasWonAuction) {
+    if (isMemberIneligibleForCurrentCycle(member)) {
       const amtStr = member.amountTaken ? ` (₹${Number(member.amountTaken).toLocaleString('en-IN')})` : '';
       showToast({
         title: 'Member Ineligible',
@@ -384,13 +523,16 @@ const Auction = () => {
     }
     setSelectedMembers(prev => {
       const isSelected = prev.find(m => m.userId === member.userId);
+      if (isSelected && String(selectedWinnerId) === String(member.userId)) {
+        setSelectedWinnerId(null);
+      }
       return isSelected ? prev.filter(m => m.userId !== member.userId) : [...prev, member];
     });
   };
 
   const eligibleMembers = useMemo(() => {
-    return members.filter(m => !m.hasWonAuction);
-  }, [members]);
+    return members.filter(m => !isMemberIneligibleForCurrentCycle(m));
+  }, [members, isMemberIneligibleForCurrentCycle]);
 
   const isLastSingleMember = eligibleMembers.length === 1;
 
@@ -401,11 +543,26 @@ const Auction = () => {
   }, [isLastSingleMember, selectedMembers.length, eligibleMembers]);
 
   const toggleSelectAllMembers = () => {
-    setSelectedMembers(prev => prev.length === eligibleMembers.length ? [] : [...eligibleMembers]);
+    setSelectedMembers(prev => {
+      if (prev.length === eligibleMembers.length) {
+        setSelectedWinnerId(null);
+        return [];
+      }
+      return [...eligibleMembers];
+    });
   };
 
-  // ──── START AUCTION SETUP (both modes) ────
+  // ──── START AUCTION SETUP (Live Random / Admin Privilege / Betting) ────
   const startAuctionSetup = () => {
+    if (currentCycleWinner && !isOverridingCompletedMonth) {
+      showToast({
+        title: 'Cycle Already Completed',
+        text: `Month ${auctionCycleMonth} already has a recorded winner. Click "Re-run Month ${auctionCycleMonth}" to override it.`,
+        type: 'warning'
+      });
+      return;
+    }
+
     if (isLastSingleMember) {
       if (selectedMembers.length !== 1) {
         showToast({
@@ -433,17 +590,135 @@ const Auction = () => {
       return;
     }
 
+    if (auctionType === 'random' && drawMode === 'manual') {
+      const winnerInSelection = selectedMembers.some(m => String(m.userId) === String(selectedWinnerId));
+      if (!selectedWinnerId || !winnerInSelection) {
+        showToast({
+          title: 'Admin Privilege Winner Required',
+          text: 'Please choose a designated winner from the selected participants below, or switch back to Pure Random Draw.',
+          type: 'warning'
+        });
+        return;
+      }
+    }
+
     const initialParticipants = selectedMembers.map(m => ({ ...m, bid: 0, bidTime: null }));
     setParticipants(initialParticipants);
     setJoinedParticipants(new Set());
+    setDeclinedParticipants(new Set());
     setShowDiceResult(false);
     setDiceValue(1);
 
     if (wsConnected) {
-      AuctionWS.setupAuction(selectedGroup.id, auctionType, selectedMembers.map(m => String(m.userId)));
+      AuctionWS.setupAuction(
+        selectedGroup.id,
+        auctionType,
+        selectedMembers.map(m => String(m.userId)),
+        {
+          cycleMonth: auctionCycleMonth,
+          collectionPeriod: targetCyclePeriod.periodStr,
+          isRerun: isOverridingCompletedMonth,
+          drawStrategy: auctionType === 'random' && drawMode === 'manual' ? 'privilege' : 'random',
+          privilegedWinnerId: auctionType === 'random' && drawMode === 'manual' ? String(selectedWinnerId) : null,
+        }
+      );
+    } else {
+      showToast({
+        title: 'Realtime Sync Disconnected',
+        text: 'Auction server socket is reconnecting. Please wait a moment and try again.',
+        type: 'warning'
+      });
     }
 
     setCurrentStep('run');
+  };
+
+  // ──── DIRECT WINNER ENTRY (Without Live Auction) ────
+  const handleSaveDirectWinner = async () => {
+    if (!selectedGroup) return;
+    if (currentCycleWinner && !isOverridingCompletedMonth) {
+      showToast({
+        title: 'Cycle Already Completed',
+        text: `Month ${auctionCycleMonth} already has a winner. Click "Re-run Month ${auctionCycleMonth}" to update it.`,
+        type: 'warning'
+      });
+      return;
+    }
+
+    const chosenMember = members.find(m => String(m.userId) === String(directWinnerMemberId));
+    const winnerName = chosenMember ? chosenMember.name : directWinnerName.trim();
+    const amountNum = parseFloat(directAmountTaken);
+
+    if (!winnerName) {
+      showToast({ title: 'Winner Required', text: 'Please select a member or enter the winner name.', type: 'warning' });
+      return;
+    }
+    if (Number.isNaN(amountNum) || amountNum <= 0) {
+      showToast({ title: 'Amount Required', text: 'Please enter a valid prize amount taken.', type: 'warning' });
+      return;
+    }
+    if (chosenMember && isMemberIneligibleForCurrentCycle(chosenMember)) {
+      showToast({
+        title: 'Member Ineligible',
+        text: `${chosenMember.name} has already won a prize in another cycle of this group.`,
+        type: 'error'
+      });
+      return;
+    }
+
+    setSavingDirectWinner(true);
+    try {
+      const payload = {
+        groupId: selectedGroup.id,
+        month: targetCyclePeriod.month,
+        year: targetCyclePeriod.year,
+        chitWinnerName: winnerName,
+        chitWinnerMemberId: String(chosenMember ? chosenMember.userId : (directWinnerPhone.trim() || winnerName)),
+        amountTaken: amountNum,
+        datePicked: directDatePicked ? new Date(directDatePicked).toISOString() : new Date().toISOString(),
+        winnerUserId: chosenMember ? chosenMember.userId : null,
+        cycleMonth: auctionCycleMonth,
+        isRerun: isOverridingCompletedMonth,
+      };
+
+      const res = await makeRequest('/admin/groups/saveAuctionWinner', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      const data = await safeJson(res);
+      if (data.success) {
+        try {
+          await makeRequest('/admin/groups/notifyAuctionMembers', {
+            method: 'POST',
+            body: JSON.stringify({
+              groupId: selectedGroup.id,
+              winnerName,
+              amountTaken: amountNum,
+              auctionType: 'direct',
+            }),
+          });
+        } catch (notifyErr) {
+          console.warn('Notification failed (non-blocking):', notifyErr);
+        }
+
+        showToast({
+          title: 'Winner Saved!',
+          text: `${winnerName} has been recorded for Month ${auctionCycleMonth}.`,
+          type: 'success',
+          duration: 4000,
+        });
+        await fetchCompletedAuctions(selectedGroup.id);
+        fetchGroups();
+        resetAuction();
+      } else {
+        showToast({ title: 'Save Failed', text: data.message || 'Could not save auction winner.', type: 'error' });
+      }
+    } catch (err) {
+      console.error('Error saving direct winner:', err);
+      showToast({ title: 'Connection Error', text: 'Could not reach server to save winner.', type: 'error' });
+    } finally {
+      setSavingDirectWinner(false);
+    }
   };
 
   // ──── BETTING: Start/Pause/Resume/End/Reset ────
@@ -621,10 +896,10 @@ const Auction = () => {
   const saveWinner = async () => {
     if (!auctionResult) return;
 
-    if (auctionResult.winner?.hasWonAuction) {
+    if (isMemberIneligibleForCurrentCycle(auctionResult.winner)) {
       showToast({
         title: 'Cannot Save Winner',
-        text: `${auctionResult.winner.name} has already taken or won an auction prize for this group.`,
+        text: `${auctionResult.winner.name} has already taken or won an auction prize in another cycle of this group.`,
         type: 'error'
       });
       return;
@@ -632,21 +907,17 @@ const Auction = () => {
 
     setSavingWinner(true);
     try {
-      const startDt = selectedGroup?.startDate ? new Date(selectedGroup.startDate) : new Date();
-      const targetDate = !isNaN(startDt.getTime())
-        ? new Date(startDt.getFullYear(), startDt.getMonth() + (auctionCycleMonth - 1), 1)
-        : new Date();
-
       const payload = {
         groupId: selectedGroup.id,
-        month: targetDate.getMonth(), // 0-11 for backend
-        year: targetDate.getFullYear(),
+        month: targetCyclePeriod.month, // 0-11 for backend
+        year: targetCyclePeriod.year,
         chitWinnerName: auctionResult.winner.name,
         chitWinnerMemberId: String(auctionResult.winner.userId || auctionResult.winner.id || ''),
         amountTaken: auctionResult.amountTaken,
         datePicked: new Date().toISOString(),
         winnerUserId: auctionResult.winner.userId || auctionResult.winner.id,
         cycleMonth: auctionCycleMonth,
+        isRerun: isOverridingCompletedMonth,
       };
 
       const res = await makeRequest('/admin/groups/saveAuctionWinner', {
@@ -705,6 +976,9 @@ const Auction = () => {
   };
 
   const resetAuction = () => {
+    if (selectedGroup?.id && wsConnected) {
+      AuctionWS.resetAuction(selectedGroup.id);
+    }
     setCurrentStep('setup');
     setSelectedGroup(null);
     setMembers([]);
@@ -718,10 +992,19 @@ const Auction = () => {
     setInitialAmount('');
     setTimeRemaining(300);
     setJoinedParticipants(new Set());
+    setDeclinedParticipants(new Set());
     setShowDiceResult(false);
     setDiceValue(1);
     setIsRolling(false);
     setPoolAmount('');
+    setDrawMode('random');
+    setSelectedWinnerId(null);
+    setSetupMode('random');
+    setIsOverridingCompletedMonth(false);
+    setDirectWinnerMemberId('');
+    setDirectWinnerName('');
+    setDirectWinnerPhone('');
+    setDirectAmountTaken('');
   };
 
   const counts = useMemo(() => ({
@@ -1088,6 +1371,7 @@ const Auction = () => {
               selectedGroup={selectedGroup}
               participants={participants}
               joinedParticipants={joinedParticipants}
+              declinedParticipants={declinedParticipants}
               isRolling={isRolling}
               diceValue={diceValue}
               rollTimer={rollTimer}
@@ -1104,553 +1388,602 @@ const Auction = () => {
         </div>
       )}
 
-      {/* ── Slide Panel for Auction Setup Configuration (Matches mg2-panel of Manage Group) ── */}
+      {/* ── Slide Drawer for Auction Setup Configuration ── */}
       {selectedGroup && currentStep === 'setup' && (
         <div className="mg2-panel-overlay" onClick={() => setSelectedGroup(null)}>
-          <div className="mg2-panel" onClick={e => e.stopPropagation()} style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-            
-            {/* Panel Header */}
-            <div className="mg2-panel-head">
-              <div>
-                <h3 style={{ margin: '0 0 4px', fontSize: 17, fontWeight: 800, color: '#030712' }}>
-                  {selectedGroup.name}
-                </h3>
-                <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>
-                  Pool Value: {formatCurrency(selectedGroup.groupAmount)} · Cycle: {selectedGroup.completedCycles + 1}/{selectedGroup.duration}
-                </p>
+          <div className="auc-drawer-panel" onClick={e => e.stopPropagation()}>
+
+            {/* Sticky Drawer Header */}
+            <div className="auc-drawer-header">
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div className="auc-drawer-title-row">
+                  <h3 className="auc-drawer-title">{selectedGroup.name}</h3>
+                  {isOverridingCompletedMonth && (
+                    <span style={{
+                      fontSize: 10.5, fontWeight: 800, color: '#b91c1c', background: '#fee2e2',
+                      border: '1px solid #fecaca', padding: '2px 8px', borderRadius: 999,
+                      textTransform: 'uppercase', letterSpacing: '0.04em'
+                    }}>
+                      Re-run Mode
+                    </span>
+                  )}
+                </div>
+                <div className="auc-drawer-meta-row">
+                  <span className="auc-drawer-meta-chip">
+                    Pool <strong>{formatCurrency(selectedGroup.groupAmount)}</strong>
+                  </span>
+                  <span className="auc-drawer-meta-chip">
+                    Cycle <strong>{auctionCycleMonth}/{selectedGroup.duration || 20}</strong>
+                  </span>
+                  <span className="auc-drawer-meta-chip">
+                    Eligible <strong>{eligibleMembers.length}</strong>
+                  </span>
+                </div>
               </div>
-              <button className="rp-close" onClick={() => setSelectedGroup(null)}>
-                <RiCloseLine size={16} />
+              <button type="button" className="auc-drawer-close" onClick={() => setSelectedGroup(null)} aria-label="Close drawer">
+                <RiCloseLine size={18} />
               </button>
             </div>
 
-            {/* Selection Title */}
-            <h4 style={{ margin: '0 0 12px', fontSize: 14, fontWeight: 700, color: '#1e293b' }}>
-              Configure Auction
-            </h4>
-
-            {/* Month Cycle Selector (1, 2, 3...) */}
-            <div style={{ marginBottom: 16, background: '#faf5ff', padding: '12px 14px', borderRadius: 10, border: '1px solid #e9d5ff' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 6 }}>
-                <span style={{ fontSize: 12, fontWeight: 800, color: '#6b46c1', letterSpacing: '0.4px', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <RiCalendarLine size={14} />
-                  AUCTION CYCLE: MONTH {auctionCycleMonth} OF {selectedGroup.duration || 20}
-                </span>
-                <span style={{ 
-                  fontSize: 11, 
-                  fontWeight: 700, 
-                  color: '#6b46c1', 
-                  background: '#f3e8ff', 
-                  border: '1px solid #d8b4fe',
-                  padding: '2px 8px', 
-                  borderRadius: 12, 
-                  display: 'inline-flex', 
-                  alignItems: 'center', 
-                  gap: 4 
-                }}>
-                  <RiTrophyLine size={12} color="#7c3aed" />
-                  {completedAuctions.length} of {selectedGroup.duration || 20} Completed
-                </span>
+            {/* Scrollable Body */}
+            <div className="auc-drawer-body">
+              {/* Month Cycle Timeline */}
+              <div className="auc-cycle-box">
+                <div className="auc-cycle-top">
+                  <span className="auc-cycle-label">
+                    <RiCalendarLine size={13} />
+                    Cycle Timeline • Month {auctionCycleMonth} of {selectedGroup.duration || 20}
+                  </span>
+                  <span className="auc-cycle-progress-pill">
+                    <RiTrophyLine size={11} color="#7c3aed" />
+                    {completedAuctions.length} of {selectedGroup.duration || 20} Completed
+                  </span>
+                </div>
+                <div className="auc-cycle-scroll">
+                  {Array.from({ length: Number(selectedGroup.duration || 20) }, (_, i) => i + 1).map(cycleNum => {
+                    const isSelected = auctionCycleMonth === cycleNum;
+                    const cycleWinner = getWinnerForCycle(cycleNum);
+                    const isDone = Boolean(cycleWinner);
+                    return (
+                      <button
+                        key={cycleNum}
+                        type="button"
+                        onClick={() => handleSelectCycleMonth(cycleNum)}
+                        className={`auc-cycle-pill ${isSelected ? 'active' : isDone ? 'done' : ''}`}
+                      >
+                        <span>Month {cycleNum}</span>
+                        {isDone && (
+                          <RiCheckLine
+                            size={12}
+                            color={isSelected ? '#ffffff' : '#16a34a'}
+                            strokeWidth={3}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 4 }}>
-                {Array.from({ length: Number(selectedGroup.duration || 20) }, (_, i) => i + 1).map(cycleNum => {
-                  const isSelected = auctionCycleMonth === cycleNum;
-                  const cycleWinner = getWinnerForCycle(cycleNum);
-                  const isDone = Boolean(cycleWinner);
-                  return (
-                    <button
-                      key={cycleNum}
-                      type="button"
-                      onClick={() => handleSelectCycleMonth(cycleNum)}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: 7,
-                        fontSize: 12,
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                        whiteSpace: 'nowrap',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 5,
-                        border: isSelected 
-                          ? '1.5px solid #5b21b6' 
-                          : isDone 
-                            ? '1.5px solid #86efac' 
-                            : '1px solid #e2e8f0',
-                        background: isSelected 
-                          ? '#6b46c1' 
-                          : isDone 
-                            ? '#f0fdf4' 
-                            : '#ffffff',
-                        color: isSelected 
-                          ? '#ffffff' 
-                          : isDone 
-                            ? '#15803d' 
-                            : '#475569',
-                        boxShadow: isSelected ? '0 1px 4px rgba(107, 70, 193, 0.25)' : 'none',
-                        transition: 'all 0.15s ease'
-                      }}
-                    >
-                      <span>Month {cycleNum}</span>
-                      {isDone && (
-                        <RiCheckLine 
-                          size={13} 
-                          color={isSelected ? '#ffffff' : '#16a34a'} 
-                          strokeWidth={3} 
-                        />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
 
-            {/* ═══ VIEW 1: MONTH AUCTION ALREADY COMPLETED (FETCHED DATA) ═══ */}
-            {currentCycleWinner && !isOverridingCompletedMonth ? (
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowY: 'auto', minHeight: 0 }}>
-                {/* Completed Banner */}
-                <div style={{
-                  background: 'linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)',
-                  border: '1px solid #bbf7d0',
-                  borderRadius: 12,
-                  padding: '16px',
-                  marginBottom: 16,
-                  boxShadow: '0 1px 3px rgba(16, 185, 129, 0.08)'
-                }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <span style={{
-                      fontSize: 11,
-                      fontWeight: 800,
-                      color: '#15803d',
-                      background: '#dcfce7',
-                      border: '1px solid #86efac',
-                      padding: '3px 10px',
-                      borderRadius: 20,
-                      letterSpacing: '0.5px',
-                      textTransform: 'uppercase',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 5
-                    }}>
-                      <RiCheckCircle2 size={13} color="#16a34a" />
-                      Auction Completed • Month {auctionCycleMonth}
-                    </span>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: '#166534' }}>
-                      Winner Registered
-                    </span>
-                  </div>
-
-                  {/* Winner Spotlight Card */}
+              {/* ═══ VIEW 1: MONTH AUCTION ALREADY COMPLETED ═══ */}
+              {currentCycleWinner && !isOverridingCompletedMonth ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14, flex: 1 }}>
                   <div style={{
-                    background: '#ffffff',
-                    border: '1px solid #d1fae5',
-                    borderRadius: 10,
-                    padding: '14px 16px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 14,
-                    marginBottom: 14
+                    background: 'linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%)',
+                    border: '1px solid #bbf7d0',
+                    borderRadius: 12,
+                    padding: 16,
                   }}>
-                    <div style={{
-                      position: 'relative',
-                      width: 50,
-                      height: 50,
-                      borderRadius: '50%',
-                      background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-                      color: '#ffffff',
-                      fontWeight: 800,
-                      fontSize: 16,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      boxShadow: '0 2px 6px rgba(16, 185, 129, 0.3)',
-                      flexShrink: 0
-                    }}>
-                      {(currentCycleWinner.winner_name || 'W').substring(0, 2).toUpperCase()}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
                       <span style={{
-                        position: 'absolute',
-                        bottom: -3,
-                        right: -3,
-                        background: '#fef08a',
-                        border: '1px solid #ca8a04',
-                        borderRadius: '50%',
-                        width: 18,
-                        height: 18,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
+                        fontSize: 11, fontWeight: 800, color: '#15803d', background: '#dcfce7',
+                        border: '1px solid #86efac', padding: '3px 10px', borderRadius: 999,
+                        letterSpacing: '0.04em', textTransform: 'uppercase', display: 'inline-flex',
+                        alignItems: 'center', gap: 5
                       }}>
-                        <RiCrownLine size={11} color="#a16207" />
+                        <RiCheckCircle2 size={13} color="#16a34a" />
+                        Completed • Month {auctionCycleMonth}
+                      </span>
+                      <span style={{ fontSize: 12, fontWeight: 700, color: '#166534' }}>
+                        Winner Registered
                       </span>
                     </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <h3 style={{ margin: '0 0 2px', fontSize: 16, fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {currentCycleWinner.winner_name}
-                      </h3>
-                      <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <RiPhoneLine size={13} color="#94a3b8" />
-                        {currentCycleWinner.winner_member_phone || 'Registered Subscriber'}
-                      </p>
+
+                    <div style={{
+                      background: '#ffffff', border: '1px solid #d1fae5', borderRadius: 10,
+                      padding: '14px 16px', display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14
+                    }}>
+                      <div style={{
+                        position: 'relative', width: 48, height: 48, borderRadius: '50%',
+                        background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                        color: '#ffffff', fontWeight: 800, fontSize: 16, display: 'flex',
+                        alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                      }}>
+                        {(currentCycleWinner.winner_name || 'W').substring(0, 2).toUpperCase()}
+                        <span style={{
+                          position: 'absolute', bottom: -3, right: -3, background: '#fef08a',
+                          border: '1px solid #ca8a04', borderRadius: '50%', width: 18, height: 18,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center'
+                        }}>
+                          <RiCrownLine size={11} color="#a16207" />
+                        </span>
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <h4 style={{ margin: '0 0 2px', fontSize: 16, fontWeight: 800, color: '#0f172a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {currentCycleWinner.winner_name}
+                        </h4>
+                        <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', display: 'flex', alignItems: 'center', gap: 5 }}>
+                          <RiPhoneLine size={13} color="#94a3b8" />
+                          {currentCycleWinner.winner_member_phone || 'Registered Subscriber'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+                      <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '10px 12px' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block', marginBottom: 3 }}>
+                          Prize Taken
+                        </span>
+                        <span style={{ fontSize: 17, fontWeight: 800, color: '#059669' }}>
+                          {formatCurrency(currentCycleWinner.amount_taken || 0)}
+                        </span>
+                      </div>
+                      <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '10px 12px' }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', display: 'block', marginBottom: 3 }}>
+                          Auction Date
+                        </span>
+                        <span style={{ fontSize: 13.5, fontWeight: 700, color: '#1e293b' }}>
+                          {currentCycleWinner.auction_date ? formatDate(currentCycleWinner.auction_date) : 'Completed'}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '10px 12px', fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
+                      Month {auctionCycleMonth} prize was awarded to <strong>{currentCycleWinner.winner_name}</strong>. Use <strong>Re-run Month {auctionCycleMonth}</strong> below to re-invite members or enter a replacement winner.
                     </div>
                   </div>
-
-                  {/* Key Metrics Grid */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
-                    <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '10px 12px' }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'block', marginBottom: 3 }}>
-                        Prize Taken
-                      </span>
-                      <span style={{ fontSize: 17, fontWeight: 800, color: '#059669' }}>
-                        {formatCurrency(currentCycleWinner.amount_taken || 0)}
-                      </span>
-                    </div>
-                    <div style={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '10px 12px' }}>
-                      <span style={{ fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'block', marginBottom: 3 }}>
-                        Auction Date
-                      </span>
-                      <span style={{ fontSize: 13.5, fontWeight: 700, color: '#1e293b' }}>
-                        {currentCycleWinner.auction_date ? formatDate(currentCycleWinner.auction_date) : 'Completed'}
-                      </span>
-                    </div>
-                  </div>
-
-                  {currentCycleWinner.auction_type && (
-                    <div style={{ fontSize: 12, fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-                      <span style={{ color: '#059669' }}>●</span>
-                      <span>Method: <strong>{currentCycleWinner.auction_type === 'betting' ? 'Reverse Betting Auction' : 'Random Lucky Draw'}</strong></span>
+                </div>
+              ) : (
+                /* ═══ VIEW 2: CONFIGURE AUCTION MODE & PARTICIPANTS ═══ */
+                <>
+                  {isOverridingCompletedMonth && currentCycleWinner && (
+                    <div style={{
+                      background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10,
+                      padding: '10px 14px', display: 'flex', alignItems: 'center',
+                      justifyContent: 'space-between', gap: 10
+                    }}>
+                      <div style={{ fontSize: 12, color: '#991b1b', lineHeight: 1.45 }}>
+                        <strong>Re-run Active (Month {auctionCycleMonth}):</strong> Replacing <strong>{currentCycleWinner.winner_name}</strong>. Previous cycle winner is unlocked for participation & fresh approval requests will be sent.
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsOverridingCompletedMonth(false)}
+                        style={{
+                          background: '#ffffff', border: '1px solid #fca5a5', borderRadius: 6,
+                          padding: '5px 10px', fontSize: 11.5, fontWeight: 700, color: '#b91c1c',
+                          cursor: 'pointer', flexShrink: 0
+                        }}
+                      >
+                        Cancel Re-run
+                      </button>
                     </div>
                   )}
 
-                  {/* Informational callout */}
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 8, padding: '10px 12px', fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
-                    ℹ️ The auction prize for <strong>Month {auctionCycleMonth}</strong> has already been awarded to <strong>{currentCycleWinner.winner_name}</strong>. Members who have won in past months are marked ineligible for future draws.
+                  {/* 3-Mode Segmented Selector: Random Draw | Betting Auction | Enter Winner */}
+                  <div>
+                    <span className="auc-drawer-section-lbl">Auction Execution Mode</span>
+                    <div className="auc-drawer-mode-tabs">
+                      <button
+                        type="button"
+                        className={`auc-drawer-mode-btn ${setupMode === 'random' ? 'active' : ''}`}
+                        onClick={() => {
+                          setSetupMode('random');
+                          setAuctionType('random');
+                        }}
+                      >
+                        <RiDiceLine size={15} />
+                        Random Draw
+                      </button>
+                      <button
+                        type="button"
+                        className={`auc-drawer-mode-btn ${setupMode === 'betting' ? 'active' : ''}`}
+                        onClick={() => {
+                          setSetupMode('betting');
+                          setAuctionType('betting');
+                          setDrawMode('random');
+                          setSelectedWinnerId(null);
+                        }}
+                      >
+                        <RiGavelLine size={15} />
+                        Betting Auction
+                      </button>
+                      <button
+                        type="button"
+                        className={`auc-drawer-mode-btn ${setupMode === 'direct' ? 'active' : ''}`}
+                        onClick={() => {
+                          setSetupMode('direct');
+                          if (!directAmountTaken && selectedGroup?.groupAmount) {
+                            setDirectAmountTaken(String(selectedGroup.groupAmount));
+                          }
+                        }}
+                      >
+                        <RiEditLine size={15} />
+                        Enter Winner
+                      </button>
+                    </div>
                   </div>
-                </div>
 
-                {/* Quick Action Navigation */}
-                <div style={{ marginTop: 'auto', borderTop: '1px solid #e2e8f0', paddingTop: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {/* Random Draw Strategy: Pure Random vs Secret Admin Privilege */}
+                  {setupMode === 'random' && (
+                    <div className="auc-privilege-box">
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                        <span className="auc-drawer-section-lbl" style={{ marginBottom: 0 }}>
+                          Random Draw Winner Rule
+                        </span>
+                        {drawMode === 'manual' && (
+                          <span style={{ fontSize: 11, fontWeight: 700, color: '#92400e', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <RiLockLine size={11} />
+                            Admin Only
+                          </span>
+                        )}
+                      </div>
+                      <div className="auc-strategy-tabs">
+                        <button
+                          type="button"
+                          className={`auc-strategy-btn ${drawMode === 'random' ? 'active' : ''}`}
+                          onClick={() => {
+                            setDrawMode('random');
+                            setSelectedWinnerId(null);
+                          }}
+                        >
+                          <RiDiceLine size={14} />
+                          Pure Random Winner
+                        </button>
+                        <button
+                          type="button"
+                          className={`auc-strategy-btn privilege ${drawMode === 'manual' ? 'active' : ''}`}
+                          onClick={() => setDrawMode('manual')}
+                        >
+                          <RiCrownLine size={14} />
+                          Admin Privilege
+                        </button>
+                      </div>
+                      {drawMode === 'manual' ? (
+                        <div className="auc-priv-notice secret">
+                          <RiLockLine size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                          <span>
+                            <strong>Confidential Privilege:</strong> Select your designated winner using <strong>Set Winner</strong> on any eligible member below before starting. Users only receive a normal auction invitation & 30s dice roll — the result is revealed strictly after the roll finishes.
+                          </span>
+                        </div>
+                      ) : (
+                        <div className="auc-priv-notice normal">
+                          <RiInfoLine size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                          <span>
+                            Normal live draw: invited members approve on Mobile/Web, dice rolls for 30s, and the server selects a random participant.
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Conditional Body: Direct Winner Form vs Participant Picker */}
+                  {setupMode === 'direct' ? (
+                    <div className="auc-direct-form-card">
+                      <div className="auc-direct-field">
+                        <label>Select Eligible Group Member *</label>
+                        <select
+                          className="auc-direct-input"
+                          value={directWinnerMemberId}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setDirectWinnerMemberId(val);
+                            const found = members.find(m => String(m.userId) === String(val));
+                            if (found) {
+                              setDirectWinnerName(found.name || '');
+                              setDirectWinnerPhone(found.phone || '');
+                            }
+                          }}
+                        >
+                          <option value="">-- Choose an eligible member --</option>
+                          {eligibleMembers.map(m => (
+                            <option key={m.userId} value={m.userId}>
+                              {m.name} ({m.phone || 'No phone'})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="auc-direct-field">
+                        <label>Winner Display Name *</label>
+                        <input
+                          type="text"
+                          className="auc-direct-input"
+                          placeholder="Auto-filled or enter winner name"
+                          value={directWinnerName}
+                          onChange={(e) => setDirectWinnerName(e.target.value)}
+                        />
+                      </div>
+
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+                        <div className="auc-direct-field">
+                          <label>Prize Amount Taken (₹) *</label>
+                          <input
+                            type="number"
+                            className="auc-direct-input"
+                            placeholder="e.g. 50000"
+                            value={directAmountTaken}
+                            onChange={(e) => setDirectAmountTaken(e.target.value)}
+                          />
+                        </div>
+                        <div className="auc-direct-field">
+                          <label>Auction Date</label>
+                          <input
+                            type="date"
+                            className="auc-direct-input"
+                            value={directDatePicked}
+                            onChange={(e) => setDirectDatePicked(e.target.value)}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="auc-priv-notice normal">
+                        <RiInfoLine size={15} style={{ flexShrink: 0, marginTop: 1 }} />
+                        <span>
+                          Direct entry skips live bidding/dice roll and immediately registers the Month {auctionCycleMonth} winner across Web & Mobile passbooks.
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {/* Member Selection Search */}
+                      <div className="mg2-picker-search-container" style={{ margin: 0 }}>
+                        <RiSearchLine className="mg2-picker-search-icon" size={16} />
+                        <input
+                          type="text"
+                          className="mg2-picker-search-input"
+                          placeholder="Search group members..."
+                          value={searchQuery}
+                          onChange={e => setSearchQuery(e.target.value)}
+                        />
+                        {searchQuery && (
+                          <button type="button" className="mg2-picker-search-clear" onClick={() => setSearchQuery('')}>
+                            <RiCloseLine size={14} />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Select All Row */}
+                      <div className="mg2-picker-select-all-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: 0 }}>
+                        {(() => {
+                          const allSelected = eligibleMembers.length > 0 && eligibleMembers.every(em => selectedMembers.some(sm => sm.userId === em.userId));
+                          const ineligibleCount = members.filter(m => isMemberIneligibleForCurrentCycle(m)).length;
+                          return (
+                            <>
+                              <button type="button" className="mg2-picker-select-all-btn" onClick={toggleSelectAllMembers}>
+                                <RiUserCheckLine size={14} />
+                                {allSelected
+                                  ? 'Deselect All'
+                                  : (isLastSingleMember ? 'Select Default Winner' : `Select All Eligible (${eligibleMembers.length})`)}
+                              </button>
+                              {ineligibleCount > 0 && (
+                                <span style={{ fontSize: 12, fontWeight: 600, color: '#dc2626' }}>
+                                  {ineligibleCount} prize claimed (ineligible)
+                                </span>
+                              )}
+                            </>
+                          );
+                        })()}
+                      </div>
+
+                      {isLastSingleMember && (
+                        <div style={{
+                          background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 10,
+                          padding: '12px 14px', display: 'flex', alignItems: 'center', gap: 12
+                        }}>
+                          <div style={{
+                            width: 34, height: 34, borderRadius: '50%', backgroundColor: '#dcfce7',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#16a34a', flexShrink: 0
+                          }}>
+                            <RiCrownLine size={18} />
+                          </div>
+                          <div style={{ flex: 1 }}>
+                            <div style={{ fontSize: 13.5, fontWeight: 700, color: '#065f46' }}>
+                              Final Cycle (Month {auctionCycleMonth}) • Default Winner
+                            </div>
+                            <div style={{ fontSize: 12, color: '#047857', marginTop: 2 }}>
+                              Only 1 eligible member remains ({eligibleMembers[0]?.name}). Confirm directly as default winner.
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Members Picker Checklist */}
+                      <div className="auc-drawer-list-scroll">
+                        {loadingMembers ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 12px' }}>
+                            {Array.from({ length: 5 }).map((_, i) => (
+                              <div key={i} className="skeleton-pulse" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px' }}>
+                                <div style={{ width: 18, height: 18, borderRadius: 4, background: '#e2e8f0' }} />
+                                <div style={{ width: 34, height: 34, borderRadius: '50%', background: '#e2e8f0' }} />
+                                <div style={{ flex: 1 }}>
+                                  <div style={{ width: '55%', height: 13, background: '#e2e8f0', borderRadius: 4, marginBottom: 5 }} />
+                                  <div style={{ width: '35%', height: 10, background: '#e2e8f0', borderRadius: 4 }} />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : filteredMembers.length === 0 ? (
+                          <div style={{ textAlign: 'center', padding: '36px 12px', color: '#94a3b8', fontSize: 13 }}>
+                            No members match search query.
+                          </div>
+                        ) : (
+                          filteredMembers.map(m => {
+                            const isSelected = selectedMembers.some(sm => sm.userId === m.userId);
+                            const isIneligible = isMemberIneligibleForCurrentCycle(m);
+                            const isPrivWinner = setupMode === 'random' && drawMode === 'manual' && String(selectedWinnerId) === String(m.userId);
+                            return (
+                              <div
+                                key={m.userId}
+                                className={`auc-drawer-member-row ${isIneligible ? 'ineligible' : isPrivWinner ? 'privileged' : isSelected ? 'selected' : ''}`}
+                                onClick={() => toggleMemberSelection(m)}
+                              >
+                                <div className="mg2-picker-checkbox" style={{
+                                  background: isIneligible ? '#fee2e2' : isSelected ? '#1b3322' : '#ffffff',
+                                  borderColor: isIneligible ? '#f87171' : isSelected ? '#1b3322' : '#cbd5e1'
+                                }}>
+                                  {isIneligible ? (
+                                    <RiCloseLine size={12} color="#dc2626" />
+                                  ) : isSelected ? (
+                                    <RiCheckLine size={12} color="#ffffff" />
+                                  ) : null}
+                                </div>
+                                <div className="mg2-mem-avatar" style={{
+                                  width: 34, height: 34, fontSize: 12, flexShrink: 0,
+                                  background: isIneligible ? '#fee2e2' : isPrivWinner ? '#fef3c7' : undefined,
+                                  color: isIneligible ? '#b91c1c' : isPrivWinner ? '#b45309' : undefined
+                                }}>
+                                  {(m.name || 'U').substring(0, 2).toUpperCase()}
+                                </div>
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                    <p className="mg2-mem-name" style={{ color: isIneligible ? '#991b1b' : undefined, margin: 0 }}>{m.name}</p>
+                                    {isIneligible && (
+                                      <span style={{
+                                        fontSize: 10, fontWeight: 800, color: '#b91c1c', background: '#fee2e2',
+                                        border: '1px solid #fca5a5', borderRadius: 4, padding: '1px 6px'
+                                      }}>
+                                        NOT ELIGIBLE
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="mg2-mem-phone" style={{ margin: '2px 0 0' }}>
+                                    {m.phone}
+                                    {isIneligible && (
+                                      <span style={{ color: '#dc2626', fontWeight: 600, marginLeft: 8 }}>
+                                        • Prize Taken: {m.amountTaken ? `₹${Number(m.amountTaken).toLocaleString('en-IN')}` : 'Claimed'}
+                                      </span>
+                                    )}
+                                  </p>
+                                </div>
+
+                                {/* Admin Privilege Pre-Selection Button (Secret before start) */}
+                                {setupMode === 'random' && drawMode === 'manual' && !isIneligible && !isLastSingleMember && (
+                                  <button
+                                    type="button"
+                                    className={`auc-set-priv-btn ${isPrivWinner ? 'active' : ''}`}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      if (!isSelected) {
+                                        setSelectedMembers(prev => [...prev, m]);
+                                      }
+                                      setSelectedWinnerId(isPrivWinner ? null : m.userId);
+                                    }}
+                                  >
+                                    <RiCrownLine size={11} />
+                                    {isPrivWinner ? 'Privileged' : 'Set Winner'}
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+
+            {/* Sticky Drawer Footer */}
+            <div className="auc-drawer-footer">
+              {currentCycleWinner && !isOverridingCompletedMonth ? (
+                <>
+                  <button
+                    type="button"
+                    className="auc-drawer-cta-btn"
+                    style={{ background: '#fff1f2', color: '#b91c1c', border: '1px solid #fecaca', boxShadow: 'none' }}
+                    onClick={() => setIsOverridingCompletedMonth(true)}
+                  >
+                    <RiResetLine size={15} />
+                    <span>Re-run Month {auctionCycleMonth}</span>
+                  </button>
                   {firstPendingMonth && firstPendingMonth !== auctionCycleMonth && (
                     <button
                       type="button"
+                      className="auc-drawer-cta-btn"
                       onClick={() => handleSelectCycleMonth(firstPendingMonth)}
-                      style={{
-                        width: '100%',
-                        padding: '11px 16px',
-                        background: 'linear-gradient(135deg, #6b46c1 0%, #4c1d95 100%)',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: 8,
-                        fontWeight: 700,
-                        fontSize: 13.5,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 8,
-                        boxShadow: '0 2px 4px rgba(107, 70, 193, 0.25)'
-                      }}
                     >
-                      <span>Jump to Next Pending: Month {firstPendingMonth}</span>
-                      <RiArrowRightLine size={16} />
+                      <span>Next: Month {firstPendingMonth}</span>
+                      <RiArrowRightLine size={15} />
                     </button>
                   )}
-
+                </>
+              ) : setupMode === 'direct' ? (
+                <>
+                  <div className="auc-drawer-footer-summary">
+                    {directWinnerName
+                      ? <>Ready to save <strong>{directWinnerName}</strong> for Month {auctionCycleMonth}</>
+                      : <>Select a member & amount for Month {auctionCycleMonth}</>}
+                  </div>
                   <button
                     type="button"
-                    onClick={() => setIsOverridingCompletedMonth(true)}
-                    style={{
-                      width: '100%',
-                      padding: '9px 14px',
-                      background: 'transparent',
-                      color: '#b91c1c',
-                      border: '1px dashed #fca5a5',
-                      borderRadius: 8,
-                      fontWeight: 600,
-                      fontSize: 12.5,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6
-                    }}
+                    className="auc-drawer-cta-btn"
+                    disabled={savingDirectWinner || !directWinnerName.trim() || !directAmountTaken}
+                    onClick={handleSaveDirectWinner}
                   >
-                    <RiResetLine size={14} />
-                    <span>Re-run / Overwrite Month {auctionCycleMonth} Auction</span>
-                  </button>
-                </div>
-              </div>
-            ) : (
-              /* ═══ VIEW 2: ACTIVE DRAW CONFIGURATION & MEMBER PICKER ═══ */
-              <>
-                {/* Re-run Notice Banner if in override mode */}
-                {isOverridingCompletedMonth && currentCycleWinner && (
-                  <div style={{
-                    background: '#fef2f2',
-                    border: '1px solid #fecaca',
-                    borderRadius: 8,
-                    padding: '10px 12px',
-                    marginBottom: 12,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10
-                  }}>
-                    <div style={{ fontSize: 12, color: '#991b1b', lineHeight: 1.4 }}>
-                      <strong>Re-run Mode:</strong> Overwriting Month {auctionCycleMonth} (previous: {currentCycleWinner.winner_name}).
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsOverridingCompletedMonth(false)}
-                      style={{
-                        background: '#ffffff',
-                        border: '1px solid #fca5a5',
-                        borderRadius: 5,
-                        padding: '4px 10px',
-                        fontSize: 11,
-                        fontWeight: 700,
-                        color: '#b91c1c',
-                        cursor: 'pointer'
-                      }}
-                    >
-                      Cancel Re-run
-                    </button>
-                  </div>
-                )}
-
-                {/* Auction Type Selection */}
-                <div style={{ marginBottom: 16 }}>
-                  <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1B3322', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                    Auction Type
-                  </label>
-                  <div style={{ display: 'flex', gap: 10, background: '#E8ECE8', padding: 4, borderRadius: 8 }}>
-                    <button
-                      type="button"
-                      style={{
-                        flex: 1, padding: '10px 14px', borderRadius: 6, border: 'none', fontWeight: 700, fontSize: 13.5, cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                        backgroundColor: auctionType === 'betting' ? '#ffffff' : 'transparent',
-                        color: auctionType === 'betting' ? '#1B3322' : '#4A564C',
-                        boxShadow: auctionType === 'betting' ? '0 1px 4px rgba(27, 51, 34, 0.1)' : 'none',
-                      }}
-                      onClick={() => setAuctionType('betting')}
-                    >
-                      <RiGavelLine size={15} />
-                      Betting Auction
-                    </button>
-                    <button
-                      type="button"
-                      style={{
-                        flex: 1, padding: '10px 14px', borderRadius: 6, border: 'none', fontWeight: 700, fontSize: 13.5, cursor: 'pointer', transition: 'all 0.2s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6,
-                        backgroundColor: auctionType === 'random' ? '#ffffff' : 'transparent',
-                        color: auctionType === 'random' ? '#1B3322' : '#4A564C',
-                        boxShadow: auctionType === 'random' ? '0 1px 4px rgba(27, 51, 34, 0.1)' : 'none',
-                      }}
-                      onClick={() => setAuctionType('random')}
-                    >
-                      <RiDiceLine size={15} />
-                      Random Draw
-                    </button>
-                  </div>
-                </div>
-
-                {/* Member Selection Search */}
-                <div className="mg2-picker-search-container" style={{ margin: '0 0 12px 0' }}>
-                  <RiSearchLine className="mg2-picker-search-icon" size={16} />
-                  <input
-                    type="text"
-                    className="mg2-picker-search-input"
-                    placeholder="Search group members..."
-                    value={searchQuery}
-                    onChange={e => setSearchQuery(e.target.value)}
-                  />
-                  {searchQuery && (
-                    <button className="mg2-picker-search-clear" onClick={() => setSearchQuery('')}>
-                      <RiCloseLine size={14} />
-                    </button>
-                  )}
-                </div>
-
-                {/* Select All Row */}
-                <div className="mg2-picker-select-all-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  {(() => {
-                    const allSelected = eligibleMembers.length > 0 && eligibleMembers.every(em => selectedMembers.some(sm => sm.userId === em.userId));
-                    return (
+                    {savingDirectWinner ? (
+                      <RiLoader4Line size={16} className="spin-anim" />
+                    ) : (
                       <>
-                        <button className="mg2-picker-select-all-btn" onClick={toggleSelectAllMembers}>
-                          <RiUserCheckLine size={14} /> 
-                          {allSelected 
-                            ? 'Deselect All' 
-                            : (isLastSingleMember ? 'Select Default Winner' : `Select All Eligible (${eligibleMembers.length})`)}
-                        </button>
-                        {members.some(m => m.hasWonAuction) && (
-                          <span style={{ fontSize: 12, fontWeight: 600, color: '#dc2626' }}>
-                            {members.filter(m => m.hasWonAuction).length} prize claimed (ineligible)
-                          </span>
-                        )}
+                        <span>Save Month {auctionCycleMonth} Winner</span>
+                        <RiCheckLine size={16} />
                       </>
-                    );
-                  })()}
-                </div>
-
-                {isLastSingleMember && (
-                  <div style={{
-                    background: '#ecfdf5',
-                    border: '1px solid #a7f3d0',
-                    borderRadius: 10,
-                    padding: '12px 16px',
-                    marginBottom: 14,
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 12
-                  }}>
-                    <div style={{
-                      width: 34,
-                      height: 34,
-                      borderRadius: '50%',
-                      backgroundColor: '#dcfce7',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: '#16a34a',
-                      fontSize: 18,
-                      flexShrink: 0
-                    }}>
-                      👑
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 700, color: '#065f46' }}>
-                        Final Cycle (Month {auctionCycleMonth}) • Default Winner
-                      </div>
-                      <div style={{ fontSize: 12.5, color: '#047857', marginTop: 2 }}>
-                        Only 1 eligible member remains ({eligibleMembers[0]?.name}). In this final cycle, this member is automatically awarded as the default winner.
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Members Picker Checklist */}
-                <div style={{ flex: 1, overflowY: 'auto', marginBottom: 20 }}>
-                  {loadingMembers ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '8px 0' }}>
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <div key={i} className="skeleton-pulse" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px' }}>
-                          <div style={{ width: 18, height: 18, borderRadius: 4, background: '#e2e8f0' }} />
-                          <div style={{ width: 34, height: 34, borderRadius: '50%', background: '#e2e8f0' }} />
-                          <div style={{ flex: 1 }}>
-                            <div style={{ width: '55%', height: 13, background: '#e2e8f0', borderRadius: 4, marginBottom: 5 }} />
-                            <div style={{ width: '35%', height: 10, background: '#e2e8f0', borderRadius: 4 }} />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  ) : filteredMembers.length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '40px 0', color: '#94a3b8' }}>
-                      No members match search query.
-                    </div>
-                  ) : (
-                    <div className="mg2-picker-list" style={{ border: 'none', background: 'transparent', maxHeight: 'none' }}>
-                      {filteredMembers.map(m => {
-                        const isSelected = selectedMembers.some(sm => sm.userId === m.userId);
-                        const isIneligible = Boolean(m.hasWonAuction);
-                        return (
-                          <div 
-                            key={m.userId}
-                            className={`mg2-picker-item ${isSelected ? 'selected' : ''}`}
-                            onClick={() => toggleMemberSelection(m)}
-                            style={{ 
-                              padding: '8px 12px', 
-                              borderBottom: '1px solid #f1f5f9',
-                              background: isIneligible ? '#fff1f2' : undefined,
-                              borderColor: isIneligible ? '#fecdd3' : undefined,
-                              cursor: isIneligible ? 'not-allowed' : 'pointer'
-                            }}
-                          >
-                            <div className="mg2-picker-checkbox" style={{
-                              background: isIneligible ? '#fee2e2' : undefined,
-                              borderColor: isIneligible ? '#f87171' : undefined
-                            }}>
-                              {isIneligible ? (
-                                <RiCloseLine size={12} color="#dc2626" />
-                              ) : isSelected ? (
-                                <RiCheckLine size={12} color="#ffffff" />
-                              ) : null}
-                            </div>
-                            <div className="mg2-mem-avatar" style={{ 
-                              width: 34, 
-                              height: 34, 
-                              fontSize: 12,
-                              background: isIneligible ? '#fee2e2' : undefined,
-                              color: isIneligible ? '#b91c1c' : undefined
-                            }}>
-                              {(m.name || 'U').substring(0, 2).toUpperCase()}
-                            </div>
-                            <div style={{ flex: 1 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
-                                <p className="mg2-mem-name" style={{ color: isIneligible ? '#991b1b' : undefined }}>{m.name}</p>
-                                {isIneligible && (
-                                  <span style={{ 
-                                    fontSize: 10, 
-                                    fontWeight: 800, 
-                                    color: '#b91c1c', 
-                                    background: '#fee2e2', 
-                                    border: '1px solid #fca5a5', 
-                                    borderRadius: 4, 
-                                    padding: '1px 6px',
-                                    letterSpacing: '0.4px'
-                                  }}>
-                                    NOT ELIGIBLE
-                                  </span>
-                                )}
-                              </div>
-                              <p className="mg2-mem-phone">
-                                {m.phone}
-                                {isIneligible && (
-                                  <span style={{ color: '#dc2626', fontWeight: 600, marginLeft: 8 }}>
-                                    • Prize Taken: {m.amountTaken ? `₹${Number(m.amountTaken).toLocaleString('en-IN')}` : 'Claimed'}
-                                  </span>
-                                )}
-                              </p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-
-                {/* Sticky Action Footer */}
-                <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                  <div style={{ fontSize: 13.5, fontWeight: 600, color: '#475569' }}>
+                    )}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="auc-drawer-footer-summary">
                     {isLastSingleMember ? (
                       <span style={{ color: '#059669', fontWeight: 700 }}>
-                        1 remaining member ({eligibleMembers[0]?.name}) ready to confirm
+                        1 remaining member ({eligibleMembers[0]?.name}) ready
                       </span>
                     ) : (
                       <>
-                        {selectedMembers.length} of {eligibleMembers.length} eligible selected
-                        {members.some(m => m.hasWonAuction) ? ` (${members.filter(m => m.hasWonAuction).length} ineligible)` : ''}
+                        <strong>{selectedMembers.length}</strong> of {eligibleMembers.length} eligible selected
+                        {setupMode === 'random' && drawMode === 'manual' && selectedWinnerId && (
+                          <div style={{ fontSize: 11.5, color: '#b45309', marginTop: 2 }}>
+                            🔒 Privilege winner locked (hidden from users)
+                          </div>
+                        )}
                       </>
                     )}
                   </div>
-                  <button 
-                    className="mg2-modal-save-btn" 
-                    style={{ 
-                      flex: 'none', 
-                      padding: '10px 24px',
-                      backgroundColor: isLastSingleMember ? '#059669' : undefined
-                    }}
-                    disabled={isLastSingleMember ? selectedMembers.length !== 1 : selectedMembers.length < 2}
+                  <button
+                    type="button"
+                    className="auc-drawer-cta-btn"
+                    style={isLastSingleMember ? { background: '#059669' } : undefined}
+                    disabled={
+                      isLastSingleMember
+                        ? selectedMembers.length !== 1
+                        : (selectedMembers.length < 2 || (setupMode === 'random' && drawMode === 'manual' && !selectedWinnerId))
+                    }
                     onClick={startAuctionSetup}
                   >
                     <span>
-                      {isLastSingleMember 
-                        ? 'Confirm Default Winner' 
-                        : `Start ${auctionType === 'betting' ? 'Bidding' : 'Draw'}`}
+                      {isLastSingleMember
+                        ? 'Confirm Default Winner'
+                        : setupMode === 'betting'
+                          ? 'Start Bidding'
+                          : isOverridingCompletedMonth
+                            ? 'Send Re-run Invite'
+                            : 'Send Invite & Open'}
                     </span>
                     <RiChevronRightLine size={16} />
                   </button>
-                </div>
-              </>
-            )}
+                </>
+              )}
+            </div>
 
           </div>
         </div>
@@ -1681,23 +2014,28 @@ const Auction = () => {
                   </button>
                 </div>
                 <div className="auc-modal-body">
-                  <div className="auc-winner-hero" style={auctionResult.winner?.hasWonAuction ? { background: '#fef2f2', border: '1px solid #fecdd3', borderRadius: 12, padding: '16px' } : undefined}>
-                    <div className="auc-w-avatar" style={auctionResult.winner?.hasWonAuction ? { background: '#fee2e2', color: '#b91c1c' } : undefined}>
-                      {(auctionResult.winner.name || 'U').substring(0, 2).toUpperCase()}
-                    </div>
-                    <h4 style={{ color: auctionResult.winner?.hasWonAuction ? '#991b1b' : undefined }}>{auctionResult.winner.name}</h4>
-                    <p>{auctionResult.winner.phone}</p>
-                    {auctionResult.winner?.hasWonAuction && (
-                      <div style={{ marginTop: 8, background: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 800 }}>
-                        ⛔ NOT ELIGIBLE - AUCTION PRIZE ALREADY TAKEN
+                  {(() => {
+                    const winnerIneligible = isMemberIneligibleForCurrentCycle(auctionResult.winner);
+                    return (
+                      <div className="auc-winner-hero" style={winnerIneligible ? { background: '#fef2f2', border: '1px solid #fecdd3', borderRadius: 12, padding: '16px' } : undefined}>
+                        <div className="auc-w-avatar" style={winnerIneligible ? { background: '#fee2e2', color: '#b91c1c' } : undefined}>
+                          {(auctionResult.winner.name || 'U').substring(0, 2).toUpperCase()}
+                        </div>
+                        <h4 style={{ color: winnerIneligible ? '#991b1b' : undefined }}>{auctionResult.winner.name}</h4>
+                        <p>{auctionResult.winner.phone}</p>
+                        {winnerIneligible && (
+                          <div style={{ marginTop: 8, background: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 800 }}>
+                            ⛔ NOT ELIGIBLE - AUCTION PRIZE ALREADY TAKEN
+                          </div>
+                        )}
+                        {auctionResult.isDefaultWinner && (
+                          <div style={{ marginTop: 8, background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 800 }}>
+                            👑 DEFAULT WINNER (FINAL CYCLE)
+                          </div>
+                        )}
                       </div>
-                    )}
-                    {auctionResult.isDefaultWinner && (
-                      <div style={{ marginTop: 8, background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 800 }}>
-                        👑 DEFAULT WINNER (FINAL CYCLE)
-                      </div>
-                    )}
-                  </div>
+                    );
+                  })()}
 
                   <div className="auc-results-box">
                     <div className="auc-res-row">
@@ -1730,42 +2068,67 @@ const Auction = () => {
                 </div>
                 <div className="auc-modal-body" style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 16 }}>
                   <p style={{ margin: '0 0 12px', fontSize: 13, color: '#64748b', textAlign: 'center', fontWeight: 600 }}>
-                    Do you want to finalize this winner in the database or restart the auction?
+                    Do you want to finalize this winner in the database or re-run the auction with fresh member approvals?
                   </p>
                 </div>
                 <div className="auc-modal-footer" style={{ display: 'flex', gap: 12, width: '100%' }}>
-                  <button 
-                    className="auc-btn-cancel" 
+                  <button
+                    className="auc-btn-cancel"
                     style={{ flex: 1, margin: 0, padding: '12px 16px', background: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1', borderRadius: 8, fontWeight: 700 }}
                     onClick={() => {
                       setShowResultModal(false);
-                      if (activeTab === 'betting') {
+                      setAuctionResult(null);
+                      setJoinedParticipants(new Set());
+                      setDeclinedParticipants(new Set());
+                      if (selectedGroup?.id && wsConnected) {
+                        AuctionWS.resetAuction(selectedGroup.id);
+                      }
+                      if (auctionType === 'betting') {
                         handleResetBettingAuction();
                       } else {
-                        // Reset Random Draw states to allow a retry
                         setShowDiceResult(false);
                         setDiceValue(1);
                         setIsRolling(false);
-                        setAuctionResult(null);
+                      }
+                      if (selectedGroup?.id && wsConnected && selectedMembers.length >= 2) {
+                        setTimeout(() => {
+                          AuctionWS.setupAuction(
+                            selectedGroup.id,
+                            auctionType,
+                            selectedMembers.map(m => String(m.userId)),
+                            {
+                              cycleMonth: auctionCycleMonth,
+                              collectionPeriod: targetCyclePeriod.periodStr,
+                              isRerun: true,
+                              drawStrategy: auctionType === 'random' && drawMode === 'manual' ? 'privilege' : 'random',
+                              privilegedWinnerId: auctionType === 'random' && drawMode === 'manual' ? String(selectedWinnerId || '') : null,
+                            }
+                          );
+                        }, 150);
+                        showToast({
+                          title: 'Re-run Invitation Sent',
+                          text: 'Fresh approval requests sent to all selected participants.',
+                          type: 'success'
+                        });
                       }
                     }}
                     disabled={savingWinner}
                   >
                     Re-run Auction
                   </button>
-                  <button 
-                    className="auc-btn-confirm" 
-                    style={{ 
-                      flex: 1, 
-                      margin: 0, 
-                      padding: '12px 16px', 
-                      borderRadius: 8, 
+                  <button
+                    className="auc-btn-confirm"
+                    style={{
+                      flex: 1,
+                      margin: 0,
+                      padding: '12px 16px',
+                      borderRadius: 8,
                       fontWeight: 700,
-                      background: auctionResult.winner?.hasWonAuction ? '#94a3b8' : undefined,
-                      cursor: auctionResult.winner?.hasWonAuction ? 'not-allowed' : undefined
+                      background: isMemberIneligibleForCurrentCycle(auctionResult.winner) ? '#94a3b8' : undefined,
+                      cursor: isMemberIneligibleForCurrentCycle(auctionResult.winner) ? 'not-allowed' : undefined
                     }}
                     onClick={saveWinner}
-                    disabled={savingWinner || auctionResult.winner?.hasWonAuction}
+                    disabled={savingWinner || isMemberIneligibleForCurrentCycle(auctionResult.winner)}
                   >
                     {savingWinner ? (
                       <RiLoader4Line size={16} className="spin-anim" />

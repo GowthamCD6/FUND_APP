@@ -409,7 +409,7 @@ const DefaultSidebar = () => {
     <>
       {/* BRAND HEADER */}
       <div className="sidebar-brand-header">
-        <NavLink to={isAdmin ? "/admin/dashboard" : "/user/home"} className="sidebar-brand-main">
+        <NavLink to={isAdmin ? "/admin/dashboard" : "/user/home"} className="sidebar-brand-main" onClick={() => setIsMobileMenuOpen(false)}>
           <div className="sidebar-brand-logo-wrap">
             <img src={logoImg} alt="GDK Chit Fund" className="sidebar-brand-logo-img" />
           </div>
@@ -420,6 +420,14 @@ const DefaultSidebar = () => {
             </span>
           </div>
         </NavLink>
+        <button
+          type="button"
+          className="sidebar-mobile-close-btn"
+          onClick={() => setIsMobileMenuOpen(false)}
+          aria-label="Close menu"
+        >
+          <X size={18} />
+        </button>
       </div>
 
       {/* NAV LINKS */}

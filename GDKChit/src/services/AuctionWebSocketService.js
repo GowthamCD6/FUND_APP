@@ -227,6 +227,32 @@ class AuctionWebSocketService {
     });
   }
 
+  // Setup auction with participants, cycle metadata, and optional confidential privilege
+  setupAuction(groupId, auctionType, participantIds = [], options = {}) {
+    const payload = {
+      groupId,
+      auctionType,
+      participantIds,
+    };
+    if (options.cycleMonth != null) payload.cycleMonth = Number(options.cycleMonth);
+    if (options.collectionPeriod) payload.collectionPeriod = options.collectionPeriod;
+    if (options.isRerun != null) payload.isRerun = Boolean(options.isRerun);
+    if (options.drawStrategy) payload.drawStrategy = options.drawStrategy;
+    if (options.privilegedWinnerId) payload.privilegedWinnerId = String(options.privilegedWinnerId);
+    this.send('setup_auction', payload);
+  }
+
+  // Trigger live 30s dice roll draw
+  rollDice(groupId, duration = 30000, finalValue, winner, initialAmount = null) {
+    this.send('roll_dice', {
+      groupId,
+      duration,
+      finalValue,
+      winner,
+      initialAmount,
+    });
+  }
+
   // Start auction
   startAuction(groupId, initialAmount, duration = 300, participantIds = []) {
     this.send('start_auction', {
@@ -260,6 +286,10 @@ class AuctionWebSocketService {
 
   userJoinedAuction(groupId, userId) {
     this.send('user_joined_auction', { groupId, userId });
+  }
+
+  declineAuction(groupId, userId) {
+    this.send('user_declined_auction', { groupId, userId });
   }
 
   setAutoBid(groupId, floorAmount, enabled = true) {

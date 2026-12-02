@@ -10,6 +10,8 @@ import {
   Platform,
   ActivityIndicator,
   ScrollView,
+  TextInput,
+  Alert,
 } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useLanguage } from '../../../../../../../utils/LanguageContext';
@@ -27,11 +29,41 @@ const MemberSelectingModal = ({
   onClose,
   onMemberToggle,
   onProceed,
+  auctionType = 'betting',
+  isOverridingCompletedMonth: externalOverride,
+  setIsOverridingCompletedMonth: setExternalOverride,
+  drawMode: externalDrawMode,
+  setDrawMode: setExternalDrawMode,
+  privilegedWinnerId: externalPrivilegedId,
+  setPrivilegedWinnerId: setExternalPrivilegedId,
+  isMemberIneligible = null,
+  onDirectSave = null,
 }) => {
   const { t } = useLanguage();
-  const [isOverridingCompletedMonth, setIsOverridingCompletedMonth] = useState(false);
+  const [localOverride, setLocalOverride] = useState(false);
+  const [localDrawMode, setLocalDrawMode] = useState('random');
+  const [localPrivilegedId, setLocalPrivilegedId] = useState(null);
+  const [entryMode, setEntryMode] = useState('live'); // 'live' | 'direct'
+  const [directMember, setDirectMember] = useState(null);
+  const [directAmount, setDirectAmount] = useState('');
+  const [savingDirect, setSavingDirect] = useState(false);
 
-  // Chronologically sorted completed auctions with strictly 1-to-1 cycle assignment
+  const isOverridingCompletedMonth = externalOverride !== undefined ? externalOverride : localOverride;
+  const setIsOverridingCompletedMonth = setExternalOverride || setLocalOverride;
+  const drawMode = externalDrawMode !== undefined ? externalDrawMode : localDrawMode;
+  const setDrawMode = setExternalDrawMode || setLocalDrawMode;
+  const privilegedWinnerId = externalPrivilegedId !== undefined ? externalPrivilegedId : localPrivilegedId;
+  const setPrivilegedWinnerId = setExternalPrivilegedId || setLocalPrivilegedId;
+
+  React.useEffect(() => {
+    if (visible) {
+      setEntryMode('live');
+      setDirectMember(null);
+      setDirectAmount(selectedGroup?.groupAmount ? String(selectedGroup.groupAmount) : '');
+    }
+  }, [visible, selectedGroup?.id]);
+
+  // Chronologically sorted completed auctions with cycle_month priority
   const sortedCompletedAuctions = (completedAuctions && completedAuctions.length > 0)
     ? [...completedAuctions].sort((a, b) => {
         const dateA = new Date(a.auction_date || a.collection_period || 0).getTime();
@@ -44,24 +76,29 @@ const MemberSelectingModal = ({
     if (!sortedCompletedAuctions || sortedCompletedAuctions.length === 0) return null;
 
     const num = Number(cycleNum);
-    if (!num || num < 1 || num > sortedCompletedAuctions.length) {
-      return null;
-    }
+    if (!num || num < 1) return null;
 
     const byExplicitCycle = sortedCompletedAuctions.find(ca => Number(ca.cycle_month) === num);
     if (byExplicitCycle) return byExplicitCycle;
 
+    if (num > sortedCompletedAuctions.length) return null;
     return sortedCompletedAuctions[num - 1] || null;
   };
 
   const activeCycleMonth = selectedCycleMonth || (selectedGroup?.completedCycles ? selectedGroup.completedCycles + 1 : 1);
   const currentCycleWinner = getWinnerForCycle(activeCycleMonth);
 
+  const checkIneligible = (m) => (
+    typeof isMemberIneligible === 'function' ? isMemberIneligible(m) : Boolean(m?.hasWonAuction)
+  );
+
   const allMembers = selectedGroup?.members || [];
-  const eligibleMembers = allMembers.filter(m => !m.hasWonAuction);
-  const ineligibleCount = allMembers.filter(m => m.hasWonAuction).length;
+  const eligibleMembers = allMembers.filter(m => !checkIneligible(m));
+  const ineligibleCount = allMembers.filter(m => checkIneligible(m)).length;
   const isLastSingleMember = eligibleMembers.length === 1;
-  const canProceed = isLastSingleMember ? selectedMembers.length === 1 : selectedMembers.length >= 2;
+  const canProceed = isLastSingleMember
+    ? selectedMembers.length === 1
+    : (selectedMembers.length >= 2 && !(auctionType === 'random' && drawMode === 'manual' && !privilegedWinnerId));
   const allEligibleSelected = eligibleMembers.length > 0 && eligibleMembers.every(em => selectedMembers.some(sm => sm.id === em.id));
 
   React.useEffect(() => {
@@ -77,6 +114,7 @@ const MemberSelectingModal = ({
           onMemberToggle(em);
         }
       });
+      setPrivilegedWinnerId(null);
     } else {
       eligibleMembers.forEach(em => {
         if (!selectedMembers.some(sm => sm.id === em.id)) {
@@ -86,22 +124,64 @@ const MemberSelectingModal = ({
     }
   };
 
+  const handleSaveDirectEntry = async () => {
+    if (!directMember) {
+      Alert.alert(t('Selection Required'), t('Please select the winning member first.'));
+      return;
+    }
+    const amt = parseFloat(directAmount);
+    if (isNaN(amt) || amt <= 0) {
+      Alert.alert(t('Invalid Amount'), t('Please enter a valid prize amount taken.'));
+      return;
+    }
+    if (typeof onDirectSave === 'function') {
+      try {
+        setSavingDirect(true);
+        await onDirectSave({
+          winnerMember: directMember,
+          winnerName: directMember.name,
+          amountTaken: amt,
+          datePicked: new Date().toISOString().split('T')[0],
+        });
+      } finally {
+        setSavingDirect(false);
+      }
+    }
+  };
+
   const renderMemberItem = ({ item }) => {
-    const isSelected = selectedMembers.some(m => m.id === item.id);
-    const isIneligible = Boolean(item.hasWonAuction);
+    const isSelected = entryMode === 'direct'
+      ? directMember?.id === item.id
+      : selectedMembers.some(m => m.id === item.id);
+    const isIneligible = checkIneligible(item);
+    const isPrivWinner = entryMode === 'live' && auctionType === 'random' && drawMode === 'manual' && String(privilegedWinnerId) === String(item.id);
 
     return (
       <TouchableOpacity
         style={[
           styles.memberCard,
           isSelected && styles.selectedMember,
+          isPrivWinner && { borderColor: '#F59E0B', backgroundColor: '#FFFBEB' },
           isIneligible && styles.ineligibleMemberCard
         ]}
-        onPress={() => onMemberToggle(item)}
+        onPress={() => {
+          if (isIneligible) {
+            onMemberToggle(item);
+            return;
+          }
+          if (entryMode === 'direct') {
+            setDirectMember(item);
+          } else {
+            if (isSelected && String(privilegedWinnerId) === String(item.id)) {
+              setPrivilegedWinnerId(null);
+            }
+            onMemberToggle(item);
+          }
+        }}
         activeOpacity={0.7}
       >
-        <View style={[styles.memberAvatar, isIneligible && styles.ineligibleAvatar]}>
-          <Text style={[styles.avatarText, isIneligible && styles.ineligibleAvatarText]}>
+        <View style={[styles.memberAvatar, isIneligible && styles.ineligibleAvatar, isPrivWinner && { backgroundColor: '#FEF3C7' }]}>
+          <Text style={[styles.avatarText, isIneligible && styles.ineligibleAvatarText, isPrivWinner && { color: '#B45309' }]}>
             {item.avatar}
           </Text>
         </View>
@@ -133,21 +213,49 @@ const MemberSelectingModal = ({
               color="#EF4444"
             />
           </View>
-        ) : isSelected ? (
-          <View style={styles.checkIcon}>
-            <MaterialCommunityIcons
-              name="check-circle"
-              size={22}
-              color="#10B981"
-            />
-          </View>
         ) : (
-          <View style={styles.uncheckedIcon}>
-            <MaterialCommunityIcons
-              name="checkbox-blank-circle-outline"
-              size={20}
-              color="#D1D5DB"
-            />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {entryMode === 'live' && auctionType === 'random' && drawMode === 'manual' && !isLastSingleMember && (
+              <TouchableOpacity
+                onPress={() => {
+                  if (!isSelected) onMemberToggle(item);
+                  setPrivilegedWinnerId(isPrivWinner ? null : item.id);
+                }}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 4,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: isPrivWinner ? '#D97706' : '#CBD5E1',
+                  backgroundColor: isPrivWinner ? '#F59E0B' : '#FFFFFF',
+                }}
+              >
+                <MaterialCommunityIcons name="crown" size={12} color={isPrivWinner ? '#FFFFFF' : '#64748B'} />
+                <Text style={{ fontSize: 10, fontWeight: '700', color: isPrivWinner ? '#FFFFFF' : '#475569' }}>
+                  {isPrivWinner ? 'Winner' : 'Set'}
+                </Text>
+              </TouchableOpacity>
+            )}
+            {isSelected ? (
+              <View style={styles.checkIcon}>
+                <MaterialCommunityIcons
+                  name="check-circle"
+                  size={22}
+                  color="#10B981"
+                />
+              </View>
+            ) : (
+              <View style={styles.uncheckedIcon}>
+                <MaterialCommunityIcons
+                  name="checkbox-blank-circle-outline"
+                  size={20}
+                  color="#D1D5DB"
+                />
+              </View>
+            )}
           </View>
         )}
       </TouchableOpacity>
@@ -407,31 +515,92 @@ const MemberSelectingModal = ({
                 </View>
               )}
 
-              <View style={styles.statsAndSelectAllRow}>
-                <View style={styles.memberCountBadge}>
-                  <Text style={styles.memberCountText}>
-                    {isLastSingleMember ? (
-                      `${t('Selected:')} ${selectedMembers.length}/1 ${t('Default Winner')}`
-                    ) : (
-                      `${t('Selected:')} ${selectedMembers.length}/${eligibleMembers.length} ${t('Eligible')}${ineligibleCount > 0 ? ` • ${ineligibleCount} ${t('Ineligible')}` : ''}`
-                    )}
+              <View style={{ flexDirection: 'row', marginHorizontal: 16, marginTop: 8, marginBottom: 4, backgroundColor: '#F1F5F9', borderRadius: 10, padding: 3, gap: 4 }}>
+                <TouchableOpacity
+                  onPress={() => setEntryMode('live')}
+                  style={{ flex: 1, paddingVertical: 7, borderRadius: 8, alignItems: 'center', backgroundColor: entryMode === 'live' ? '#FFFFFF' : 'transparent' }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: entryMode === 'live' ? '#1B3322' : '#64748B' }}>
+                    {auctionType === 'betting' ? t('Live Betting') : t('Live Random Draw')}
                   </Text>
-                </View>
-
-                {eligibleMembers.length > 0 && !loading && (
-                  <TouchableOpacity 
-                    style={styles.selectAllBtn} 
-                    onPress={handleSelectAllEligible}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.selectAllBtnText}>
-                      {allEligibleSelected ? t('Deselect All') : (isLastSingleMember ? t('Select Winner') : t('Select Eligible'))}
-                    </Text>
-                  </TouchableOpacity>
-                )}
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setEntryMode('direct')}
+                  style={{ flex: 1, paddingVertical: 7, borderRadius: 8, alignItems: 'center', backgroundColor: entryMode === 'direct' ? '#FFFFFF' : 'transparent' }}
+                >
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: entryMode === 'direct' ? '#1B3322' : '#64748B' }}>
+                    {t('Enter Winner Directly')}
+                  </Text>
+                </TouchableOpacity>
               </View>
 
-              {isLastSingleMember && (
+              {entryMode === 'live' && auctionType === 'random' && !isLastSingleMember && (
+                <View style={{ marginHorizontal: 16, marginTop: 4, marginBottom: 4, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, padding: 8 }}>
+                  <View style={{ flexDirection: 'row', backgroundColor: '#E2E8F0', borderRadius: 8, padding: 2, gap: 4 }}>
+                    <TouchableOpacity
+                      onPress={() => { setDrawMode('random'); setPrivilegedWinnerId(null); }}
+                      style={{ flex: 1, paddingVertical: 6, borderRadius: 6, alignItems: 'center', backgroundColor: drawMode === 'random' ? '#FFFFFF' : 'transparent' }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontWeight: '700', color: drawMode === 'random' ? '#1B3322' : '#475569' }}>Pure Random</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => setDrawMode('manual')}
+                      style={{ flex: 1, paddingVertical: 6, borderRadius: 6, alignItems: 'center', backgroundColor: drawMode === 'manual' ? '#FFFBEB' : 'transparent' }}
+                    >
+                      <Text style={{ fontSize: 11.5, fontWeight: '700', color: drawMode === 'manual' ? '#92400E' : '#475569' }}>Admin Privilege (Secret)</Text>
+                    </TouchableOpacity>
+                  </View>
+                  {drawMode === 'manual' && (
+                    <Text style={{ fontSize: 10.5, color: '#92400E', marginTop: 6, lineHeight: 14 }}>
+                      Tap "Set" next to your designated winner below. Users only see a normal draw and 30s dice roll.
+                    </Text>
+                  )}
+                </View>
+              )}
+
+              {entryMode === 'direct' && (
+                <View style={{ marginHorizontal: 16, marginTop: 4, marginBottom: 4, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 10, padding: 10, gap: 6 }}>
+                  <Text style={{ fontSize: 11.5, fontWeight: '700', color: '#334155' }}>
+                    {directMember ? `Winner: ${directMember.name}` : 'Tap an eligible member below to select as winner'}
+                  </Text>
+                  <TextInput
+                    value={directAmount}
+                    onChangeText={setDirectAmount}
+                    keyboardType="numeric"
+                    placeholder="Prize Amount Taken (₹)"
+                    placeholderTextColor="#94A3B8"
+                    style={{ backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 7, fontSize: 13, color: '#0F172A' }}
+                  />
+                </View>
+              )}
+
+              {entryMode === 'live' && (
+                <View style={styles.statsAndSelectAllRow}>
+                  <View style={styles.memberCountBadge}>
+                    <Text style={styles.memberCountText}>
+                      {isLastSingleMember ? (
+                        `${t('Selected:')} ${selectedMembers.length}/1 ${t('Default Winner')}`
+                      ) : (
+                        `${t('Selected:')} ${selectedMembers.length}/${eligibleMembers.length} ${t('Eligible')}${ineligibleCount > 0 ? ` • ${ineligibleCount} ${t('Ineligible')}` : ''}`
+                      )}
+                    </Text>
+                  </View>
+
+                  {eligibleMembers.length > 0 && !loading && (
+                    <TouchableOpacity 
+                      style={styles.selectAllBtn} 
+                      onPress={handleSelectAllEligible}
+                      activeOpacity={0.7}
+                    >
+                      <Text style={styles.selectAllBtnText}>
+                        {allEligibleSelected ? t('Deselect All') : (isLastSingleMember ? t('Select Winner') : t('Select Eligible'))}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              )}
+
+              {isLastSingleMember && entryMode === 'live' && (
                 <View style={styles.defaultWinnerBanner}>
                   <MaterialCommunityIcons name="crown" size={20} color="#D97706" />
                   <Text style={styles.defaultWinnerBannerText}>
@@ -464,21 +633,42 @@ const MemberSelectingModal = ({
                   <Text style={styles.cancelModalButtonText}>{t('Cancel')}</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={[
-                    styles.proceedModalButton,
-                    isLastSingleMember && { backgroundColor: '#10B981' },
-                    (loading || !canProceed) && styles.disabledButton,
-                  ]}
-                  onPress={onProceed}
-                  disabled={loading || !canProceed}
-                >
-                  <Text style={styles.proceedModalButtonText}>
-                    {isLastSingleMember
-                      ? t('Confirm Default Winner')
-                      : `${t('Start Auction')} (${selectedMembers.length})`}
-                  </Text>
-                </TouchableOpacity>
+                {entryMode === 'direct' ? (
+                  <TouchableOpacity
+                    style={[
+                      styles.proceedModalButton,
+                      (savingDirect || !directMember || !directAmount) && styles.disabledButton,
+                    ]}
+                    onPress={handleSaveDirectEntry}
+                    disabled={savingDirect || !directMember || !directAmount}
+                  >
+                    {savingDirect ? (
+                      <ActivityIndicator color="#FFFFFF" size="small" />
+                    ) : (
+                      <Text style={styles.proceedModalButtonText}>
+                        {t('Save Month')} {activeCycleMonth}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                ) : (
+                  <TouchableOpacity
+                    style={[
+                      styles.proceedModalButton,
+                      isLastSingleMember && { backgroundColor: '#10B981' },
+                      (loading || !canProceed) && styles.disabledButton,
+                    ]}
+                    onPress={onProceed}
+                    disabled={loading || !canProceed}
+                  >
+                    <Text style={styles.proceedModalButtonText}>
+                      {isLastSingleMember
+                        ? t('Confirm Default Winner')
+                        : isOverridingCompletedMonth
+                          ? `Re-run (${selectedMembers.length})`
+                          : `${t('Start Auction')} (${selectedMembers.length})`}
+                    </Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </>
           )}

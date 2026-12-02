@@ -186,6 +186,55 @@ class FCMPushService {
   }
 
   /**
+   * 1B. Send Alert: Live Auction Setup / Invitation for Member Approval
+   * Never includes any admin pre-selection details — presents a normal auction invite.
+   */
+  async sendAuctionInvitationAlert(groupId, auctionType = 'betting', participantIds = [], options = {}) {
+    try {
+      const [groupRows] = await db.promise().query(
+        'SELECT group_name FROM `groups` WHERE id = ? LIMIT 1',
+        [groupId]
+      );
+      const groupName = groupRows[0]?.group_name || `Group #${groupId}`;
+      const targetUserIds = (participantIds || []).map(Number).filter(Boolean);
+      if (targetUserIds.length === 0) return { success: true, count: 0 };
+
+      const { cycleMonth = null, isRerun = false } = options || {};
+      const typeLabel = auctionType === 'random' ? 'Lucky Draw' : 'Live Bidding Auction';
+      const cycleText = cycleMonth ? ` (Month ${cycleMonth})` : '';
+      const title = isRerun
+        ? `🔄 Auction Re-run Invitation: ${groupName}`
+        : `🔔 Auction Invitation: ${groupName}`;
+      const body = `You are invited to approve & join the ${typeLabel}${cycleText} for ${groupName}. Tap to join now!`;
+
+      const notificationOptions = {
+        title,
+        body,
+        data: {
+          type: 'AUCTION_INVITATION',
+          groupId: String(groupId),
+          groupName,
+          auctionType: String(auctionType),
+          cycleMonth: cycleMonth ? String(cycleMonth) : '',
+          isRerun: isRerun ? 'true' : 'false',
+          channelId: 'gdk_auctions_v2',
+          screen: 'AuctionScreen',
+          timestamp: String(Date.now()),
+        },
+        channelId: 'gdk_auctions_v2',
+        ttlSeconds: 300,
+        collapseKey: `auction_invite_${groupId}`,
+      };
+
+      console.log(`📢 [FCM Push v1] Sending Auction Invitation alert for "${groupName}" to ${targetUserIds.length} member(s)...`);
+      return await this.sendToUsers(targetUserIds, notificationOptions, 'AUCTION_INVITATION');
+    } catch (err) {
+      console.error('Error in sendAuctionInvitationAlert:', err);
+      return { success: false, error: err.message };
+    }
+  }
+
+  /**
    * 2. Send Alert: Auction Result & Member Dividend Summary
    */
   async sendAuctionResultAlert(groupId, winner, summary) {

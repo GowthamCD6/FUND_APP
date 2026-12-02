@@ -56,6 +56,60 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
   const [savingWinner, setSavingWinner] = useState(false);
   const [auctionCycleMonth, setAuctionCycleMonth] = useState(1);
   const [completedAuctions, setCompletedAuctions] = useState([]);
+  const [isOverridingCompletedMonth, setIsOverridingCompletedMonth] = useState(false);
+  const [drawMode, setDrawMode] = useState('random'); // 'random' | 'manual'
+  const [privilegedWinnerId, setPrivilegedWinnerId] = useState(null);
+
+  const getWinnerForCycle = (cycleNum) => {
+    if (!completedAuctions || completedAuctions.length === 0) return null;
+    const sorted = [...completedAuctions].sort((a, b) => (
+      new Date(a.auction_date || a.collection_period || 0).getTime() -
+      new Date(b.auction_date || b.collection_period || 0).getTime()
+    ));
+    const num = Number(cycleNum);
+    if (!num || num < 1) return null;
+    const byExplicit = sorted.find(ca => Number(ca.cycle_month) === num);
+    if (byExplicit) return byExplicit;
+    if (num > sorted.length) return null;
+    return sorted[num - 1] || null;
+  };
+
+  const getTargetCyclePeriod = (group = selectedGroup, cycleNum = auctionCycleMonth) => {
+    const startDt = new Date(group?.startDate || group?.createdDate || new Date());
+    const targetDate = !isNaN(startDt.getTime())
+      ? new Date(startDt.getFullYear(), startDt.getMonth() + (Math.max(1, Number(cycleNum) || 1) - 1), 1)
+      : new Date();
+    const y = targetDate.getFullYear();
+    const m = targetDate.getMonth();
+    return {
+      month: m,
+      year: y,
+      periodStr: `${y}-${String(m + 1).padStart(2, '0')}`,
+    };
+  };
+
+  const isMemberIneligibleForCycle = (member) => {
+    if (!member || !member.hasWonAuction) return false;
+    const cycleWinner = getWinnerForCycle(auctionCycleMonth);
+    const { periodStr } = getTargetCyclePeriod(selectedGroup, auctionCycleMonth);
+    if (isOverridingCompletedMonth && cycleWinner) {
+      const wonCycles = Array.isArray(member.wonCycleNumbers) ? member.wonCycleNumbers.map(Number) : [];
+      const wonPeriods = Array.isArray(member.wonPeriods) ? member.wonPeriods : [];
+      const isCurrentWinner =
+        (cycleWinner.winner_user_id && String(cycleWinner.winner_user_id) === String(member.id)) ||
+        (cycleWinner.winner_name && String(cycleWinner.winner_name).trim().toLowerCase() === String(member.name).trim().toLowerCase()) ||
+        wonCycles.includes(Number(auctionCycleMonth)) ||
+        wonPeriods.includes(periodStr);
+      if (isCurrentWinner) {
+        const otherCycles = wonCycles.filter(c => c !== Number(auctionCycleMonth));
+        const otherPeriods = wonPeriods.filter(p => p !== periodStr);
+        if (otherCycles.length === 0 && otherPeriods.length === 0) {
+          return false;
+        }
+      }
+    }
+    return true;
+  };
 
   const fetchCompletedAuctions = async (groupId) => {
     if (!groupId) return;
@@ -163,6 +217,8 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
           amountTaken: member.amountTaken || null,
           auctionDate: member.auctionDate || null,
           collectionPeriod: member.collectionPeriod || null,
+          wonCycleNumbers: member.wonCycleNumbers || [],
+          wonPeriods: member.wonPeriods || [],
         }));
         setSelectedGroup(prev => ({
           ...prev,
@@ -179,61 +235,87 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
     }
   };
 
-  // Send auction winner to GroupInfo via event
-  const saveAuctionWinnerToBackend = async (winner) => {
+  // Save auction winner directly to backend & notify ManageGroups / members
+  const saveAuctionWinnerToBackend = async (winner, overrides = {}) => {
     if (savingWinner) return;
     if (!winner || !winner.name || !selectedGroup?.id) {
       Alert.alert('Error', 'Invalid winner selection data');
       return;
     }
 
-    if (winner.hasWonAuction) {
+    if (isMemberIneligibleForCycle(winner)) {
       Alert.alert(
         'Member Ineligible',
-        `${winner.name} has already won or received an auction prize for this group and cannot win again.`
+        `${winner.name} has already won or received an auction prize in another cycle of this group.`
       );
       return;
     }
 
     try {
       setSavingWinner(true);
+      const { month, year } = getTargetCyclePeriod(selectedGroup, auctionCycleMonth);
+      const computedAmount = overrides.amountTaken !== undefined
+        ? overrides.amountTaken
+        : ((winner.bid !== undefined && winner.bid > 0)
+            ? winner.bid
+            : (auctionResult?.amount !== undefined ? auctionResult.amount : selectedGroup.groupAmount));
 
-      const startDt = new Date(selectedGroup.startDate || selectedGroup.createdDate || new Date());
-      const targetDate = !isNaN(startDt.getTime())
-        ? new Date(startDt.getFullYear(), startDt.getMonth() + (auctionCycleMonth - 1), 1)
-        : new Date();
-      
       const payload = {
         groupId: selectedGroup.id,
-        month: targetDate.getMonth(),
-        year: targetDate.getFullYear(),
+        month,
+        year,
         chitWinnerName: String(winner.name).trim(),
-        chitWinnerMemberId: String(winner.phone || winner.id || '').trim(),
-        amountTaken: (winner.bid !== undefined && winner.bid > 0)
-          ? winner.bid
-          : (auctionResult?.amount !== undefined ? auctionResult.amount : selectedGroup.groupAmount),
-        datePicked: new Date().toISOString().split('T')[0],
+        chitWinnerMemberId: String(winner.id || winner.phone || '').trim(),
+        amountTaken: computedAmount,
+        datePicked: overrides.datePicked || new Date().toISOString().split('T')[0],
+        winnerUserId: winner.id || null,
         cycleMonth: auctionCycleMonth,
+        isRerun: isOverridingCompletedMonth,
       };
-      
-      // Emit event so GroupInfo can catch it and populate the modal
+
+      const res = await ApiService.makeRequest('/admin/groups/saveAuctionWinner', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      const resData = await res.json();
+
+      if (!resData?.success) {
+        Alert.alert('Save Failed', resData?.message || 'Could not save auction winner');
+        return;
+      }
+
+      ApiService.makeRequest('/admin/groups/notifyAuctionMembers', {
+        method: 'POST',
+        body: JSON.stringify({
+          groupId: selectedGroup.id,
+          winnerName: payload.chitWinnerName,
+          amountTaken: payload.amountTaken,
+          auctionType: overrides.auctionType || activeTab,
+        }),
+      }).catch(() => {});
+
       import('react-native').then(({ DeviceEventEmitter }) => {
         DeviceEventEmitter.emit('auctionWinnerSelected', payload);
       });
 
-      Alert.alert('Success', `${winner.name} has been selected for Month ${auctionCycleMonth}!`);
+      Alert.alert('Success', `${winner.name} has been saved for Month ${auctionCycleMonth}!`);
       setShowResultModal(false);
+      await fetchCompletedAuctions(selectedGroup.id);
+      fetchGroups();
       resetAuction();
-      
-      // Go back to the ManageGroups screen where GroupInfo is
-      navigation.goBack();
-      
     } catch (error) {
-      console.error('Error sending auction winner:', error);
-      Alert.alert('Error', 'Failed to process auction winner');
+      console.error('Error saving auction winner:', error);
+      Alert.alert('Error', 'Failed to save auction winner');
     } finally {
       setSavingWinner(false);
     }
+  };
+
+  const handleSaveDirectWinner = async ({ winnerMember, winnerName, amountTaken, datePicked }) => {
+    await saveAuctionWinnerToBackend(
+      winnerMember || { name: winnerName, id: null, phone: '' },
+      { amountTaken, datePicked, auctionType: 'direct' }
+    );
   };
 
   // Utility functions
@@ -251,6 +333,9 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
     setSelectedGroup(group);
     setSelectedMembers([]);
     setParticipants([]);
+    setIsOverridingCompletedMonth(false);
+    setDrawMode('random');
+    setPrivilegedWinnerId(null);
     const initialCycle = (group.completedCycles !== undefined && group.completedCycles !== null)
       ? Number(group.completedCycles) + 1
       : (group.currentMonthNum || 1);
@@ -268,7 +353,7 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
   };
 
   const toggleMemberSelection = (member) => {
-    if (member.hasWonAuction) {
+    if (isMemberIneligibleForCycle(member)) {
       const amtStr = member.amountTaken ? ` (₹${Number(member.amountTaken).toLocaleString('en-IN')})` : '';
       Alert.alert(
         'Member Ineligible',
@@ -279,9 +364,12 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
     setSelectedMembers(prev => {
       const isSelected = prev.some(m => m.id === member.id);
       if (isSelected) {
+        if (String(privilegedWinnerId) === String(member.id)) {
+          setPrivilegedWinnerId(null);
+        }
         return prev.filter(m => m.id !== member.id);
       } else {
-        return [...prev, { ...member, currentBid: 0 }]; // Initialize currentBid
+        return [...prev, { ...member, currentBid: 0 }];
       }
     });
   };
@@ -292,7 +380,7 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
       return;
     }
 
-    const currentEligible = (selectedGroup.members || []).filter(m => !m.hasWonAuction);
+    const currentEligible = (selectedGroup.members || []).filter(m => !isMemberIneligibleForCycle(m));
     const isLastSingleMember = currentEligible.length === 1;
 
     if (isLastSingleMember) {
@@ -316,14 +404,18 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
       return;
     }
 
+    if (activeTab === 'random' && drawMode === 'manual' && !privilegedWinnerId) {
+      Alert.alert('Winner Required', 'Please select a designated winner or switch back to Pure Random.');
+      return;
+    }
+
     const auctionParticipants = selectedMembers.map(member => ({
       ...member,
-      // Initialize bid for betting, 0 for random (will be assigned a number later)
-      bid: activeTab === 'betting' ? (selectedGroup.groupAmount || 90000) : 0 // Starting bid for betting auction
+      bid: activeTab === 'betting' ? (selectedGroup.groupAmount || 90000) : 0
     }));
-    
-    // Broadcast setup to WebSocket to show bottom-up card on user panels
-    const participantIds = selectedMembers.map(m => m.id);
+
+    const { periodStr } = getTargetCyclePeriod(selectedGroup, auctionCycleMonth);
+    const participantIds = selectedMembers.map(m => String(m.id));
     const sendSetup = async () => {
       try {
         const token = await AsyncStorage.getItem('accessToken');
@@ -332,8 +424,15 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
           await AuctionWebSocketService.connect(token, userId, 'admin');
           AuctionWebSocketService.setupAuction(
             selectedGroup.id,
-            activeTab, // 'betting' or 'random'
-            participantIds
+            activeTab,
+            participantIds,
+            {
+              cycleMonth: auctionCycleMonth,
+              collectionPeriod: periodStr,
+              isRerun: isOverridingCompletedMonth,
+              drawStrategy: activeTab === 'random' && drawMode === 'manual' ? 'privilege' : 'random',
+              privilegedWinnerId: activeTab === 'random' && drawMode === 'manual' ? String(privilegedWinnerId) : null,
+            }
           );
         }
       } catch (err) {
@@ -352,6 +451,9 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
   };
 
   const resetAuction = () => {
+    if (selectedGroup?.id && AuctionWebSocketService.isConnected()) {
+      AuctionWebSocketService.resetAuction(selectedGroup.id);
+    }
     setCurrentStep('setup');
     setSelectedGroup(null);
     setSelectedMembers([]);
@@ -359,6 +461,9 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
     setAuctionResult(null);
     setShowResultModal(false);
     setShowMemberModal(false);
+    setIsOverridingCompletedMonth(false);
+    setDrawMode('random');
+    setPrivilegedWinnerId(null);
   };
 
   // Component render functions
@@ -514,6 +619,9 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
           participants={participants}
           selectedGroup={selectedGroup}
           onAuctionComplete={handleAuctionComplete}
+          initialDrawMode={drawMode}
+          initialWinnerId={privilegedWinnerId}
+          isMemberIneligible={isMemberIneligibleForCycle}
         />
       )}
     </ScrollView>
@@ -556,7 +664,7 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
               {participants
                 .sort((a, b) => a.bid - b.bid) // Sort by lowest bid
                 .map((participant) => {
-                  const isIneligible = Boolean(participant.hasWonAuction);
+                  const isIneligible = isMemberIneligibleForCycle(participant);
                   return (
                     <TouchableOpacity
                       key={participant.id}
@@ -569,7 +677,7 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
                         if (isIneligible) {
                           Alert.alert(
                             'Member Ineligible',
-                            `${participant.name} has already won or taken the auction prize for this group and cannot win again.`
+                            `${participant.name} has already won or taken the auction prize in another cycle of this group.`
                           );
                           return;
                         }
@@ -600,83 +708,129 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
             </ScrollView>
           </View>
         ) : (
-          <View style={styles.winnerSection}>
-            <View style={[styles.winnerAvatar, auctionResult?.winner?.hasWonAuction && { backgroundColor: '#FEE2E2' }]}>
-              <Text style={[styles.winnerAvatarText, auctionResult?.winner?.hasWonAuction && { color: '#EF4444' }]}>
-                {auctionResult?.winner?.avatar}
-              </Text>
-            </View>
-            <Text style={[styles.winnerName, auctionResult?.winner?.hasWonAuction && { color: '#991B1B' }]}>
-              {auctionResult?.winner?.name}
-            </Text>
-            {auctionResult?.winner?.hasWonAuction && (
-              <View style={{ backgroundColor: '#FEE2E2', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: '#FCA5A5', marginTop: 4 }}>
-                <Text style={{ fontSize: 11, fontWeight: '800', color: '#B91C1C' }}>⚠️ NOT ELIGIBLE - PRIZE ALREADY TAKEN</Text>
+          (() => {
+            const randomIneligible = isMemberIneligibleForCycle(auctionResult?.winner);
+            return (
+              <View style={styles.winnerSection}>
+                <View style={[styles.winnerAvatar, randomIneligible && { backgroundColor: '#FEE2E2' }]}>
+                  <Text style={[styles.winnerAvatarText, randomIneligible && { color: '#EF4444' }]}>
+                    {auctionResult?.winner?.avatar}
+                  </Text>
+                </View>
+                <Text style={[styles.winnerName, randomIneligible && { color: '#991B1B' }]}>
+                  {auctionResult?.winner?.name}
+                </Text>
+                {randomIneligible && (
+                  <View style={{ backgroundColor: '#FEE2E2', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: '#FCA5A5', marginTop: 4 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '800', color: '#B91C1C' }}>⚠️ NOT ELIGIBLE - PRIZE ALREADY TAKEN</Text>
+                  </View>
+                )}
+                {auctionResult?.isDefaultWinner ? (
+                  <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: '#FDE68A', marginTop: 6 }}>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400E' }}>👑 Final Month Default Winner</Text>
+                  </View>
+                ) : (
+                  <Text style={styles.diceResult}>Dice Value: {auctionResult?.diceValue}</Text>
+                )}
               </View>
-            )}
-            {auctionResult?.isDefaultWinner ? (
-              <View style={{ backgroundColor: '#FEF3C7', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: '#FDE68A', marginTop: 6 }}>
-                <Text style={{ fontSize: 12, fontWeight: '700', color: '#92400E' }}>👑 Final Month Default Winner</Text>
-              </View>
-            ) : (
-              <Text style={styles.diceResult}>Dice Value: {auctionResult?.diceValue}</Text>
-            )}
-          </View>
+            );
+          })()
         )}
 
-        <View style={styles.modalActions}>
-          {auctionResult?.type === 'betting' ? (
-            <>
-              <TouchableOpacity 
-                style={[styles.actionButton, (!adminSelectedWinner || savingWinner) && styles.disabledButton]}
-                onPress={() => {
-                  if (adminSelectedWinner) {
-                    saveAuctionWinnerToBackend(adminSelectedWinner);
-                  }
-                }}
-                disabled={!adminSelectedWinner || savingWinner}
-              >
-                {savingWinner ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.actionButtonText}>Confirm Winner</Text>
-                )}
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={[styles.actionButton, styles.cancelButton]}
-                onPress={() => {
-                  setShowResultModal(false);
-                }}
-              >
-                <Text style={styles.cancelButtonText}>Close</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <TouchableOpacity 
-                style={[styles.actionButton, savingWinner && styles.disabledButton]}
-                onPress={() => {
-                  if (auctionResult?.winner) {
-                    saveAuctionWinnerToBackend(auctionResult.winner);
-                  }
-                }}
-                disabled={savingWinner}
-              >
-                {savingWinner ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.actionButtonText}>Confirm Winner</Text>
-                )}
-              </TouchableOpacity>
-              <TouchableOpacity 
-                style={[styles.actionButton, styles.cancelButton]}
-                onPress={() => {
-                  setShowResultModal(false);
-                }}
-              >
-                <Text style={styles.cancelButtonText}>Close</Text>
-              </TouchableOpacity>
-            </>
+        <View style={{ marginTop: 8 }}>
+          <View style={styles.modalActions}>
+            {auctionResult?.type === 'betting' ? (
+              <>
+                <TouchableOpacity 
+                  style={[styles.actionButton, (!adminSelectedWinner || savingWinner) && styles.disabledButton]}
+                  onPress={() => {
+                    if (adminSelectedWinner) {
+                      saveAuctionWinnerToBackend(adminSelectedWinner);
+                    }
+                  }}
+                  disabled={!adminSelectedWinner || savingWinner}
+                >
+                  {savingWinner ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.actionButtonText}>Confirm Winner</Text>
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  style={[styles.actionButton, styles.cancelButton]}
+                  onPress={() => {
+                    setShowResultModal(false);
+                  }}
+                >
+                  <Text style={styles.cancelButtonText}>Close</Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              <>
+                <TouchableOpacity 
+                  style={[styles.actionButton, savingWinner && styles.disabledButton]}
+                  onPress={() => {
+                    if (auctionResult?.winner) {
+                      saveAuctionWinnerToBackend(auctionResult.winner);
+                    }
+                  }}
+                  disabled={savingWinner}
+                >
+                  {savingWinner ? (
+                    <ActivityIndicator color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.actionButtonText}>Confirm Winner</Text>
+                  )}
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  style={[styles.actionButton, styles.cancelButton]}
+                  onPress={() => {
+                    setShowResultModal(false);
+                  }}
+                >
+                  <Text style={styles.cancelButtonText}>Close</Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+          {selectedGroup?.id && selectedMembers.length >= 2 && (
+            <TouchableOpacity
+              style={{
+                marginTop: 10,
+                paddingVertical: 10,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: '#CBD5E1',
+                backgroundColor: '#F8FAFC',
+                alignItems: 'center',
+              }}
+              disabled={savingWinner}
+              onPress={() => {
+                setShowResultModal(false);
+                setAuctionResult(null);
+                const { periodStr } = getTargetCyclePeriod(selectedGroup, auctionCycleMonth);
+                if (AuctionWebSocketService.isConnected()) {
+                  AuctionWebSocketService.resetAuction(selectedGroup.id);
+                  setTimeout(() => {
+                    AuctionWebSocketService.setupAuction(
+                      selectedGroup.id,
+                      activeTab,
+                      selectedMembers.map(m => String(m.id)),
+                      {
+                        cycleMonth: auctionCycleMonth,
+                        collectionPeriod: periodStr,
+                        isRerun: true,
+                        drawStrategy: activeTab === 'random' && drawMode === 'manual' ? 'privilege' : 'random',
+                        privilegedWinnerId: activeTab === 'random' && drawMode === 'manual' ? String(privilegedWinnerId || '') : null,
+                      }
+                    );
+                  }, 150);
+                }
+                Alert.alert('Re-run Sent', 'Fresh approval invitations have been sent to all selected members.');
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#475569' }}>Re-run Auction & Re-invite</Text>
+            </TouchableOpacity>
           )}
         </View>
       </View>
@@ -713,9 +867,20 @@ const AuctionScreen = ({ onBack, navigation: propNavigation }) => {
         onSelectCycleMonth={setAuctionCycleMonth}
         onClose={() => setShowMemberModal(false)}
         onMemberToggle={toggleMemberSelection}
+        auctionType={activeTab}
+        isOverridingCompletedMonth={isOverridingCompletedMonth}
+        setIsOverridingCompletedMonth={setIsOverridingCompletedMonth}
+        drawMode={drawMode}
+        setDrawMode={setDrawMode}
+        privilegedWinnerId={privilegedWinnerId}
+        setPrivilegedWinnerId={setPrivilegedWinnerId}
+        isMemberIneligible={isMemberIneligibleForCycle}
+        onDirectSave={handleSaveDirectWinner}
         onProceed={() => {
-          const isLastSingleMember = (selectedGroup?.members || []).filter(m => !m.hasWonAuction).length === 1;
-          const canProceed = isLastSingleMember ? selectedMembers.length === 1 : selectedMembers.length >= 2;
+          const isLastSingleMember = (selectedGroup?.members || []).filter(m => !isMemberIneligibleForCycle(m)).length === 1;
+          const canProceed = isLastSingleMember
+            ? selectedMembers.length === 1
+            : (selectedMembers.length >= 2 && !(activeTab === 'random' && drawMode === 'manual' && !privilegedWinnerId));
           if (canProceed) {
             startAuctionSetup();
             setShowMemberModal(false);

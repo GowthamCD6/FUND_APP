@@ -377,21 +377,31 @@ const ManageGroups = () => {
         body: JSON.stringify({
           groupId: selectedGroup.id,
           groupName: editData.groupName,
+          groupCode: editData.groupCode,
           totalAmount: editData.totalAmount,
           numberOfUsers: editData.numberOfUsers,
+          duration: editData.duration,
+          status: editData.status,
           createdDate: editData.createdDate,
         }),
       });
       const data = await safeJson(res);
       if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to update group');
 
+      const displayStatus =
+        String(editData.status || '').toLowerCase() === 'completed'
+          ? 'Completed'
+          : (String(editData.status || '').toLowerCase().includes('not') ? 'Not Started' : 'Active');
+
       // Update groups in list
       setGroups(prev => prev.map(g => g.id === selectedGroup.id ? {
         ...g,
         name: editData.groupName,
+        groupCode: editData.groupCode || g.groupCode,
         groupAmount: Number(editData.totalAmount),
-        duration: Number(editData.numberOfUsers),
+        duration: Number(editData.duration || editData.numberOfUsers),
         totalMembers: Number(editData.numberOfUsers),
+        status: displayStatus,
         startDate: editData.createdDate,
       } : g));
 
@@ -399,9 +409,11 @@ const ManageGroups = () => {
       setSelectedGroup(prev => ({
         ...prev,
         name: editData.groupName,
+        groupCode: editData.groupCode || prev.groupCode,
         groupAmount: Number(editData.totalAmount),
-        duration: Number(editData.numberOfUsers),
+        duration: Number(editData.duration || editData.numberOfUsers),
         totalMembers: Number(editData.numberOfUsers),
+        status: displayStatus,
         startDate: editData.createdDate,
       }));
 
@@ -411,6 +423,35 @@ const ManageGroups = () => {
       setNotice({ text: err.message || 'Failed to update group', success: false });
     } finally {
       setIsEditSaving(false);
+    }
+  };
+
+  // ── Clear / Delete Cycle Auction Winner ─────────────────────
+  const handleDeleteCycleWinner = async () => {
+    if (!selectedGroup || !monthlySnapshot?.winner) return;
+    if (!window.confirm(`Remove recorded winner "${monthlySnapshot.winner.chitWinnerName}" for this month?`)) return;
+    setIsAuctionSaving(true);
+    try {
+      setNotice(null);
+      const period = getPeriodFromOffset(currentMonth);
+      const res = await makeRequest('/admin/groups/deleteAuctionWinner', {
+        method: 'POST',
+        body: JSON.stringify({
+          groupId: selectedGroup.id,
+          month: period.month,
+          year: period.year,
+          cycleMonth: viewingCycleMonth,
+        }),
+      });
+      const data = await safeJson(res);
+      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to delete winner');
+      await loadMonthSnapshot(selectedGroup.id, currentMonth);
+      loadGroupMembers(selectedGroup.id);
+      setNotice({ text: 'Cycle auction winner cleared successfully', success: true });
+    } catch (err) {
+      setNotice({ text: err.message || 'Failed to delete auction winner', success: false });
+    } finally {
+      setIsAuctionSaving(false);
     }
   };
 
@@ -1094,10 +1135,24 @@ const ManageGroups = () => {
                     <div className="mg2-section-card">
                       <div className="mg2-card-header">
                         <h4 className="mg2-card-title"><RiTrophyLine size={16} /> Auction Winner</h4>
-                        <button className="mg2-icon-edit-btn" onClick={() => setShowAuctionModal(true)} title="Register Winner">
-                          <RiTrophyLine size={14} />
-                          <span>{monthlySnapshot?.winner ? 'Edit Winner' : 'Register'}</span>
-                        </button>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button className="mg2-icon-edit-btn" onClick={() => setShowAuctionModal(true)} title="Register or Edit Winner">
+                            <RiTrophyLine size={14} />
+                            <span>{monthlySnapshot?.winner ? 'Edit Winner' : 'Register'}</span>
+                          </button>
+                          {monthlySnapshot?.winner && (
+                            <button
+                              className="mg2-icon-edit-btn"
+                              style={{ borderColor: '#fca5a5', color: '#dc2626' }}
+                              onClick={handleDeleteCycleWinner}
+                              disabled={isAuctionSaving}
+                              title="Remove Recorded Winner"
+                            >
+                              <RiDeleteBinLine size={14} />
+                              <span>Clear</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                       <div className="mg2-card-body">
                         {monthlySnapshot?.winner ? (

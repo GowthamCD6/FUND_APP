@@ -189,7 +189,7 @@ exports.deleteUser = async (req, res) => {
 };
 
 exports.updateUser = async (req, res) => {
-    const { userId, name, phone, type, nickname, dateOfBirth, yearOfBirth } = req.body;
+    const { userId, name, phone, email, type, nickname, dateOfBirth, yearOfBirth, isActive, blockReason } = req.body;
     const adminId = req.user ? (req.user.userId || req.user.id) : null;
 
     const targetUserId = Number(userId);
@@ -200,7 +200,7 @@ exports.updateUser = async (req, res) => {
     try {
         // Fetch old user details for audit log
         const [[oldUser]] = await db.promise().query(
-            'SELECT name, nick_name, phone, role FROM users WHERE id = ? AND deleted_at IS NULL',
+            'SELECT name, nick_name, phone, mail, role, is_active, block_reason FROM users WHERE id = ? AND deleted_at IS NULL',
             [targetUserId]
         );
 
@@ -208,29 +208,49 @@ exports.updateUser = async (req, res) => {
             return res.status(404).json({ success: false, message: 'User not found' });
         }
 
+        const roleVal = type ? (type.toLowerCase() === 'admin' ? 'Admin' : 'User') : oldUser.role;
+        const activeVal = isActive !== undefined ? (Number(isActive) === 0 || isActive === false ? 0 : 1) : oldUser.is_active;
+        const reasonVal = activeVal === 1 ? null : (blockReason !== undefined ? blockReason : oldUser.block_reason);
+        const mailVal = email !== undefined ? (String(email).trim() || null) : oldUser.mail;
+
         const sql = `
             UPDATE users
             SET name = ?,
                 nick_name = ?,
                 phone = ?,
+                mail = ?,
                 role = ?,
+                is_active = ?,
+                block_reason = ?,
                 updated_by = ?,
                 version = version + 1
             WHERE id = ? AND deleted_at IS NULL
         `;
 
-        const roleVal = type ? (type.toLowerCase() === 'admin' ? 'Admin' : 'User') : oldUser.role;
-
         const params = [
             name !== undefined ? name : oldUser.name,
             nickname !== undefined ? nickname : oldUser.nick_name,
             phone !== undefined ? phone : oldUser.phone,
+            mailVal,
             roleVal,
+            activeVal,
+            reasonVal,
             adminId ? Number(adminId) : null,
             targetUserId,
         ];
 
         await db.promise().query(sql, params);
+
+        if (email !== undefined) {
+            await db.promise().query(
+                `INSERT INTO user_profiles (user_id, name, email, created_by)
+                 VALUES (?, ?, ?, ?)
+                 ON DUPLICATE KEY UPDATE
+                   email = VALUES(email),
+                   updated_at = NOW()`,
+                [targetUserId, name || oldUser.name || 'User', mailVal, adminId ? Number(adminId) : null]
+            ).catch(() => {});
+        }
 
         // Update user_profiles date_of_birth
         if (dateOfBirth) {

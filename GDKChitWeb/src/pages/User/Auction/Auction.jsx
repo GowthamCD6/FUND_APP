@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
 import AuctionWebSocketService from '../../../services/AuctionWebSocketService.js';
@@ -49,6 +50,7 @@ const DiceDots = ({ value }) => {
 
 const UserAuction = () => {
   const { user } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const currentUserId = user?.id || localStorage.getItem('userId');
 
   // Groups and selection state
@@ -60,6 +62,7 @@ const UserAuction = () => {
 
   // Auction Room States
   const [activeMode, setActiveMode] = useState('betting'); // 'betting' | 'random'
+  const [auctionPhase, setAuctionPhase] = useState('setup'); // 'setup' | 'active'
   const [isAuctionActive, setIsAuctionActive] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(300);
   const [liveAmount, setLiveAmount] = useState(null);
@@ -161,9 +164,11 @@ const UserAuction = () => {
   }, [allBids, initialPoolAmount]);
 
   // 2. Select group handler
-  const handleGroupSelect = async (group) => {
+  const handleGroupSelect = useCallback(async (group, autoJoinedFlag = false) => {
     setTargetGroupForModal(group);
     setLiveAmount(group.groupAmount || null);
+    setLuckyDrawWinner(null);
+    setShowWinnerModal(false);
 
     const cleanGroupId = encodeURIComponent(String(group.id).trim());
 
@@ -187,21 +192,26 @@ const UserAuction = () => {
     }
 
     let active = false;
+    let phase = 'setup';
     try {
       const res = await makeRequest(`/user/auctions/active?groupId=${cleanGroupId}`);
       const auctionData = await safeJson(res);
       if (auctionData && auctionData.success && auctionData.active) {
         active = true;
+        phase = auctionData.auctionStatus || 'active';
         if (auctionData.currentBid) setLiveAmount(auctionData.currentBid);
         if (auctionData.timeLeft) setTimeRemaining(auctionData.timeLeft);
         if (auctionData.auctionType) setActiveMode(auctionData.auctionType);
+        if (auctionData.hasJoined || autoJoinedFlag) setHasJoinedLuckyDraw(true);
+        else setHasJoinedLuckyDraw(false);
       }
     } catch (e) {
       active = false;
     }
 
     if (active) {
-      setIsAuctionActive(true);
+      setAuctionPhase(phase);
+      setIsAuctionActive(phase === 'active');
       setSelectedGroup(group);
       setShowNotActiveModal(false);
     } else {
@@ -209,7 +219,22 @@ const UserAuction = () => {
       setSelectedGroup(null);
       setShowNotActiveModal(true);
     }
-  };
+  }, []);
+
+  // Auto-enter group when navigated from GlobalAuctionModal
+  useEffect(() => {
+    const qGroupId = searchParams.get('groupId');
+    const qType = searchParams.get('auctionType');
+    const qJoined = searchParams.get('joined') === '1';
+    if (qGroupId && userGroups.length > 0) {
+      const matched = userGroups.find(g => String(g.id) === String(qGroupId));
+      if (matched) {
+        if (qType) setActiveMode(qType);
+        handleGroupSelect(matched, qJoined);
+        setSearchParams({}, { replace: true });
+      }
+    }
+  }, [searchParams, userGroups, handleGroupSelect, setSearchParams]);
 
   // 3. WebSocket Realtime Engine
   useEffect(() => {
@@ -230,6 +255,7 @@ const UserAuction = () => {
 
         const unsubStart = AuctionWebSocketService.on('auction_started', (data) => {
           if (!data.groupId || String(data.groupId) === String(activeTarget.id)) {
+            setAuctionPhase('active');
             setIsAuctionActive(true);
             setShowNotActiveModal(false);
             setSelectedGroup(activeTarget);
@@ -326,8 +352,32 @@ const UserAuction = () => {
               setIsDiceRolling(false);
               const finalVal = data.finalValue || 1;
               setDiceValue(finalVal);
-              setLuckyDrawWinner(data.winner || { name: `Lucky Winner #${finalVal}` });
+              const winObj = data.winner || { name: `Lucky Winner #${finalVal}` };
+              setLuckyDrawWinner(winObj);
+              setAuctionWinner({
+                id: winObj.userId || winObj.id,
+                name: winObj.name || winObj.userName || `Lucky Winner #${finalVal}`,
+                bid: Number(data.initialAmount) || liveAmount || initialPoolAmount,
+                avatar: (winObj.name || winObj.userName || 'LW').substring(0, 2).toUpperCase(),
+              });
+              setTimeout(() => {
+                setShowWinnerModal(true);
+              }, 800);
             }, Number(data.duration) || 30000);
+          }
+        });
+
+        const unsubReset = AuctionWebSocketService.on('auction_reset', (data) => {
+          if (!data?.groupId || String(data.groupId) === String(activeTarget.id)) {
+            setIsAuctionActive(false);
+            setAuctionPhase('setup');
+            setIsDiceRolling(false);
+            setAllBids([]);
+            setBidHistory([]);
+            setMyBid(0);
+            setLuckyDrawWinner(null);
+            setShowWinnerModal(false);
+            setHasJoinedLuckyDraw(false);
           }
         });
 
@@ -376,7 +426,7 @@ const UserAuction = () => {
           }
         });
 
-        cleanupFns = [unsubStart, unsubBid, unsubTime, unsubDice, unsubEnd, unsubElig, unsubAutoBid, unsubParts];
+        cleanupFns = [unsubStart, unsubBid, unsubTime, unsubDice, unsubReset, unsubEnd, unsubElig, unsubAutoBid, unsubParts];
       })
       .catch((err) => console.log('Auction WS error:', err));
 
@@ -476,6 +526,10 @@ const UserAuction = () => {
     if (hasJoinedLuckyDraw || isDiceRolling) return;
     try {
       AuctionWebSocketService.joinAuction(selectedGroup.id, currentUserId);
+      makeRequest('/user/auctions/respond', {
+        method: 'POST',
+        body: JSON.stringify({ groupId: selectedGroup.id, status: 'joined' }),
+      }).catch(() => {});
       setHasJoinedLuckyDraw(true);
     } catch (e) {
       console.error(e);
@@ -768,6 +822,49 @@ const UserAuction = () => {
       {/* TAB 1: BETTING AUCTION */}
       {activeMode === 'betting' ? (
         <div className="ua-betting-layout">
+          {auctionPhase === 'setup' && !isAuctionActive && (
+            <div style={{
+              background: hasJoinedLuckyDraw ? '#ECFDF5' : '#FFFBEB',
+              border: `1px solid ${hasJoinedLuckyDraw ? '#A7F3D0' : '#FDE68A'}`,
+              borderRadius: 12,
+              padding: '14px 16px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              flexWrap: 'wrap'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <Clock size={18} color={hasJoinedLuckyDraw ? '#059669' : '#D97706'} />
+                <div>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F172A' }}>
+                    {hasJoinedLuckyDraw ? 'Approved & Joined! Waiting for Admin to start bidding...' : 'Auction Approval Pending'}
+                  </div>
+                  <div style={{ fontSize: 12, color: '#64748B' }}>
+                    {hasJoinedLuckyDraw ? 'You will automatically enter live bidding as soon as the admin starts.' : 'Confirm your participation so the admin can begin live reverse bidding.'}
+                  </div>
+                </div>
+              </div>
+              {!hasJoinedLuckyDraw && (
+                <button
+                  type="button"
+                  onClick={handleJoinLuckyDraw}
+                  style={{
+                    padding: '8px 16px',
+                    borderRadius: 8,
+                    border: 'none',
+                    background: '#1B3322',
+                    color: '#FFFFFF',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: 'pointer'
+                  }}
+                >
+                  Approve & Join
+                </button>
+              )}
+            </div>
+          )}
           {antiSnipingAlert && (
             <div className="ua-anti-sniping-banner">
               <Zap size={16} />

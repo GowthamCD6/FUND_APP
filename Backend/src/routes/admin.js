@@ -33,18 +33,20 @@ router.post('/groups/activate', authenticateToken, requireAdmin, groupManagement
 router.post('/groups/delete', authenticateToken, requireAdmin, groupManagement.deleteGroup);
 router.post('/groups/saveMonthlyDetails', authenticateToken, requireAdmin, groupManagement.saveGroupMonthlyDetails);
 router.post('/groups/saveAuctionWinner', authenticateToken, requireAdmin, groupManagement.saveAuctionWinner);
+router.post('/groups/deleteAuctionWinner', authenticateToken, requireAdmin, groupManagement.deleteAuctionWinner);
 router.post('/groups/toggleMemberAuctionPrize', authenticateToken, requireAdmin, groupManagement.toggleMemberAuctionPrize);
-router.post('/groups/notifyAuctionMembers', authenticateToken, groupManagement.notifyAuctionMembers);
-router.get('/groups/getMonthlySnapshot', authenticateToken, groupManagement.getGroupMonthSnapshot);
-router.get('/groups/getCompletedAuctions', authenticateToken, groupManagement.getCompletedAuctions);
-router.get('/groups/getPendingAuctionWinner', authenticateToken, groupManagement.getPendingAuctionWinner);
-router.get('/dashboard-overview', authenticateToken, groupManagement.getDashboardOverview);
-router.get('/notifications', authenticateToken, groupManagement.getAdminNotifications);
+router.post('/groups/notifyAuctionMembers', authenticateToken, requireAdmin, groupManagement.notifyAuctionMembers);
+router.get('/groups/getMonthlySnapshot', authenticateToken, requireAdmin, groupManagement.getGroupMonthSnapshot);
+router.get('/groups/getCompletedAuctions', authenticateToken, requireAdmin, groupManagement.getCompletedAuctions);
+router.get('/groups/getPendingAuctionWinner', authenticateToken, requireAdmin, groupManagement.getPendingAuctionWinner);
+router.get('/auctions/status', authenticateToken, requireAdmin, groupManagement.getActiveAuctionAdminStatus);
+router.get('/dashboard-overview', authenticateToken, requireAdmin, groupManagement.getDashboardOverview);
+router.get('/notifications', authenticateToken, requireAdmin, groupManagement.getAdminNotifications);
 router.post('/notifications/broadcast', authenticateToken, requireAdmin, groupManagement.broadcastAnnouncement);
 
 router.post('/users/addUser', authenticateToken, requireAdmin, userManagement.addUser);
-router.get('/users/getAllUsers', authenticateToken, userManagement.getAllUsers);
-router.get('/users/locations', authenticateToken, userManagement.getUserLocations);
+router.get('/users/getAllUsers', authenticateToken, requireAdmin, userManagement.getAllUsers);
+router.get('/users/locations', authenticateToken, requireAdmin, userManagement.getUserLocations);
 router.post('/users/updateUser', authenticateToken, requireAdmin, userManagement.updateUser);
 router.post('/users/deleteUser', authenticateToken, requireAdmin, userManagement.deleteUser);
 router.post('/users/updatePassword', authenticateToken, requireAdmin, userManagement.updatePassword);
@@ -53,8 +55,8 @@ router.get('/users/:userId/passwordDetails', authenticateToken, requireAdmin, us
 router.post('/users/block', authenticateToken, requireAdmin, userManagement.blockUser);
 router.post('/users/unblock', authenticateToken, requireAdmin, userManagement.unblockUser);
 
-router.get('/collections/getMemberHistory', authenticateToken, monthlyCollection.getMemberPaymentHistory);
-router.get('/collections/defaulters', authenticateToken, monthlyCollection.getGlobalDefaulters);
+router.get('/collections/getMemberHistory', authenticateToken, requireAdmin, monthlyCollection.getMemberPaymentHistory);
+router.get('/collections/defaulters', authenticateToken, requireAdmin, monthlyCollection.getGlobalDefaulters);
 
 router.get('/reports/groups', authenticateToken, requireAdmin, reportsController.getReportGroups);
 router.get('/reports/group-members', authenticateToken, requireAdmin, reportsController.getGroupMemberPayments);
@@ -83,9 +85,11 @@ router.post(
   reportsController.verifyPaymentOTP,
 );
 
-// System Settings (Auction Engine Configuration)
+// System Settings (Auction Engine & Platform Configuration)
 router.get('/settings/auction', authenticateToken, requireAdmin, settingsController.getAuctionSettings);
 router.post('/settings/auction', authenticateToken, requireAdmin, settingsController.saveAuctionSettings);
+router.get('/settings/platform', authenticateToken, requireAdmin, settingsController.getPlatformConfig);
+router.post('/settings/platform', authenticateToken, requireAdmin, settingsController.savePlatformConfig);
 
 // Single-Device Security & Session Revocation
 router.get('/devices/bindings', authenticateToken, requireAdmin, deviceController.getDeviceBindings);

@@ -1,19 +1,20 @@
 import { API_URL } from '../api/apiClient.js';
 
 /**
- * AuctionWebSocketService for Web Admin
+ * AuctionWebSocketService for Web (Admin & User)
  * Mirrors the mobile app's AuctionWebSocketService to connect
  * to the same backend WebSocket at /api/auction
  */
 class AuctionWebSocketService {
   constructor() {
     this.ws = null;
-    // Convert http(s) URL to ws(s) URL
-    this.url = API_URL.replace(/^http/, 'ws').replace(/\/api$/, '') + '/api/auction';
+    this.url = API_URL.replace(/^http/, 'ws').replace(/\/api\/?$/, '') + '/api/auction';
     this.listeners = {};
     this.reconnectAttempts = 0;
-    this.maxReconnectAttempts = 5;
-    this.reconnectDelay = 3000;
+    this.maxReconnectAttempts = 8;
+    this.reconnectDelay = 2500;
+    this.pingInterval = null;
+    this.isManuallyClosed = false;
     this._token = null;
     this._userId = null;
     this._userType = null;
@@ -25,29 +26,47 @@ class AuctionWebSocketService {
   connect(token, userId, userType = 'admin') {
     this._token = token;
     this._userId = userId;
-    this._userType = userType;
+    this._userType = String(userType || 'user').toLowerCase();
+    this.isManuallyClosed = false;
 
     return new Promise((resolve, reject) => {
       try {
-        // Close existing connection if any
         if (this.ws && this.ws.readyState === WebSocket.OPEN) {
           resolve();
           return;
         }
 
-        const wsUrl = `${this.url}?token=${token}&userId=${userId}&userType=${userType}`;
+        if (this.ws && this.ws.readyState === WebSocket.CONNECTING) {
+          const checkOpen = setInterval(() => {
+            if (this.ws?.readyState === WebSocket.OPEN) {
+              clearInterval(checkOpen);
+              resolve();
+            } else if (!this.ws || this.ws.readyState > WebSocket.OPEN) {
+              clearInterval(checkOpen);
+            }
+          }, 100);
+          return;
+        }
+
+        const wsUrl = `${this.url}?token=${encodeURIComponent(token)}&userId=${encodeURIComponent(userId)}&userType=${encodeURIComponent(this._userType)}`;
         this.ws = new WebSocket(wsUrl);
+        let settled = false;
 
         this.ws.onopen = () => {
-          console.log('✅ [Web] WebSocket connected for auction');
+          console.log(`✅ [Web] WebSocket connected for auction (${this._userType})`);
           this.reconnectAttempts = 0;
-          resolve();
+          this.startHeartbeat();
+          this.emitEvent('connected', {});
+          if (!settled) {
+            settled = true;
+            resolve();
+          }
         };
 
         this.ws.onmessage = (event) => {
           try {
             const message = JSON.parse(event.data);
-            console.log('📨 [Web] WebSocket message:', message.type, message.data);
+            if (message.type === 'pong') return;
             this.emitEvent(message.type, message.data);
           } catch (error) {
             console.error('Error parsing WebSocket message:', error);
@@ -57,13 +76,19 @@ class AuctionWebSocketService {
         this.ws.onerror = (error) => {
           console.error('❌ [Web] WebSocket error:', error);
           this.emitEvent('error', { message: 'WebSocket connection error' });
-          reject(error);
+          if (!settled) {
+            settled = true;
+            reject(error);
+          }
         };
 
         this.ws.onclose = (event) => {
           console.log('🔌 [Web] WebSocket disconnected:', event.code, event.reason);
-          this.emitEvent('disconnected', {});
-          this.attemptReconnect();
+          this.stopHeartbeat();
+          this.emitEvent('disconnected', { code: event.code });
+          if (!this.isManuallyClosed && event.code !== 1008) {
+            this.attemptReconnect();
+          }
         };
       } catch (error) {
         reject(error);
@@ -71,27 +96,51 @@ class AuctionWebSocketService {
     });
   }
 
+  startHeartbeat() {
+    this.stopHeartbeat();
+    this.pingInterval = setInterval(() => {
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        this.ws.send(JSON.stringify({ type: 'ping' }));
+      }
+    }, 15000);
+  }
+
+  stopHeartbeat() {
+    if (this.pingInterval) {
+      clearInterval(this.pingInterval);
+      this.pingInterval = null;
+    }
+  }
+
   /**
    * Attempt to reconnect with stored credentials
    */
   attemptReconnect() {
+    if (this.isManuallyClosed) return;
     if (this.reconnectAttempts < this.maxReconnectAttempts && this._token) {
       this.reconnectAttempts++;
       console.log(`🔄 [Web] Reconnecting attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts}...`);
       setTimeout(() => {
-        this.connect(this._token, this._userId, this._userType).catch(console.error);
+        if (!this.isManuallyClosed) {
+          this.connect(this._token, this._userId, this._userType).catch(console.error);
+        }
       }, this.reconnectDelay);
     }
   }
 
   /**
-   * Send setup_auction event — notifies mobile users with an alert
+   * Send setup_auction event — notifies mobile & web users with an approval alert
    */
-  setupAuction(groupId, type, participantIds = []) {
+  setupAuction(groupId, type, participantIds = [], options = {}) {
     this.send('setup_auction', {
       groupId,
       type, // 'betting' or 'random'
       participantIds,
+      cycleMonth: options.cycleMonth || null,
+      collectionPeriod: options.collectionPeriod || null,
+      isRerun: Boolean(options.isRerun),
+      drawStrategy: options.drawStrategy || 'random',
+      privilegedWinnerId: options.privilegedWinnerId || null,
     });
   }
 
@@ -146,10 +195,20 @@ class AuctionWebSocketService {
   }
 
   /**
-   * Join an auction or lucky draw
+   * Join/Approve an auction or lucky draw
    */
   joinAuction(groupId, userId) {
-    this.send('join_auction', { groupId, userId: userId || this._userId });
+    const uid = userId || this._userId;
+    this.send('join_auction', { groupId, userId: uid });
+    this.send('user_joined_auction', { groupId, userId: uid });
+  }
+
+  /**
+   * Decline an auction invitation
+   */
+  declineAuction(groupId, userId) {
+    const uid = userId || this._userId;
+    this.send('user_declined_auction', { groupId, userId: uid });
   }
 
   /**
@@ -183,12 +242,13 @@ class AuctionWebSocketService {
   /**
    * Roll dice — broadcasts to all connected users for synchronized animation
    */
-  rollDice(groupId, duration, finalValue, winner) {
+  rollDice(groupId, duration, finalValue, winner, initialAmount = 0) {
     this.send('roll_dice', {
       groupId,
       duration,
       finalValue,
       winner,
+      initialAmount: Number(initialAmount) || 0,
     });
   }
 
@@ -213,7 +273,6 @@ class AuctionWebSocketService {
     }
     this.listeners[event].push(callback);
 
-    // Return unsubscribe function
     return () => {
       this.listeners[event] = (this.listeners[event] || []).filter(cb => cb !== callback);
     };
@@ -238,7 +297,9 @@ class AuctionWebSocketService {
    * Disconnect and clean up
    */
   disconnect() {
-    this.reconnectAttempts = this.maxReconnectAttempts; // Prevent reconnects
+    this.isManuallyClosed = true;
+    this.stopHeartbeat();
+    this.reconnectAttempts = this.maxReconnectAttempts;
     if (this.ws) {
       this.ws.close();
       this.ws = null;
@@ -254,6 +315,5 @@ class AuctionWebSocketService {
   }
 }
 
-// Singleton instance
 const auctionWebSocketService = new AuctionWebSocketService();
 export default auctionWebSocketService;

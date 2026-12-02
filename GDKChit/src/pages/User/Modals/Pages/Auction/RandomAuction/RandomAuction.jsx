@@ -59,12 +59,19 @@ const RandomAuction = ({
   onAuctionComplete,
   onAuctionStatusChange,
   onAmountChange,
+  initialHasJoined = false,
 }) => {
   const { t, language } = useLanguage();
   const [diceValue, setDiceValue] = useState(1);
   const [isDiceRolling, setIsDiceRolling] = useState(false);
   const [showResult, setShowResult] = useState(false);
-  const [hasJoined, setHasJoined] = useState(false);
+  const [hasJoined, setHasJoined] = useState(Boolean(initialHasJoined));
+
+  useEffect(() => {
+    if (initialHasJoined) {
+      setHasJoined(true);
+    }
+  }, [initialHasJoined]);
 
   const animX = useRef(new Animated.Value(0)).current;
   const animY = useRef(new Animated.Value(0)).current;
@@ -86,6 +93,7 @@ const RandomAuction = ({
 
   useEffect(() => {
     let unsubscribeDice;
+    let unsubscribeReset;
 
     const initWebSocket = async () => {
       try {
@@ -103,6 +111,16 @@ const RandomAuction = ({
               executeDiceRoll(finalValue, Number(duration) || 30000, winner);
             }
           });
+
+          unsubscribeReset = AuctionWebSocketService.on('auction_reset', (data) => {
+            const { groupId } = data || {};
+            if (!groupId || !selectedGroup || String(groupId) === String(selectedGroup.id)) {
+              setHasJoined(false);
+              setIsDiceRolling(false);
+              setShowResult(false);
+              if (onAuctionStatusChange) onAuctionStatusChange(false);
+            }
+          });
         }
       } catch (err) {
         console.error('Failed to connect WebSocket on user RandomAuction:', err);
@@ -113,6 +131,7 @@ const RandomAuction = ({
 
     return () => {
       unsubscribeDice?.();
+      unsubscribeReset?.();
     };
   }, [selectedGroup]);
 
@@ -125,6 +144,10 @@ const RandomAuction = ({
       const userId = await AsyncStorage.getItem('userId');
       if (userId && selectedGroup?.id) {
         AuctionWebSocketService.joinAuction(selectedGroup.id, userId);
+        ApiService.makeRequest('/user/auctions/respond', {
+          method: 'POST',
+          body: JSON.stringify({ groupId: selectedGroup.id, action: 'joined' }),
+        }).catch(() => {});
       }
     } catch (e) {
       console.error(e);
