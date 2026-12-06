@@ -245,7 +245,7 @@ class BiometricService {
     }
   }
 
-  async authenticateWithDeviceCredentials(reason = 'Unlock GDK Chit Fund with device credentials') {
+  async authenticateWithDeviceCredentials(reason = 'Unlock DK Chit Fund with device credentials') {
     return this.authenticate(reason);
   }
 

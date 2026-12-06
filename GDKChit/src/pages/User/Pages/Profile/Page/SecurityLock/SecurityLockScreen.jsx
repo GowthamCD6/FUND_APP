@@ -50,7 +50,7 @@ const SecurityLockScreen = ({ onAuthenticationSuccess }) => {
     setIsAuthenticating(true);
 
     try {
-      const result = await BiometricService.authenticate('Unlock GDK Chit Fund');
+      const result = await BiometricService.authenticate('Unlock DK Chit Fund');
       if (result.success && onAuthenticationSuccess) {
         onAuthenticationSuccess();
       }
@@ -64,7 +64,7 @@ const SecurityLockScreen = ({ onAuthenticationSuccess }) => {
   const handlePinAuth = async () => {
     setIsAuthenticating(true);
     try {
-      const result = await BiometricService.authenticateWithDeviceCredentials('Unlock GDK Chit Fund with device credentials');
+      const result = await BiometricService.authenticateWithDeviceCredentials('Unlock DK Chit Fund with device credentials');
       if (result.success && onAuthenticationSuccess) {
         onAuthenticationSuccess();
       }

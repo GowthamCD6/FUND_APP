@@ -599,11 +599,11 @@ const UserHome = () => {
         </div>
       </div>
 
-      {/* ── EXPLORE GDK CHITFUNDS (4 CARDS WITH ASSETS) ── */}
+      {/* ── EXPLORE DK CHITFUNDS (4 CARDS WITH ASSETS) ── */}
       <div>
         <h2 className="uh-section-title">
           <Globe size={20} color="#1B3322" />
-          <span>Explore GDK ChitFunds Portal</span>
+          <span>Explore DK ChitFunds Portal</span>
         </h2>
         <div className="uh-explore-grid">
           {/* Card 1: Location */}
@@ -739,7 +739,7 @@ const UserHome = () => {
               className="uh-comm-btn"
               style={{ background: '#0F172A', color: '#ffffff' }}
             >
-              <span>Follow @GDKChitFunds</span>
+              <span>Follow @DKChitFunds</span>
               <ExternalLink size={14} />
             </a>
           </div>

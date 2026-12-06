@@ -21,7 +21,7 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
   const [desk, setDesk] = useState({
     supportPhone: '+91 44 3344 5566',
     supportWhatsapp: '+91 98765 43210',
-    supportEmail: 'tech-ops@gdkchitfunds.com',
+    supportEmail: 'tech-ops@dkchitfunds.com',
     serverNote: 'MySQL 8.0 & Node.js backend operational with zero latency.',
   });
 
@@ -173,7 +173,7 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
                 </a>
 
                 <a
-                  href={`https://wa.me/${waDigits}?text=Hello%20GDK%20Admin%20Support`}
+                  href={`https://wa.me/${waDigits}?text=Hello%20DK%20Admin%20Support`}
                   target="_blank"
                   rel="noopener noreferrer"
                   style={{

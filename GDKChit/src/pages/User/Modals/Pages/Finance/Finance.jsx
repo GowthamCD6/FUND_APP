@@ -236,7 +236,7 @@ const Finance = ({ selectedGroup, onBack }) => {
 
           {/* ===== HIGHLIGHTED BENEFITS ===== */}
           <View style={styles.benefitsSection}>
-            <Text style={[styles.sectionTitle, { marginLeft: 16, marginBottom: 16 }]}>Why GDK Finance?</Text>
+            <Text style={[styles.sectionTitle, { marginLeft: 16, marginBottom: 16 }]}>Why DK Finance?</Text>
             <View style={styles.benefitsGrid}>
               {[
                 { image: require('../../../../../assets/Finance/approval-finance.png'), icon: 'lightning-bolt', title: 'Swift Approvals', desc: 'Funds processed rapidly', color: '#F59E0B' },
@@ -330,7 +330,7 @@ const Finance = ({ selectedGroup, onBack }) => {
 
           {/* ===== FOOTER ===== */}
           <View style={styles.footer}>
-            <Text style={styles.footerText}>GDK Finance @all rights reserved 2026</Text>
+            <Text style={styles.footerText}>DK Finance @all rights reserved 2026</Text>
           </View>
 
         </View>
@@ -343,7 +343,7 @@ const Finance = ({ selectedGroup, onBack }) => {
         onPress={() => setPlanModal({
           visible: true,
           title: 'Customer Support',
-          message: 'Our dedicated finance experts are here to assist you with loan inquiries and collection schedules.\n\n📞 Phone: +91 98765 43210\n✉️ Email: support@gdkfinance.com\n⏰ Hours: Mon - Sat, 9 AM to 6 PM',
+          message: 'Our dedicated finance experts are here to assist you with loan inquiries and collection schedules.\n\n📞 Phone: +91 98765 43210\n✉️ Email: support@dkfinance.com\n⏰ Hours: Mon - Sat, 9 AM to 6 PM',
           color: '#7C3AED',
           icon: 'headset',
           isContact: true,
@@ -381,7 +381,7 @@ const Finance = ({ selectedGroup, onBack }) => {
 
                 <TouchableOpacity
                   style={[styles.modalActionButton, { backgroundColor: '#3B82F6' }]}
-                  onPress={() => Linking.openURL('mailto:support@gdkchitfunds.com')}
+                  onPress={() => Linking.openURL('mailto:support@dkchitfunds.com')}
                   activeOpacity={0.8}
                 >
                   <Icon name="email" size={18} color="#FFFFFF" />

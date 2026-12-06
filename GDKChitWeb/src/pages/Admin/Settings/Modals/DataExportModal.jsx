@@ -141,7 +141,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
       const link = document.createElement('a');
       const nowStr = new Date().toISOString().slice(0, 10);
       link.href = url;
-      link.setAttribute('download', `GDK_Chit_${exportType}_export_${nowStr}.${fileExt}`);
+      link.setAttribute('download', `DK_Chit_${exportType}_export_${nowStr}.${fileExt}`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

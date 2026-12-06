@@ -2,14 +2,14 @@ import React from 'react';
 import { Share as RNShare, Alert } from 'react-native';
 
 const ShareModal = ({ visible, onClose }) => {
-  const shareMessage = `🌟 Hey! Just found GDK Chit Fund™ - an app for secure chit fund operations! Start from Rs.100. Join now and start your financial journey. Download: https://www.gdkchitfund.com`;
+  const shareMessage = `🌟 Hey! Just found DK Chit Fund™ - an app for secure chit fund operations! Start from Rs.100. Join now and start your financial journey. Download: https://www.dkchitfund.com`;
 
   const handleNativeShare = async () => {
     try {
       const result = await RNShare.share({
         message: shareMessage,
-        url: 'https://www.gdkchitfund.com',
-        title: 'GDK Chit Fund™'
+        url: 'https://www.dkchitfund.com',
+        title: 'DK Chit Fund™'
       });
       
       if (result.action === RNShare.sharedAction) {

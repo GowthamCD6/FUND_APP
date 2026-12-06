@@ -33,10 +33,10 @@ const Footer = ({ onSectionClick, onPortalClick }) => {
         {/* Left Column: Brand Identity, Regulatory Badge & Inspiring Quote */}
         <div className="lx-footer__brand">
           <div className="lx-footer__brandRow">
-            <BrandLogo alt="GDK Chit Funds Emblem" className="lx-footer__brand-logo" />
+            <BrandLogo alt="DK Chit Funds Emblem" className="lx-footer__brand-logo" />
             <div className="lx-footer__brand-text">
               <span className="lx-footer__tamil">ஸ்ரீ பெரியநாயகி அம்மன்</span>
-              <h3 className="lx-footer__brand-name">GDK CHIT FUNDS</h3>
+              <h3 className="lx-footer__brand-name">DK CHIT FUNDS</h3>
             </div>
           </div>
 
@@ -59,7 +59,7 @@ const Footer = ({ onSectionClick, onPortalClick }) => {
           <div className="lx-footer__col">
             <h4>Company</h4>
             <button type="button" onClick={() => handleSection('about')}>About Us</button>
-            <button type="button" onClick={() => handleSection('features')}>Why GDK Chits</button>
+            <button type="button" onClick={() => handleSection('features')}>Why DK Chits</button>
             <button type="button" onClick={() => handleSection('stats')}>Our Numbers</button>
             <button type="button" onClick={() => handleSection('journey')}>20-Month Journey</button>
             <button type="button" onClick={() => handleSection('testimonials')}>Member Stories</button>
@@ -107,22 +107,22 @@ const Footer = ({ onSectionClick, onPortalClick }) => {
 
       {/* Brand Text Watermark — Height reduced for refined elegance */}
       <div className="lx-footer__mark" aria-hidden="true">
-        <span>GDK Chit Funds</span>
+        <span>DK Chit Funds</span>
       </div>
 
       <div className="lx-footer__bottom">
         <p className="lx-footer__copy">
-          © {new Date().getFullYear()} GDK Chit Funds (ஸ்ரீ பெரியநாயகி அம்மன்). All rights reserved. Central Chit Funds Act, 1982 Registered.
+          © {new Date().getFullYear()} DK Chit Funds (ஸ்ரீ பெரியநாயகி அம்மன்). All rights reserved. Central Chit Funds Act, 1982 Registered.
         </p>
 
         <div className="lx-footer__socials">
           {/* WhatsApp */}
           <a
-            href="https://wa.me/918610696889?text=Hello%20GDK%20Chit%20Funds,%20I%20would%20like%20to%20know%20more%20about%20your%20registered%20chit%20plans."
+            href="https://wa.me/918610696889?text=Hello%20DK%20Chit%20Funds,%20I%20would%20like%20to%20know%20more%20about%20your%20registered%20chit%20plans."
             target="_blank"
             rel="noopener noreferrer"
             className="lx-social"
-            aria-label="Chat with GDK Chit Funds on WhatsApp"
+            aria-label="Chat with DK Chit Funds on WhatsApp"
             title="WhatsApp: +91 86106 96889"
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -132,11 +132,11 @@ const Footer = ({ onSectionClick, onPortalClick }) => {
 
           {/* Instagram */}
           <a
-            href="https://instagram.com/gdkchitfunds"
+            href="https://instagram.com/dkchitfunds"
             target="_blank"
             rel="noopener noreferrer"
             className="lx-social"
-            aria-label="Follow GDK Chit Funds on Instagram"
+            aria-label="Follow DK Chit Funds on Instagram"
             title="Instagram"
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -148,11 +148,11 @@ const Footer = ({ onSectionClick, onPortalClick }) => {
 
           {/* Facebook */}
           <a
-            href="https://facebook.com/gdkchitfunds"
+            href="https://facebook.com/dkchitfunds"
             target="_blank"
             rel="noopener noreferrer"
             className="lx-social"
-            aria-label="Visit GDK Chit Funds on Facebook"
+            aria-label="Visit DK Chit Funds on Facebook"
             title="Facebook"
           >
             <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

@@ -62,10 +62,10 @@ const PrivacyPolicy = () => {
       <header className="pp-header">
         <div className="pp-header__inner">
           <button type="button" className="pp-brand" onClick={() => navigate('/')}>
-            <BrandLogo alt="GDK Chit Funds" className="pp-brand__logo" />
+            <BrandLogo alt="DK Chit Funds" className="pp-brand__logo" />
             <div className="pp-brand__meta">
               <span className="pp-brand__tamil">ஸ்ரீ பெரியநாயகி அம்மன்</span>
-              <span className="pp-brand__name">GDK CHIT FUNDS</span>
+              <span className="pp-brand__name">DK CHIT FUNDS</span>
             </div>
           </button>
 
@@ -93,7 +93,7 @@ const PrivacyPolicy = () => {
           <p className="pp-doc-eyebrow">Legal &amp; Compliance · Privacy Notice</p>
           <h1 className="pp-doc-title">Privacy Policy</h1>
           <p className="pp-doc-lead">
-            This Privacy Policy describes how Sri Periyanayaki Amman Chit Funds / GDK Chit Funds collects, protects,
+            This Privacy Policy describes how Sri Periyanayaki Amman Chit Funds / DK Chit Funds collects, protects,
             stores, and processes subscriber personal, KYC, and financial transaction records in accordance with the
             Digital Personal Data Protection Act, 2023 (DPDP), the Central Chit Funds Act, 1982, and Reserve Bank of
             India security standards.
@@ -150,7 +150,7 @@ const PrivacyPolicy = () => {
             <section id="sec-intro" className="pp-section">
               <h2 className="pp-section__heading">1. Introduction &amp; Scope</h2>
               <p>
-                At <strong>Sri Periyanayaki Amman Chit Funds / GDK Chit Funds</strong> (“we”, “our”, or “Company”), we
+                At <strong>Sri Periyanayaki Amman Chit Funds / DK Chit Funds</strong> (“we”, “our”, or “Company”), we
                 treat the confidentiality and financial privacy of our subscribers as a foundational obligation. Since
                 1999, families, business owners, and salaried professionals across Tamil Nadu have entrusted us with
                 their savings and statutory identification records.
@@ -158,7 +158,7 @@ const PrivacyPolicy = () => {
               <p>
                 This Privacy Policy explains how we collect, store, safeguard, and disclose personal and financial
                 information gathered through our physical branch network, our official website (
-                <strong>gdkchitfunds.com</strong>), and the <strong>GDK Member Mobile Application</strong>.
+                <strong>dkchitfunds.com</strong>), and the <strong>DK Member Mobile Application</strong>.
               </p>
 
               <div className="pp-notice">
@@ -316,7 +316,7 @@ const PrivacyPolicy = () => {
             <section id="sec-app" className="pp-section">
               <h2 className="pp-section__heading">6. Mobile App &amp; Permissions</h2>
               <p>
-                The GDK Chit Funds Mobile Application requests only permissions strictly required for core member
+                The DK Chit Funds Mobile Application requests only permissions strictly required for core member
                 services:
               </p>
               <ul>
@@ -391,7 +391,7 @@ const PrivacyPolicy = () => {
               <div className="pp-dpo-box">
                 <h3 className="pp-dpo-box__title">Office of the Data Protection Officer (DPO)</h3>
                 <p className="pp-dpo-box__sub">
-                  Sri Periyanayaki Amman Chit Funds / GDK Chit Funds responds to all verified subscriber privacy
+                  Sri Periyanayaki Amman Chit Funds / DK Chit Funds responds to all verified subscriber privacy
                   inquiries within 48 business hours.
                 </p>
 
@@ -402,7 +402,7 @@ const PrivacyPolicy = () => {
                   </div>
                   <div className="pp-dpo-item">
                     <span>Privacy Email</span>
-                    <strong>privacy@gdkchitfunds.com</strong>
+                    <strong>privacy@dkchitfunds.com</strong>
                   </div>
                   <div className="pp-dpo-item">
                     <span>Direct Helpline</span>

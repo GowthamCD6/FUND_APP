@@ -1176,9 +1176,9 @@ exports.notifyAuctionMembers = async (req, res) => {
 
                 let message;
                 if (isWinner) {
-                    message = `Congratulations ${member.name}! You have won the ${typeLabel} for group "${groupName}". Amount: ${formattedAmount}. Contact your admin for details. - GDK Chit Fund`;
+                    message = `Congratulations ${member.name}! You have won the ${typeLabel} for group "${groupName}". Amount: ${formattedAmount}. Contact your admin for details. - DK Chit Fund`;
                 } else {
-                    message = `${typeLabel} completed for group "${groupName}". Winner: ${winnerName}. Your next installment details will be updated soon. - GDK Chit Fund`;
+                    message = `${typeLabel} completed for group "${groupName}". Winner: ${winnerName}. Your next installment details will be updated soon. - DK Chit Fund`;
                 }
 
                 await sendSMS(member.phone, message);

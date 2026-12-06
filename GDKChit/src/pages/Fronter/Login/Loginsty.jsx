@@ -26,6 +26,23 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     paddingHorizontal: 24,
   },
+  brandHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 14,
+  },
+  brandLogoSmall: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+  },
+  brandNameText: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#411E73',
+    letterSpacing: -0.2,
+  },
   hi: {
     color: '#1A1A2E',
     fontSize: 32,
@@ -42,7 +59,7 @@ const styles = StyleSheet.create({
   decorativeLine: {
     width: 60,
     height: 4,
-    backgroundColor: '#2842C4',
+    backgroundColor: '#6B46C1',
     borderRadius: 2,
     marginTop: 8,
   },

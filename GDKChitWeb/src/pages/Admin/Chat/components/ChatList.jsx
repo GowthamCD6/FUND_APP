@@ -91,7 +91,7 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
         <div className="chat-list-title-row">
           <div>
             <h2 className="chat-list-title">Messages</h2>
-            <div className="chat-list-subtitle">GDK Chit Fund Chat</div>
+            <div className="chat-list-subtitle">DK Chit Fund Chat</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <button style={{ background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', color: 'var(--chat-primary)' }} onClick={loadChats}>

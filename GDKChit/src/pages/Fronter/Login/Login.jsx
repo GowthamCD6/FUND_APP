@@ -13,6 +13,7 @@ import {
     Platform,
     BackHandler,
     Modal,
+    Image,
 } from 'react-native';
 import styles from './Loginsty.jsx';
 import { TextInput } from 'react-native-paper';
@@ -207,6 +208,14 @@ const Login = () => {
                             ]}
                         >
                             <View style={styles.headerContainer}>
+                                <View style={styles.brandHeaderRow}>
+                                    <Image
+                                        source={require('../../../assets/logo.png')}
+                                        style={styles.brandLogoSmall}
+                                        resizeMode="contain"
+                                    />
+                                    <Text style={styles.brandNameText}>DK Chit Funds</Text>
+                                </View>
                                 <Text style={styles.hi}>Welcome Back!</Text>
                                 <Text style={styles.sectoptext}>Login to continue your journey</Text>
                                 <View style={styles.decorativeLine} />

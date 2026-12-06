@@ -27,7 +27,7 @@ const LanguageSettings = () => {
         <div>
           <h2 className="pp-title">Language & Regional Preferences</h2>
           <p className="pp-subtitle">
-            Choose your preferred language for navigating the GDK Chit Fund portal.
+            Choose your preferred language for navigating the DK Chit Fund portal.
           </p>
         </div>
       </div>

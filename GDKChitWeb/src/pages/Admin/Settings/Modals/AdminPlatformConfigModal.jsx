@@ -15,9 +15,9 @@ import './AdminModals.css';
 
 const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
   const [form, setForm] = useState({
-    companyName: 'GDK Chit Funds',
+    companyName: 'DK Chit Funds',
     tagline: 'Trusted Community Chit & Reverse Auction Platform',
-    receiptPrefix: 'GDK-RCP',
+    receiptPrefix: 'DK-RCP',
     defaultDueDay: 15,
     latePenaltyPercent: 2,
     allowPartialPayments: true,

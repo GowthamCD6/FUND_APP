@@ -477,7 +477,7 @@ const Profile = () => {
                     color="#666666"
                   />
                   <Text style={[styles.menuItemText, language === 'ta' && { fontSize: 14 }]}>
-                    {t('Share GDK Chit Fund')}
+                    {t('Share DK Chit Fund')}
                   </Text>
                 </View>
                 <MaterialCommunityIcons
@@ -497,7 +497,7 @@ const Profile = () => {
                     color="#666666"
                   />
                   <Text style={[styles.menuItemText, language === 'ta' && { fontSize: 14 }]}>
-                    {t('Rate GDK Chit Fund')}
+                    {t('Rate DK Chit Fund')}
                   </Text>
                 </View>
                 <MaterialCommunityIcons

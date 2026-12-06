@@ -221,7 +221,7 @@ const AddUser = () => {
             <span>
               {isAdmin
                 ? 'Admin users can log in to this web dashboard and manage groups, users, and collections.'
-                : 'User accounts are regular chit fund members. They access the GDK Chit Fund mobile app only.'}
+                : 'User accounts are regular chit fund members. They access the DK Chit Fund mobile app only.'}
             </span>
           </div>
 

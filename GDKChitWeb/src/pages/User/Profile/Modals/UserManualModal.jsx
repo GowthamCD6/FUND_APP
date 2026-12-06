@@ -6,7 +6,7 @@ import {
 
 const STEPS = [
   {
-    title: 'Welcome to GDK Chit Fund',
+    title: 'Welcome to DK Chit Fund',
     icon: Sparkles,
     color: '#2842C4',
     desc: 'Sri Periyanayagi Amman Chit Fund provides safe, legally-compliant monthly chit investments and credit services trusted since 1999.',
@@ -35,7 +35,7 @@ const STEPS = [
     desc: 'Join your designated chit group seamlessly using the group invitation code provided by administration:',
     points: [
       'Navigate to "Join the Group" on your left sidebar',
-      'Input the unique code (e.g. GDK100K) or choose from active groups',
+      'Input the unique code (e.g. DK100K) or choose from active groups',
       'Verify group rules, monthly installment, and member list',
     ],
   },

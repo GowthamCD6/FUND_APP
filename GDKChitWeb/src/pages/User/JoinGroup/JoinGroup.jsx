@@ -229,7 +229,7 @@ const JoinGroup = () => {
                   id="groupCodeInput"
                   type="text"
                   className="jg-input"
-                  placeholder="e.g. GDK50K or GRP1"
+                  placeholder="e.g. DK50K or GRP1"
                   value={groupCode}
                   onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
                   maxLength={20}

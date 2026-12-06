@@ -6,7 +6,7 @@ import './ProfileModals.css';
 const DEFAULT_OFFICES = [
   {
     id: 1,
-    name: 'GDK Chit Funds - Tiruppur Main Headquarters',
+    name: 'DK Chit Funds - Tiruppur Main Headquarters',
     location: 'Kumaran Road, Tiruppur, Tamil Nadu 641601',
     address: 'No. 45/A, Kumaran Road, Near Railway Station, Tiruppur - 641601, Tamil Nadu',
     phone: '+91 98422 12345',
@@ -17,7 +17,7 @@ const DEFAULT_OFFICES = [
   },
   {
     id: 2,
-    name: 'GDK Chit Funds - Coimbatore Regional Branch',
+    name: 'DK Chit Funds - Coimbatore Regional Branch',
     location: 'Avinashi Road, Peelamedu, Coimbatore 641004',
     address: 'SF No. 112, Avinashi Road, Peelamedu, Coimbatore - 641004, Tamil Nadu',
     phone: '+91 98422 67890',
@@ -76,7 +76,7 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
             </div>
             <div>
               <h2 className="prof-modal-title">Registered Branch Locations</h2>
-              <p className="prof-modal-subtitle">Official GDK Chit Fund headquarters and branch offices</p>
+              <p className="prof-modal-subtitle">Official DK Chit Fund headquarters and branch offices</p>
             </div>
           </div>
           <button className="prof-modal-close-btn" onClick={onClose} aria-label="Close modal">

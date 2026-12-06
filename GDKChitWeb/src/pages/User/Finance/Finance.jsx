@@ -373,7 +373,7 @@ const Finance = () => {
       <div className="fin-section-wrap">
         <h2 className="fin-section-title">
           <ShieldCheck size={18} color="#2E7D32" />
-          <span>Why Choose GDK Finance?</span>
+          <span>Why Choose DK Finance?</span>
         </h2>
 
         <div className="fin-benefits-grid">
@@ -422,7 +422,7 @@ const Finance = () => {
           {[
             {
               q: 'How do I contact the financier or collection executive?',
-              a: 'You can tap the "Financier Hotline" button above or reach our central office directly via phone at +91 98765 43210 or email at support@gdkfinance.com.',
+              a: 'You can tap the "Financier Hotline" button above or reach our central office directly via phone at +91 98765 43210 or email at support@dkfinance.com.',
             },
             {
               q: 'How fast is loan approval and disbursement?',
@@ -560,7 +560,7 @@ const Finance = () => {
                 <Mail size={16} color="#1B3322" />
                 <div>
                   <div className="fin-support-label">Email Support</div>
-                  <div className="fin-support-val">support@gdkfinance.com</div>
+                  <div className="fin-support-val">support@dkfinance.com</div>
                 </div>
               </div>
 

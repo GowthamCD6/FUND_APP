@@ -120,7 +120,7 @@ const Profile = () => {
 
   const displayName = profileData?.username || profileData?.name || user?.name || 'Subscriber';
   const displayPhone = profileData?.phone || user?.phone || 'No phone number linked';
-  const displayEmail = profileData?.email || user?.email || 'subscriber@gdkchitfunds.com';
+  const displayEmail = profileData?.email || user?.email || 'subscriber@dkchitfunds.com';
   const initial = displayName.charAt(0).toUpperCase();
 
   // ── Menu List Groups ──
@@ -229,7 +229,7 @@ const Profile = () => {
     },
     {
       icon: Share2,
-      label: 'Share GDK Chit Fund Portal',
+      label: 'Share DK Chit Fund Portal',
       subtitle: 'Invite relatives and acquaintances to secure chit schemes',
       color: '#059669',
       badge: 'Invite Link',

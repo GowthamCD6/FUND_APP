@@ -18,7 +18,7 @@ const PrivacyPolicy = () => {
       <div className="prof-card" style={{ padding: '32px 24px' }}>
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <RiShieldCheckLine size={48} color="#64748b" style={{ marginBottom: 16 }} />
-          <h3 style={{ margin: 0, fontSize: 20, color: '#0f172a' }}>GDK Chit Fund Privacy Policy</h3>
+          <h3 style={{ margin: 0, fontSize: 20, color: '#0f172a' }}>DK Chit Fund Privacy Policy</h3>
           <p style={{ color: '#64748b', fontSize: 13, marginTop: 4 }}>Last updated: June 2026</p>
         </div>
 

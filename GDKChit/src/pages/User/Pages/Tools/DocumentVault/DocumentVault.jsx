@@ -51,9 +51,9 @@ const DocumentVault = ({ navigation, onBack }) => {
   const documents = [
     {
       id: 'doc-agree-1',
-      title: 'Chit Agreement (GDK Platinum 1L)',
+      title: 'Chit Agreement (DK Platinum 1L)',
       type: 'agreement',
-      groupName: 'GDK Platinum 1 Lakh',
+      groupName: 'DK Platinum 1 Lakh',
       date: isAgreementSigned ? signedTimestamp || '12 Oct 2026' : 'Pending Signature',
       status: isAgreementSigned ? 'signed' : 'pending_signature',
       size: '240 KB',
@@ -63,7 +63,7 @@ const DocumentVault = ({ navigation, onBack }) => {
       id: 'doc-rcpt-5',
       title: 'Installment Receipt #OCT-2026-05',
       type: 'receipt',
-      groupName: 'GDK Platinum 1 Lakh',
+      groupName: 'DK Platinum 1 Lakh',
       amount: '₹4,150',
       date: '10 Oct 2026',
       status: 'verified',
@@ -73,7 +73,7 @@ const DocumentVault = ({ navigation, onBack }) => {
       id: 'doc-rcpt-4',
       title: 'Installment Receipt #SEP-2026-04',
       type: 'receipt',
-      groupName: 'GDK Platinum 1 Lakh',
+      groupName: 'DK Platinum 1 Lakh',
       amount: '₹4,200',
       date: '10 Sep 2026',
       status: 'verified',
@@ -83,7 +83,7 @@ const DocumentVault = ({ navigation, onBack }) => {
       id: 'doc-rcpt-3',
       title: 'Installment Receipt #AUG-2026-03',
       type: 'receipt',
-      groupName: 'GDK Platinum 1 Lakh',
+      groupName: 'DK Platinum 1 Lakh',
       amount: '₹4,300',
       date: '10 Aug 2026',
       status: 'verified',
@@ -93,7 +93,7 @@ const DocumentVault = ({ navigation, onBack }) => {
       id: 'doc-surety-1',
       title: 'Surety & Guarantor Verification Note',
       type: 'agreement',
-      groupName: 'GDK Platinum 1 Lakh',
+      groupName: 'DK Platinum 1 Lakh',
       date: '14 Oct 2026',
       status: 'verified',
       size: '185 KB',
@@ -164,7 +164,7 @@ const DocumentVault = ({ navigation, onBack }) => {
         </head>
         <body>
           <div class="header">
-            <div class="logo">GDK CHIT FUNDS (P) LTD</div>
+            <div class="logo">DK CHIT FUNDS (P) LTD</div>
             <div class="sub">Regd. Under Chit Funds Act, 1982 | RBI Regulated Chit Institution</div>
           </div>
 
@@ -192,16 +192,16 @@ const DocumentVault = ({ navigation, onBack }) => {
           `}
 
           <div class="seal">
-            🔒 Digitally verified and encrypted cryptographic receipt issued by GDKChit Core Server.
+            🔒 Digitally verified and encrypted cryptographic receipt issued by DK Chit Funds Core Server.
           </div>
         </body>
         </html>
       `;
 
-      const receiptDetails = `📄 GDK CHIT FUNDS (P) LTD\nRegd. Under Chit Funds Act, 1982\n\n${doc.title}\n------------------------------------\nSubscriber: ${userName}\nChit Group: ${doc.groupName}\nDocument ID: ${doc.id?.toUpperCase?.() || doc.id}\nIssue Date: ${doc.date}\n${doc.amount ? `Amount: ${doc.amount}\n` : ''}Status: VERIFIED & ACTIVE\n------------------------------------\n${isReceipt ? 'Official computerized proof of installment payment received.' : 'Terms: Monthly installments due on or before 10th of every month. Digitally verified.'}\n\n🔒 Cryptographic verification seal: Issued by GDKChit Core Server`;
+      const receiptDetails = `📄 DK CHIT FUNDS (P) LTD\nRegd. Under Chit Funds Act, 1982\n\n${doc.title}\n------------------------------------\nSubscriber: ${userName}\nChit Group: ${doc.groupName}\nDocument ID: ${doc.id?.toUpperCase?.() || doc.id}\nIssue Date: ${doc.date}\n${doc.amount ? `Amount: ${doc.amount}\n` : ''}Status: VERIFIED & ACTIVE\n------------------------------------\n${isReceipt ? 'Official computerized proof of installment payment received.' : 'Terms: Monthly installments due on or before 10th of every month. Digitally verified.'}\n\n🔒 Cryptographic verification seal: Issued by DK Chit Funds Core Server`;
 
       await Share.share({
-        title: `GDKChit - ${doc.title}`,
+        title: `DK Chit Funds - ${doc.title}`,
         message: receiptDetails,
       });
       setIsGeneratingPdf(false);

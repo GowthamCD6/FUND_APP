@@ -109,12 +109,12 @@ const saveAuctionSettings = async (req, res) => {
 };
 
 const DEFAULT_PLATFORM_CONFIG = {
-  companyName: 'GDK Chit Funds',
+  companyName: 'DK Chit Funds',
   tagline: 'Trusted Community Chit & Reverse Auction Platform',
-  receiptPrefix: 'GDK-RCP',
+  receiptPrefix: 'DK-RCP',
   supportPhone: '+91 44 3344 5566',
   supportWhatsapp: '+91 98765 43210',
-  supportEmail: 'tech-ops@gdkchitfunds.com',
+  supportEmail: 'tech-ops@dkchitfunds.com',
   officeHours: 'Mon - Sat, 9:30 AM - 6:30 PM',
   serverNote: 'MySQL 8.0 & Node.js backend operational with zero latency.',
   defaultDueDay: 15,
@@ -195,7 +195,7 @@ const savePlatformConfig = async (req, res) => {
       ...current,
       ...(incoming.companyName !== undefined ? { companyName: String(incoming.companyName).trim() || DEFAULT_PLATFORM_CONFIG.companyName } : {}),
       ...(incoming.tagline !== undefined ? { tagline: String(incoming.tagline).trim() } : {}),
-      ...(incoming.receiptPrefix !== undefined ? { receiptPrefix: String(incoming.receiptPrefix).trim() || 'GDK-RCP' } : {}),
+      ...(incoming.receiptPrefix !== undefined ? { receiptPrefix: String(incoming.receiptPrefix).trim() || 'DK-RCP' } : {}),
       ...(incoming.supportPhone !== undefined ? { supportPhone: String(incoming.supportPhone).trim() } : {}),
       ...(incoming.supportWhatsapp !== undefined ? { supportWhatsapp: String(incoming.supportWhatsapp).trim() } : {}),
       ...(incoming.supportEmail !== undefined ? { supportEmail: String(incoming.supportEmail).trim() } : {}),

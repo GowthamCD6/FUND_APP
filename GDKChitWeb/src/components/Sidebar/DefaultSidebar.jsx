@@ -320,7 +320,7 @@ const DefaultSidebar = () => {
       .filter(group => group.items.length > 0);
   }, [rawNavGroups, navSearch, t]);
 
-  const rawHeaderTitle = PAGE_TITLES[location.pathname] || (isAdmin ? 'GDK Administration' : 'GDK Member Portal');
+  const rawHeaderTitle = PAGE_TITLES[location.pathname] || (isAdmin ? 'DK Administration' : 'DK Member Portal');
   const headerTitle = t(rawHeaderTitle);
 
 
@@ -417,10 +417,10 @@ const DefaultSidebar = () => {
       <div className="sidebar-brand-header">
         <NavLink to={isAdmin ? "/admin/dashboard" : "/user/home"} className="sidebar-brand-main" onClick={() => setIsMobileMenuOpen(false)}>
           <div className="sidebar-brand-logo-wrap">
-            <BrandLogo alt="GDK Chit Fund" className="sidebar-brand-logo-img" />
+            <BrandLogo alt="DK Chit Fund" className="sidebar-brand-logo-img" />
           </div>
           <div className="sidebar-brand-text">
-            <span className="sidebar-brand-title">GDK CHIT FUNDS</span>
+            <span className="sidebar-brand-title">DK CHIT FUNDS</span>
             <span className="sidebar-brand-subtitle">
               {isAdmin ? "EXECUTIVE SUITE" : t("MEMBER PORTAL")}
             </span>

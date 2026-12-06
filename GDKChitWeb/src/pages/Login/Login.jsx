@@ -49,10 +49,10 @@ const Login = () => {
         <div className="hero-content">
           <div className="logo-section">
             <div className="logo">
-              <BrandLogo alt="GDK Chit Fund" style={{ width: '100%', height: '100%' }} />
+              <BrandLogo alt="DK Chit Fund" style={{ width: '100%', height: '100%' }} />
             </div>
           </div>
-          <div className="company-name">GDK Chit Fund</div>
+          <div className="company-name">DK Chit Fund</div>
           <div className="hero-tagline">ஸ்ரீ பெரியநாயகி அம்மன் - Trusted Since 1999</div>
         </div>
       </div>

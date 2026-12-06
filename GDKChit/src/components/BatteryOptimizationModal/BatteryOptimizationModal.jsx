@@ -94,7 +94,7 @@ const BatteryOptimizationModal = () => {
           <View style={styles.stepsContainer}>
             <View style={styles.stepRow}>
               <View style={styles.stepNum}><Text style={styles.stepNumText}>1</Text></View>
-              <Text style={styles.stepText}>Turn OFF Battery Optimization for GDKChit</Text>
+              <Text style={styles.stepText}>Turn OFF Battery Optimization for DK Chit Funds</Text>
             </View>
             <View style={styles.stepRow}>
               <View style={styles.stepNum}><Text style={styles.stepNumText}>2</Text></View>

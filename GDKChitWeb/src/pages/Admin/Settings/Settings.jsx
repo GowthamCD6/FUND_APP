@@ -112,7 +112,7 @@ const Settings = () => {
 
   const displayName = adminProfile?.profile?.name || adminProfile?.name || adminProfile?.username || user?.name || 'Administrator';
   const displayPhone = adminProfile?.phone || user?.phone || '+91 98422 12345';
-  const displayEmail = adminProfile?.profile?.email || adminProfile?.mail || adminProfile?.email || user?.email || 'admin@gdkchitfunds.com';
+  const displayEmail = adminProfile?.profile?.email || adminProfile?.mail || adminProfile?.email || user?.email || 'admin@dkchitfunds.com';
   const displayLocation = adminProfile?.profile?.city
     ? `${adminProfile.profile.city}, ${adminProfile.profile.state || 'Tamil Nadu'}`
     : 'Tiruppur, Tamil Nadu';

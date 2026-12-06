@@ -38,7 +38,7 @@ const Chat = () => {
                 loop: true
               })}
             </div>
-            <h3>GDK Chit Fund Chat</h3>
+            <h3>DK Chit Fund Chat</h3>
             <p>Select a group or user to start messaging</p>
           </div>
         )}

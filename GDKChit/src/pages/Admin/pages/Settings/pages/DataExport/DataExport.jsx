@@ -267,7 +267,7 @@ const DataExport = () => {
           <body>
             <div class="header">
               <div class="title">${escapeHtml(htmlTitle)}</div>
-              <div class="subtitle">GDK Chit Management System — Export details</div>
+              <div class="subtitle">DK Chit Management System — Export details</div>
             </div>
             <table>
               <thead>

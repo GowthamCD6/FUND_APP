@@ -56,7 +56,7 @@ class PushNotificationService {
         const granted = await PermissionsAndroid.request(
           PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
           {
-            title: 'Enable GDKChit Auction & Payment Alerts',
+            title: 'Enable DK Chit Funds Auction & Payment Alerts',
             message: 'Get instant notifications when live auctions begin and monthly installment reminders.',
             buttonNeutral: 'Ask Later',
             buttonNegative: 'Cancel',

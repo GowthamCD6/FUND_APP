@@ -314,7 +314,7 @@ const ChitSimulator = ({ navigation, onBack }) => {
                 </View>
                 <Text style={styles.compDesc}>
                   To borrow {formatCurrency(calculations.prizeMoney)} from a bank at 15% interest, you would pay{' '}
-                  <Text style={{ fontWeight: '700' }}>{formatCurrency(calculations.totalBankLoanCost)}</Text>. With GDKChit, your net payment is{' '}
+                  <Text style={{ fontWeight: '700' }}>{formatCurrency(calculations.totalBankLoanCost)}</Text>. With DK Chit Funds, your net payment is{' '}
                   <Text style={{ fontWeight: '700' }}>{formatCurrency(calculations.totalPaidOverTenure)}</Text>.
                 </Text>
                 <View style={styles.savingsPill}>

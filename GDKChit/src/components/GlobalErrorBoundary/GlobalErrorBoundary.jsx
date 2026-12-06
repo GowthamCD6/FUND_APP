@@ -53,7 +53,7 @@ class GlobalErrorBoundary extends Component {
 
             <Text style={styles.title}>Something went wrong</Text>
             <Text style={styles.subtitle}>
-              An unexpected error occurred in GDKChit. Your account and financial data remain completely safe.
+              An unexpected error occurred in DK Chit Funds. Your account and financial data remain completely safe.
             </Text>
 
             {__DEV__ && this.state.error && (

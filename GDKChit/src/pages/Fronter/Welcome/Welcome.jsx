@@ -1,4 +1,4 @@
-import { Text, TouchableOpacity, View, ScrollView } from 'react-native';
+import { Text, TouchableOpacity, View, ScrollView, Image } from 'react-native';
 import LottieView from 'lottie-react-native';
 import styles from '../Welcome/Welcomesty.jsx';
 import React from 'react';
@@ -9,7 +9,14 @@ const Welcome = () => {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>ஸ்ரீ பெரியநாயகி அம்மன் CHITFUNDS</Text>
+      <View style={styles.brandLockup}>
+        <Image
+          source={require('../../../assets/logo.png')}
+          style={styles.brandLogo}
+          resizeMode="contain"
+        />
+        <Text style={styles.title}>DK Chit Funds</Text>
+      </View>
 
       <LottieView
         source={require('../../../animation/Revenue.json')}

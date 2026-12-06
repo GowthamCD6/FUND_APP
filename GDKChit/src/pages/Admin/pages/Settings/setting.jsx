@@ -131,23 +131,23 @@ const Settings = () => {
       if (supported) {
         await Linking.openURL(url);
       } else {
-        Alert.alert('Follow Us', `Join GDK Chit Fund on ${fallbackName}!`);
+        Alert.alert('Follow Us', `Join DK Chit Fund on ${fallbackName}!`);
       }
     } catch (error) {
-      Alert.alert('Follow Us', `Join GDK Chit Fund on ${fallbackName}!`);
+      Alert.alert('Follow Us', `Join DK Chit Fund on ${fallbackName}!`);
     }
   };
 
   const handleShareApp = async () => {
     try {
       await Share.share({
-        title: 'GDK Chit Fund App',
-        message: 'Manage your chit fund groups, auctions, and payments securely with GDK Chit Fund App!\nDownload now: https://play.google.com/store/apps/details?id=com.gdkchit',
+        title: 'DK Chit Fund App',
+        message: 'Manage your chit fund groups, auctions, and payments securely with DK Chit Fund App!\nDownload now: https://play.google.com/store/apps/details?id=com.gdkchit',
         url: 'https://play.google.com/store/apps/details?id=com.gdkchit',
       });
     } catch (error) {
       console.log('Error sharing app:', error);
-      Alert.alert('Share App', 'Share GDK Chit Fund App with your colleagues and friends!');
+      Alert.alert('Share App', 'Share DK Chit Fund App with your colleagues and friends!');
     }
   };
 
@@ -158,10 +158,10 @@ const Settings = () => {
       if (canOpen) {
         await Linking.openURL(playStoreUrl);
       } else {
-        Alert.alert('Rate App', 'Thank you for using GDK Chit Fund App!');
+        Alert.alert('Rate App', 'Thank you for using DK Chit Fund App!');
       }
     } catch (error) {
-      Alert.alert('Rate App', 'Thank you for using GDK Chit Fund App!');
+      Alert.alert('Rate App', 'Thank you for using DK Chit Fund App!');
     }
   };
 

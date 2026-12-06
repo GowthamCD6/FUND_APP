@@ -134,7 +134,7 @@ const STORY = [
   {
     eyebrow: 'Who We Are',
     title: 'Building Wealth & Trust Since 1999',
-    body: 'GDK Chit Fund has built a legacy of financial empowerment over 25+ years, helping families save, invest, and access funds through transparent community-based financial solutions.',
+    body: 'DK Chit Fund has built a legacy of financial empowerment over 25+ years, helping families save, invest, and access funds through transparent community-based financial solutions.',
     point: 'RBI Registered & Compliant',
     photo: PHOTO.legacy,
     alt: 'Prosperous South Indian family securing their future and celebrating financial milestone',
@@ -481,7 +481,7 @@ const TESTIMONIALS = [
     name: 'Ramesh Kumar',
     role: 'SME Business Owner',
     location: 'Coimbatore, Tamil Nadu',
-    text: 'I have been a member of GDK Chit Funds for over 8 years. The complete transparency in their monthly live auctions and the punctual payouts helped me fund two of my children\'s higher education without taking high-interest loans.',
+    text: 'I have been a member of DK Chit Funds for over 8 years. The complete transparency in their monthly live auctions and the punctual payouts helped me fund two of my children\'s higher education without taking high-interest loans.',
     rating: 5,
     years: '8+ Years Member',
     badge: '₹5,00,000 Chit · Matured',
@@ -493,7 +493,7 @@ const TESTIMONIALS = [
     name: 'Lakshmi Devi',
     role: 'Govt. School Headmistress',
     location: 'Salem, Tamil Nadu',
-    text: 'As a working mother, disciplined savings was always my primary goal. GDK\'s structured monthly plan made it possible for me to build our dream family home in Salem. The branch staff treats every member with immense respect.',
+    text: 'As a working mother, disciplined savings was always my primary goal. DK\'s structured monthly plan made it possible for me to build our dream family home in Salem. The branch staff treats every member with immense respect.',
     rating: 5,
     years: '5+ Years Member',
     badge: '₹2,00,000 Chit · Matured',
@@ -505,7 +505,7 @@ const TESTIMONIALS = [
     name: 'Senthil Murugan',
     role: 'Auto Spares Distributor',
     location: 'Erode, Tamil Nadu',
-    text: 'When I needed working capital to expand my distribution warehouse, GDK came through within 24 hours of winning the auction. No hidden deductions, no red tape. Clean banking transactions every single month.',
+    text: 'When I needed working capital to expand my distribution warehouse, DK came through within 24 hours of winning the auction. No hidden deductions, no red tape. Clean banking transactions every single month.',
     rating: 5,
     years: '12+ Years Member',
     badge: '₹10,00,000 Chit · Ongoing',
@@ -517,7 +517,7 @@ const TESTIMONIALS = [
     name: 'Priya Shankar',
     role: 'Senior Tech Lead',
     location: 'Chennai, Tamil Nadu',
-    text: 'Even with modern mutual funds and stocks, GDK Chit Funds remains our family\'s most reliable debt-free liquidity buffer. The mobile portal allows me to track live dividends and auction bids straight from my phone.',
+    text: 'Even with modern mutual funds and stocks, DK Chit Funds remains our family\'s most reliable debt-free liquidity buffer. The mobile portal allows me to track live dividends and auction bids straight from my phone.',
     rating: 5,
     years: '3+ Years Member',
     badge: '₹3,00,000 Chit · Ongoing',
@@ -529,7 +529,7 @@ const TESTIMONIALS = [
     name: 'Murugesan K.',
     role: 'Agricultural Producer',
     location: 'Tirupur, Tamil Nadu',
-    text: 'My family has been saving with GDK since my father\'s time in 1999. That is three generations of unbroken trust. During seasonal harvest dips, their timely prize money release kept our farm and machinery thriving.',
+    text: 'My family has been saving with DK since my father\'s time in 1999. That is three generations of unbroken trust. During seasonal harvest dips, their timely prize money release kept our farm and machinery thriving.',
     rating: 5,
     years: '15+ Years Member',
     badge: '₹5,00,000 Chit · Matured',
@@ -541,7 +541,7 @@ const TESTIMONIALS = [
     name: 'Dr. Anandhi R.',
     role: 'Consultant Pediatrician',
     location: 'Madurai, Tamil Nadu',
-    text: 'GDK\'s 20-month savings circle allowed me to purchase state-of-the-art diagnostic equipment for my pediatric clinic without touching expensive private medical equipment loans. Truly transparent and RBI compliant.',
+    text: 'DK\'s 20-month savings circle allowed me to purchase state-of-the-art diagnostic equipment for my pediatric clinic without touching expensive private medical equipment loans. Truly transparent and RBI compliant.',
     rating: 5,
     years: '6+ Years Member',
     badge: '₹10,00,000 Chit · Matured',
@@ -553,7 +553,7 @@ const TESTIMONIALS = [
     name: 'K. Vijayakumar',
     role: 'Textile Exporter',
     location: 'Dindigul, Tamil Nadu',
-    text: 'In textile exports, timing of liquidity is everything. GDK’s guaranteed 24-hour prize money transfer and clear monthly dividend reductions have made them my go-to financial partner for over a decade.',
+    text: 'In textile exports, timing of liquidity is everything. DK’s guaranteed 24-hour prize money transfer and clear monthly dividend reductions have made them my go-to financial partner for over a decade.',
     rating: 5,
     years: '10+ Years Member',
     badge: '₹20,00,000 Chit · Ongoing',
@@ -565,7 +565,7 @@ const TESTIMONIALS = [
     name: 'Saravanan & Meenakshi',
     role: 'State Govt. Employees',
     location: 'Tiruchirappalli, Tamil Nadu',
-    text: 'We planned our daughter’s wedding 2 years in advance using GDK\'s disciplined monthly chit plan. When the auspicious month arrived, we bid comfortably and received the full prize money with zero stress.',
+    text: 'We planned our daughter’s wedding 2 years in advance using DK\'s disciplined monthly chit plan. When the auspicious month arrived, we bid comfortably and received the full prize money with zero stress.',
     rating: 5,
     years: '9+ Years Member',
     badge: '₹5,00,000 Chit · Matured',
@@ -581,8 +581,8 @@ const FAQ_ITEMS = [
     answer: 'A chit fund is a rotating savings and credit scheme where a group of members contribute a fixed amount monthly. Each month, one member wins the pooled amount through an auction. The discount from the winning bid is shared as dividends among all members, reducing their effective instalment.',
   },
   {
-    question: 'Is GDK Chit Fund registered with the RBI?',
-    answer: 'Yes, GDK Chit Funds is fully registered and compliant with the Reserve Bank of India\'s chit fund regulations. We operate under the Chit Fund Act and maintain complete transparency in all our operations.',
+    question: 'Is DK Chit Fund registered with the RBI?',
+    answer: 'Yes, DK Chit Funds is fully registered and compliant with the Reserve Bank of India\'s chit fund regulations. We operate under the Chit Fund Act and maintain complete transparency in all our operations.',
   },
   {
     question: 'How do the monthly auctions work?',
@@ -603,7 +603,7 @@ const FAQ_ITEMS = [
 ];
 
 const MILESTONES = [
-  { year: '1999', event: 'Founded', detail: 'GDK Chit Funds established by Sri Periyanayagi Amman trust' },
+  { year: '1999', event: 'Founded', detail: 'DK Chit Funds established by Sri Periyanayagi Amman trust' },
   { year: '2005', event: '100 Members', detail: 'Crossed 100 active members across multiple groups' },
   { year: '2012', event: '₹10 Cr Managed', detail: 'Total funds under management crossed ₹10 crore' },
   { year: '2018', event: 'Digital Launch', detail: 'Launched member portal for online tracking and payments' },
@@ -1210,7 +1210,7 @@ const Landing = () => {
           className="lx-splash"
           data-done={loaded}
           role="dialog"
-          aria-label="Welcome to GDK Chit Funds"
+          aria-label="Welcome to DK Chit Funds"
         >
           {/* Main Centered Ceremonial Showcase Card */}
           <div className="lx-splash__center-card">
@@ -1330,12 +1330,12 @@ const Landing = () => {
             type="button"
             className="lx-brand"
             onClick={() => goToSection('top')}
-            aria-label="Sri Periyanayaki Amman GDK Chit Funds — back to top"
+            aria-label="Sri Periyanayaki Amman DK Chit Funds — back to top"
           >
-            <BrandLogo alt="GDK Chit Funds Emblem" className="lx-brand__logo-img" />
+            <BrandLogo alt="DK Chit Funds Emblem" className="lx-brand__logo-img" />
             <div className="lx-brand__meta">
               <span className="lx-brand__tamil">ஸ்ரீ பெரியநாயகி அம்மன்</span>
-              <span className="lx-brand__name">GDK CHIT FUNDS</span>
+              <span className="lx-brand__name">DK CHIT FUNDS</span>
             </div>
           </button>
 
@@ -1488,7 +1488,7 @@ const Landing = () => {
               </h1>
 
               <p className="lx-hero__sub lx-intro" style={{ '--d': '460ms' }}>
-                GDK Chit Funds has run regulated chit groups for families across Tamil Nadu since 1999. You pay a fixed instalment each month, bid for the prize money when you actually need it, and follow every rupee through a member ledger you can read — from the first instalment to maturity.
+                DK Chit Funds has run regulated chit groups for families across Tamil Nadu since 1999. You pay a fixed instalment each month, bid for the prize money when you actually need it, and follow every rupee through a member ledger you can read — from the first instalment to maturity.
               </p>
 
               <ul className="lx-hero__usp lx-intro" style={{ '--d': '560ms' }}>
@@ -1735,7 +1735,7 @@ const Landing = () => {
 
               <p className="lx-manifesto__sign">
                 <span aria-hidden="true" />
-                GDK Chit Funds, since 1999
+                DK Chit Funds, since 1999
               </p>
             </div>
           </div>
@@ -2110,7 +2110,7 @@ const Landing = () => {
         {/* ═══ Scene 07 — Features: cards stack over each other ═══ */}
         <section className="lx-features" id="features" data-scene="stack" data-chapter data-theme="light">
           <header className="lx-features__head">
-            <p className="lx-eyebrow lx-reveal">Why GDK Chit Funds</p>
+            <p className="lx-eyebrow lx-reveal">Why DK Chit Funds</p>
             <h2 className="lx-display lx-reveal" style={{ '--i': 1 }}>
               Everything You Need.
               <br />
@@ -2348,14 +2348,14 @@ const Landing = () => {
                 </div>
                 <h3 className="lx-contact__card-title">Registered Office</h3>
                 <p className="lx-contact__card-desc">
-                  GDK Chit Funds, Sri Periyanayagi Amman Complex, Main Road, Tamil Nadu, India.
+                  DK Chit Funds, Sri Periyanayagi Amman Complex, Main Road, Tamil Nadu, India.
                 </p>
                 <div className="lx-contact__card-feature">
                   <Check size={14} className="lx-contact__check-icon" />
                   <span>Govt. Approved & RBI Chit Funds Act 1982 Compliant</span>
                 </div>
                 <a
-                  href="https://maps.google.com/?q=GDK+Chit+Funds+Tamil+Nadu"
+                  href="https://maps.google.com/?q=DK+Chit+Funds+Tamil+Nadu"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="lx-contact__btn lx-contact__btn--primary"
@@ -2390,7 +2390,7 @@ const Landing = () => {
                     <Phone size={15} aria-hidden="true" />
                   </a>
                   <a
-                    href="https://wa.me/919443212345?text=Hello%20GDK%20Chit%20Funds,%20I%20would%20like%20to%20know%20more%20about%20your%20chit%20plans."
+                    href="https://wa.me/919443212345?text=Hello%20DK%20Chit%20Funds,%20I%20would%20like%20to%20know%20more%20about%20your%20chit%20plans."
                     target="_blank"
                     rel="noopener noreferrer"
                     className="lx-contact__btn lx-contact__btn--whatsapp"
@@ -2465,7 +2465,7 @@ const Landing = () => {
 
             <div className="lx-cta__foot">
               <p className="lx-cta__sub">
-                Take the next step towards a more secure financial future with GDK Chit Funds.
+                Take the next step towards a more secure financial future with DK Chit Funds.
               </p>
               <button type="button" className="lx-btn lx-btn--gold lx-cta__button" onClick={() => navigate('/login')}>
                 Start Investing Now

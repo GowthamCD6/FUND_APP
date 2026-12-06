@@ -145,7 +145,7 @@ const OfficeLocationPage = () => {
           </button>
           <div>
             <h1 className="olp-title">Headquarters & Branch GPS Location</h1>
-            <p className="olp-subtitle">Set verified geographic coordinates for GDK Chit Fund office and customer verification radius</p>
+            <p className="olp-subtitle">Set verified geographic coordinates for DK Chit Fund office and customer verification radius</p>
           </div>
         </div>
 

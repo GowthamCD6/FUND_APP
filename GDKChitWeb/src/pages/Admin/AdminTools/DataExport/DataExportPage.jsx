@@ -91,7 +91,7 @@ const DataExportPage = () => {
 
       let fileData = '';
       let mimeType = '';
-      let filename = `gdk_${exportType}_${new Date().toISOString().slice(0, 10)}.${format}`;
+      let filename = `dk_${exportType}_${new Date().toISOString().slice(0, 10)}.${format}`;
 
       if (format === 'json') {
         fileData = JSON.stringify(targetData, null, 2);
@@ -266,7 +266,7 @@ const DataExportPage = () => {
             </div>
             <div className="dep-summary-row">
               <span>Target File:</span>
-              <code>gdk_{exportType}_{new Date().toISOString().slice(0, 10)}.{format}</code>
+              <code>dk_{exportType}_{new Date().toISOString().slice(0, 10)}.{format}</code>
             </div>
 
             <button

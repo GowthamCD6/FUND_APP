@@ -1,4 +1,4 @@
-// Tamil translation dictionary for GDKChitWeb
+// Tamil translation dictionary for DK Chit FundsWeb
 // Direct mirror and extension of mobile translations
 
 const ta = {
@@ -147,13 +147,13 @@ const ta = {
   'General': 'பொதுவானவை',
   'Privacy Policy': 'தனியுரிமைக் கொள்கை',
   'Help & Support': 'உதவி & ஆதரவு',
-  'Share GDK Chit Fund': 'GDK சீட்டு நிதியை பகிரவும்',
-  'Rate GDK Chit Fund': 'GDK சீட்டு நிதியை மதிப்பிடவும்',
+  'Share DK Chit Fund': 'DK சீட்டு நிதியை பகிரவும்',
+  'Rate DK Chit Fund': 'DK சீட்டு நிதியை மதிப்பிடவும்',
   'Follow us, to stay updated': 'புதுப்பிப்புகளைப் பெற பின்தொடரவும்',
   'Logout': 'வெளியேறு',
   'Language': 'மொழி',
   'Language & Regional Preferences': 'மொழி மற்றும் பிராந்திய விருப்பங்கள்',
-  'Choose your preferred language for navigating the GDK Chit Fund portal.': 'GDK சிட் ஃபண்ட் தளத்தை பயன்படுத்த உங்கள் விருப்ப மொழியை தேர்ந்தெடுக்கவும்.',
+  'Choose your preferred language for navigating the DK Chit Fund portal.': 'DK சிட் ஃபண்ட் தளத்தை பயன்படுத்த உங்கள் விருப்ப மொழியை தேர்ந்தெடுக்கவும்.',
   'Standard international interface': 'நிலையான சர்வதேச பயன்பாடு',
   'தமிழ் பதிப்பு (Tamil Regional Interface)': 'தமிழ் பதிப்பு (Tamil Regional Interface)',
   'Language preference updated successfully!': 'மொழி விருப்பம் வெற்றிகரமாக புதுப்பிக்கப்பட்டது!',

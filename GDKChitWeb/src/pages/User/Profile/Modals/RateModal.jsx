@@ -122,7 +122,7 @@ const RateModal = ({ isOpen, onClose }) => {
             </div>
 
             <h3 style={{ margin: '0 0 6px', fontSize: 22, color: 'var(--text)', fontWeight: 800 }}>
-              Rate GDK Chit Fund
+              Rate DK Chit Fund
             </h3>
             <p style={{ margin: '0 0 20px', color: 'var(--muted)', fontSize: 14 }}>
               How is your experience with our chit savings & auction platform?

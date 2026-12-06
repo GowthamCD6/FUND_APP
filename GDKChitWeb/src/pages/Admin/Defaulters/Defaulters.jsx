@@ -167,7 +167,7 @@ const Defaulters = () => {
 
   // Reminder Modal
   const openReminderModal = (item) => {
-    const defaultMsg = `Dear ${item.user_name}, this is a gentle reminder from GDK Chit Funds. Your monthly contribution of ${formatCurrency(item.amount)} for ${item.monthName} in "${item.group_name}" is currently ${item.status.toUpperCase()}. Kindly complete your payment at the earliest.`;
+    const defaultMsg = `Dear ${item.user_name}, this is a gentle reminder from DK Chit Funds. Your monthly contribution of ${formatCurrency(item.amount)} for ${item.monthName} in "${item.group_name}" is currently ${item.status.toUpperCase()}. Kindly complete your payment at the earliest.`;
     setReminderMessage(defaultMsg);
     setReminderModalTarget(item);
   };
@@ -245,7 +245,7 @@ const Defaulters = () => {
     if (cleanPhone.length === 10) {
       cleanPhone = `91${cleanPhone}`;
     }
-    const message = `Hello ${name}, this is a gentle reminder from GDK Chit Funds. Your payment of ${formatCurrency(amount)} for ${monthName} in group "${groupName}" is currently pending. Please make the payment at your earliest convenience. Thank you!`;
+    const message = `Hello ${name}, this is a gentle reminder from DK Chit Funds. Your payment of ${formatCurrency(amount)} for ${monthName} in group "${groupName}" is currently pending. Please make the payment at your earliest convenience. Thank you!`;
     const encodedMessage = encodeURIComponent(message);
     window.open(`https://wa.me/${cleanPhone}?text=${encodedMessage}`, '_blank');
   };

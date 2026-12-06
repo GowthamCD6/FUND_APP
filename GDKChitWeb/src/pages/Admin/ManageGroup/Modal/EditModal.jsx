@@ -104,7 +104,7 @@ const EditModal = ({ isOpen, onClose, initialData, onSave, isSaving = false }) =
                 className="mg2-form-input"
                 value={form.groupCode}
                 onChange={e => handleChange('groupCode', e.target.value)}
-                placeholder="e.g. GDK-101"
+                placeholder="e.g. DK-101"
                 disabled={isSaving}
               />
             </div>

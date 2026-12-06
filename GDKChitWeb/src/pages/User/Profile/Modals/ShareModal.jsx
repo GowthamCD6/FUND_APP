@@ -82,7 +82,7 @@ const ShareModal = ({ isOpen, onClose }) => {
         </div>
 
         <h3 style={{ margin: '0 0 6px', fontSize: 22, color: 'var(--text)', fontWeight: 800 }}>
-          Share GDK Chit Fund
+          Share DK Chit Fund
         </h3>
         <p style={{ margin: '0 0 20px', color: 'var(--muted)', fontSize: 14 }}>
           Invite family and colleagues to join your chit group and invest together!

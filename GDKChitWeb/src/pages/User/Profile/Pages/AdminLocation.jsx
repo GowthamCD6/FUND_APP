@@ -21,7 +21,7 @@ const AdminLocation = () => {
           <span style={{ color: '#64748b', marginLeft: 12, fontWeight: 600 }}>Office Map Placeholder</span>
         </div>
         <div style={{ padding: 24 }}>
-          <h3 className="prof-card-title" style={{ color: '#2842C4' }}><RiBuildingLine size={20} color="#2842C4"/> GDK Chit Fund Main Office</h3>
+          <h3 className="prof-card-title" style={{ color: '#2842C4' }}><RiBuildingLine size={20} color="#2842C4"/> DK Chit Fund Main Office</h3>
           <p style={{ color: '#475569', lineHeight: 1.6, fontSize: 15, marginBottom: 20 }}>
             Periyanayagi Amman ChitFunds<br />
             No. 45, Commercial Complex,<br />

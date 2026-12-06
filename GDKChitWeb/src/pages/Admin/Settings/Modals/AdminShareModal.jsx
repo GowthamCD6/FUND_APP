@@ -29,7 +29,7 @@ const AdminShareModal = ({ isOpen, onClose }) => {
               <Share2 size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Share GDK Chit Portal</h2>
+              <h2 className="adm-modal-title">Share DK Chit Portal</h2>
               <p className="adm-modal-subtitle">Invite members & agents to the web application</p>
             </div>
           </div>

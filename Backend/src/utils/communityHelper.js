@@ -1,14 +1,14 @@
 const db = require('../config/db');
 
 /**
- * Get or create the global "GDK Community" chat room.
+ * Get or create the global "DK Community" chat room.
  * When first created, all existing active users are bulk-added as members.
  * Returns the community room ID.
  */
 async function getOrCreateGlobalCommunity() {
     // Check if community room already exists
     const [existing] = await db.promise().query(
-        "SELECT id FROM chat_rooms WHERE type = 'community' AND name = 'GDK Community' LIMIT 1"
+        "SELECT id FROM chat_rooms WHERE type = 'community' AND name = 'DK Community' LIMIT 1"
     );
 
     if (existing.length > 0) {
@@ -17,7 +17,7 @@ async function getOrCreateGlobalCommunity() {
 
     // Create the community room
     const [result] = await db.promise().query(
-        "INSERT INTO chat_rooms (type, name, description, avatar) VALUES ('community', 'GDK Community', 'Welcome to GDK Community! Stay updated with group announcements and invites.', '🌐')"
+        "INSERT INTO chat_rooms (type, name, description, avatar) VALUES ('community', 'DK Community', 'Welcome to DK Community! Stay updated with group announcements and invites.', '🌐')"
     );
     const communityId = result.insertId;
 

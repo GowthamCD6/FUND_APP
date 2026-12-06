@@ -27,7 +27,7 @@ try {
 }
 
 /**
- * FCM Push Notification Service for GDKChit (Firebase HTTP v1 + Multicast Batching)
+ * FCM Push Notification Service for DK Chit Funds (Firebase HTTP v1 + Multicast Batching)
  * 
  * Supports:
  * 1. Live Auction Started Alerts (Short 120s TTL, collapse_key, High Priority, channel: gdk_auctions_v2)

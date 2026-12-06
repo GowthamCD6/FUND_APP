@@ -16,7 +16,7 @@ import './ProfileModals.css';
 const FAQ_DATA = [
   {
     id: 1,
-    question: 'How do I register in the GDK Chit Fund app?',
+    question: 'How do I register in the DK Chit Fund app?',
     questionTamil: 'ஜிடிகே சிட் நிதி பயன்பாட்டில் எவ்வாறு பதிவு செய்வது?',
     answer: 'Enter your verified mobile number, verify OTP, complete your KYC profile with Aadhaar & PAN details, and link your bank account. Once reviewed by our compliance officer, you can participate in chit fund groups.',
     answerTamil: 'உங்கள் கைபேசி எண்ணை உள்ளிடவும், ஓடிபியை சரிபார்க்கவும், ஆதார் மற்றும் பான் விவரங்களுடன் உங்கள் சுயவிவரத்தை முடிக்கவும்.'
@@ -65,9 +65,9 @@ const FAQ_DATA = [
   },
   {
     id: 8,
-    question: 'Is my money and personal data safe with GDK?',
+    question: 'Is my money and personal data safe with DK?',
     questionTamil: 'இந்த பயன்பாட்டில் எனது பணம் மற்றும் தரவு பாதுகாப்பானதா?',
-    answer: 'Yes! GDK Chit Funds is fully incorporated and regulated under the Central Chit Funds Act 1982. All web sessions utilize 256-bit TLS encryption with complete audit logging.',
+    answer: 'Yes! DK Chit Funds is fully incorporated and regulated under the Central Chit Funds Act 1982. All web sessions utilize 256-bit TLS encryption with complete audit logging.',
     answerTamil: 'ஆம், நாங்கள் 256-பிட் எஸ்எஸ்எல் குறியாக்கத்துடன் முழுமையான சட்ட பாதுகாப்பை வழங்குகிறோம்.'
   }
 ];
@@ -133,7 +133,7 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
             </a>
 
             <a
-              href="https://wa.me/919876543210?text=Hello%2C%20I%20need%20help%20with%20GDK%20Chit%20Fund"
+              href="https://wa.me/919876543210?text=Hello%2C%20I%20need%20help%20with%20DK%20Chit%20Fund"
               target="_blank"
               rel="noopener noreferrer"
               style={{
@@ -158,7 +158,7 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
             </a>
 
             <a
-              href="mailto:support@gdkchitfunds.com"
+              href="mailto:support@dkchitfunds.com"
               style={{
                 display: 'flex',
                 alignItems: 'center',
@@ -176,7 +176,7 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
               </div>
               <div>
                 <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Email Desk</span>
-                <strong style={{ fontSize: 13, color: '#1e293b' }}>support@gdkchitfunds.com</strong>
+                <strong style={{ fontSize: 13, color: '#1e293b' }}>support@dkchitfunds.com</strong>
               </div>
             </a>
           </div>

@@ -1,7 +1,7 @@
 const WebSocket = require('ws');
 
 /**
- * Real-time WebSocket Broadcaster for GDKChit
+ * Real-time WebSocket Broadcaster for DK Chit Funds
  * Bridges HTTP API controllers, WebSocket events, and FCM push dispatches
  * to guarantee real-time delivery to mobile devices.
  */

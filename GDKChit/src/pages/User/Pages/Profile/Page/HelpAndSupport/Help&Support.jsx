@@ -34,7 +34,7 @@ const HelpSupport = ({ navigation }) => {
   const faqData = [
     {
       id: 1,
-      question: "How do I register in the GDK Chit Fund app?",
+      question: "How do I register in the DK Chit Fund app?",
       questionTamil: "ஜிடிகே சிட் நிதி பயன்பாட்டில் எவ்வாறு பதிவு செய்வது?",
       answer: "Download the app from Play Store, enter your mobile number, verify OTP, complete your profile with personal details, and upload required documents for verification. Once approved, you can start participating in chit funds.",
       answerTamil: "பிளே ஸ்டோரிலிருந்து பயன்பாட்டைப் பதிவிறக்கவும், உங்கள் கைபேசி எண்ணை உள்ளிடவும், ஓடிபியை சரிபார்க்கவும், தனிப்பட்ட விவரங்களுடன் உங்கள் சுயவிவரத்தை முடிக்கவும்."
@@ -271,7 +271,7 @@ const HelpSupport = ({ navigation }) => {
             {/* WhatsApp */}
             <TouchableOpacity
               style={styles.uniqueContactCard}
-              onPress={() => Linking.openURL('whatsapp://send?phone=919876543210&text=Hello, I need help with GDK Chit Fund')}
+              onPress={() => Linking.openURL('whatsapp://send?phone=919876543210&text=Hello, I need help with DK Chit Fund')}
               activeOpacity={0.8}
             >
               <View style={styles.contactCardContent}>
@@ -310,7 +310,7 @@ const HelpSupport = ({ navigation }) => {
                 <View style={styles.contactCardText}>
                   <Text style={styles.contactCardTitle}>Address</Text>
                   <Text style={styles.contactAddressText}>
-                    GDK Chit Fund Pvt Ltd{'\n'}
+                    DK Chit Fund Pvt Ltd{'\n'}
                     No. 123, Anna Salai{'\n'}
                     Chennai - 600002, Tamil Nadu, India
                   </Text>
@@ -342,7 +342,7 @@ const HelpSupport = ({ navigation }) => {
           <View style={styles.contactFooter}>
             <View style={styles.divider} />
             <Text style={styles.footerText}>
-              Copyright © 2025 GDK Chit Fund Private Limited.
+              Copyright © 2025 DK Chit Fund Private Limited.
             </Text>
             <Text style={styles.footerText}>All rights reserved</Text>
           </View>
@@ -351,7 +351,7 @@ const HelpSupport = ({ navigation }) => {
         {/* Footer */}
         <View style={styles.footer}>
           <Text style={styles.footerText}>
-            GDK Chit Fund - Trusted Financial Solutions
+            DK Chit Fund - Trusted Financial Solutions
           </Text>
           <Text style={styles.footerTextTamil}>
             ஜிடிகே சிட் நிதி - நம்பகமான நிதி தீர்வுகள்

@@ -16,7 +16,7 @@ const styles = StyleSheet.create({
   topRangoliWrapper: {
     position: 'absolute',
     top: -(width * 0.45),
-    left: -(width * 0.36), // Moved a tiny bit towards the right
+    left: -(width * 0.40),
     width: width * 1.8,
     height: width * 1.6,
     alignItems: 'center',
@@ -32,12 +32,37 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
 
-  largeStarContainer: {
+  rangoliCenterLogoWrap: {
     position: 'absolute',
-    top: '50%',
-    left: '50%',
-    transform: [{ translateX: -60 }, { translateY: -60 }], // Center the 120x120 SVG
-    zIndex: 5,
+    width: 72,
+    height: 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 6,
+  },
+
+  rangoliCenterHalo: {
+    position: 'absolute',
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    borderWidth: 1.5,
+    borderColor: 'rgba(229, 193, 88, 0.78)',
+    backgroundColor: 'rgba(124, 58, 237, 0.24)',
+  },
+
+  rangoliCenterBadge: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#1A0C38',
+    shadowColor: '#E5C158',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.48,
+    shadowRadius: 12,
+    elevation: 10,
   },
 
   /* ── Content Overlay Area ────────────────────────────────────────────── */
@@ -47,7 +72,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     width: '100%',
     zIndex: 10,
-    marginTop: width * 0.48, // Positioned Tamil text higher up towards the mandala
+    marginTop: width * 0.48,
   },
 
   brandHeader: {

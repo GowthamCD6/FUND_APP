@@ -62,10 +62,10 @@ const TermsAndConditions = () => {
       <header className="pp-header">
         <div className="pp-header__inner">
           <button type="button" className="pp-brand" onClick={() => navigate('/')}>
-            <BrandLogo alt="GDK Chit Funds" className="pp-brand__logo" />
+            <BrandLogo alt="DK Chit Funds" className="pp-brand__logo" />
             <div className="pp-brand__meta">
               <span className="pp-brand__tamil">ஸ்ரீ பெரியநாயகி அம்மன்</span>
-              <span className="pp-brand__name">GDK CHIT FUNDS</span>
+              <span className="pp-brand__name">DK CHIT FUNDS</span>
             </div>
           </button>
 
@@ -150,7 +150,7 @@ const TermsAndConditions = () => {
               <h2 className="pp-section__heading">1. Regulatory Framework &amp; Preamble</h2>
               <p>
                 This Subscriber Agreement (“Terms and Conditions”) governs the financial and operational relationship
-                between <strong>Sri Periyanayaki Amman Chit Funds / GDK Chit Funds</strong> (hereinafter referred to as
+                between <strong>Sri Periyanayaki Amman Chit Funds / DK Chit Funds</strong> (hereinafter referred to as
                 the <strong>“Foreman”</strong> or <strong>“Company”</strong>) and each participating member
                 (hereinafter referred to as the <strong>“Subscriber”</strong> or <strong>“Member”</strong>).
               </p>
@@ -176,7 +176,7 @@ const TermsAndConditions = () => {
             <section id="sec-eligibility" className="pp-section">
               <h2 className="pp-section__heading">2. Member Eligibility &amp; KYC Mandates</h2>
               <p>
-                To join any GDK Chit Funds savings or borrowing circle, prospective subscribers must satisfy all
+                To join any DK Chit Funds savings or borrowing circle, prospective subscribers must satisfy all
                 statutory eligibility and Know-Your-Customer (KYC) criteria:
               </p>
               <ul>
@@ -216,7 +216,7 @@ const TermsAndConditions = () => {
                   <strong>10th day</strong> of each calendar month.
                 </li>
                 <li>
-                  <strong>Authorized Payment Modes:</strong> GDK Mobile App UPI, Instant Net Banking, NACH Auto-Debit,
+                  <strong>Authorized Payment Modes:</strong> DK Mobile App UPI, Instant Net Banking, NACH Auto-Debit,
                   or direct branch deposit via crossed cheque/DD. Cash transactions exceeding statutory limits are
                   strictly prohibited.
                 </li>
@@ -256,7 +256,7 @@ const TermsAndConditions = () => {
               <h2 className="pp-section__heading">4. Reverse Auction &amp; 30% Discount Ceiling</h2>
               <p>
                 Auctions are conducted monthly at the registered branch office and live-streamed simultaneously on the
-                GDK Member Mobile Application on the 10th of every month at 5:00 PM.
+                DK Member Mobile Application on the 10th of every month at 5:00 PM.
               </p>
               <ul>
                 <li>
@@ -323,7 +323,7 @@ const TermsAndConditions = () => {
                   subscriber. Third-party disbursements are prohibited under AML guidelines.
                 </li>
                 <li>
-                  <strong>Zero Processing Fees:</strong> GDK Chit Funds charges zero hidden documentation,
+                  <strong>Zero Processing Fees:</strong> DK Chit Funds charges zero hidden documentation,
                   administrative, or disbursal processing fees on prize releases.
                 </li>
               </ul>
@@ -415,7 +415,7 @@ const TermsAndConditions = () => {
                   </div>
                   <div className="pp-dpo-item">
                     <span>Compliance Email</span>
-                    <strong>compliance@gdkchitfunds.com</strong>
+                    <strong>compliance@dkchitfunds.com</strong>
                   </div>
                 </div>
               </div>

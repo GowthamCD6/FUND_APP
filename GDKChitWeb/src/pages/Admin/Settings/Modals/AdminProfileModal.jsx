@@ -283,7 +283,7 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
                       value={formData.email}
                       onChange={handleChange}
                       className="adm-form-input"
-                      placeholder="admin@gdkchitfunds.com"
+                      placeholder="admin@dkchitfunds.com"
                     />
                   </div>
 

@@ -203,7 +203,7 @@ const CreateGroup = ({ onBack, navigation }) => {
       const result = await response.json();
 
       if (result.success) {
-        Alert.alert('Shared! 🎉', `Group code shared to GDK Community successfully!`);
+        Alert.alert('Shared! 🎉', `Group code shared to DK Community successfully!`);
       } else {
         Alert.alert('Error', result.message || 'Failed to share to community');
       }
@@ -250,7 +250,7 @@ const CreateGroup = ({ onBack, navigation }) => {
           </View>
 
           <Text style={shareStyles.shareQuestion}>
-            Share this group to GDK Community so users can join?
+            Share this group to DK Community so users can join?
           </Text>
 
           {/* Share Button */}

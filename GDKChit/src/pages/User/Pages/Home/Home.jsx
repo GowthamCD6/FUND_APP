@@ -155,7 +155,7 @@ const Home = () => {
 
   const [notifications, setNotifications] = useState([
     {
-      title: 'Welcome to GDK Chit Funds',
+      title: 'Welcome to DK Chit Funds',
       message: 'Your latest plan updates will appear here.',
       type: 'info',
     },
@@ -993,10 +993,10 @@ const Home = () => {
           </View>
         </View>
 
-        {/* Explore GDK ChitFunds Section */}
+        {/* Explore DK Chit Funds Section */}
         <View style={styles.exploreSection}>
           <Text style={[styles.sectionTitle, language === 'ta' && { fontSize: 16 }]}>
-            {t('Explore GDK ChitFunds')}
+            {t('Explore DK Chit Funds')}
           </Text>
           <View style={styles.exploreGrid}>
             {exploreFeatures.map((feature, index) => {
