@@ -53,8 +53,9 @@ exports.getChats = async (req, res) => {
                     ANY_VALUE(COALESCE(ucs.is_pinned, 0)) as is_pinned,
                     ANY_VALUE(COALESCE(ucs.is_muted, 0)) as is_muted,
                     ANY_VALUE(COALESCE(ucs.is_archived, 0)) as is_archived,
-                    (SELECT message FROM chat_messages cm WHERE cm.room_id = cr.id ORDER BY cm.created_at DESC LIMIT 1) as lastMessage,
-                    (SELECT created_at FROM chat_messages cm WHERE cm.room_id = cr.id ORDER BY cm.created_at DESC LIMIT 1) as timestamp,
+                    ANY_VALUE(cr.created_at) as room_created_at,
+                    (SELECT message FROM chat_messages cm WHERE cm.room_id = cr.id ORDER BY cm.created_at DESC, cm.id DESC LIMIT 1) as lastMessage,
+                    (SELECT created_at FROM chat_messages cm WHERE cm.room_id = cr.id ORDER BY cm.created_at DESC, cm.id DESC LIMIT 1) as timestamp,
                     (SELECT COUNT(*) FROM chat_messages cm WHERE cm.room_id = cr.id AND cm.read_at IS NULL AND cm.sender_id != ?) as unread
                 FROM chat_rooms cr
                 LEFT JOIN \`groups\` g ON cr.group_id = g.id
@@ -71,7 +72,7 @@ exports.getChats = async (req, res) => {
                 AND (cr.group_id IS NULL OR (g.deleted_at IS NULL AND (g.status IS NULL OR LOWER(g.status) NOT IN ('completed', 'ended'))))
                 AND cr.id NOT IN (SELECT room_id FROM user_deleted_chats WHERE user_id = ?)
                 GROUP BY cr.id
-                ORDER BY is_pinned DESC, timestamp DESC
+                ORDER BY is_pinned DESC, CASE WHEN timestamp IS NULL THEN 1 ELSE 0 END ASC, COALESCE(timestamp, room_created_at) DESC, cr.id DESC
             `;
             const [rows] = await db.promise().query(sql, [userId, userId, userId, userId, userId, userId, userId]);
 
@@ -104,7 +105,9 @@ exports.getChats = async (req, res) => {
                     id: r.id,
                     name: name || 'Unnamed Room',
                     lastMessage: lastMsg,
-                    timestamp: r.timestamp || new Date(),
+                    timestamp: r.timestamp || null,
+                    roomCreatedAt: r.room_created_at || null,
+                    hasMessages: Boolean(r.timestamp),
                     avatar: avatar,
                     unread: r.unread || 0,
                     isGroup: r.type === 'group_broadcast' || r.type === 'group' || r.type === 'community',
@@ -146,8 +149,9 @@ exports.getChats = async (req, res) => {
                     ANY_VALUE(COALESCE(ucs.is_pinned, 0)) as is_pinned,
                     ANY_VALUE(COALESCE(ucs.is_muted, 0)) as is_muted,
                     ANY_VALUE(COALESCE(ucs.is_archived, 0)) as is_archived,
-                    (SELECT message FROM chat_messages cm WHERE (cm.room_id = cr.id OR (cm.source_room_id = cr.id AND cm.sender_id = ?)) ORDER BY cm.created_at DESC LIMIT 1) as lastMessage,
-                    (SELECT created_at FROM chat_messages cm WHERE (cm.room_id = cr.id OR (cm.source_room_id = cr.id AND cm.sender_id = ?)) ORDER BY cm.created_at DESC LIMIT 1) as timestamp,
+                    ANY_VALUE(cr.created_at) as room_created_at,
+                    (SELECT message FROM chat_messages cm WHERE (cm.room_id = cr.id OR (cm.source_room_id = cr.id AND cm.sender_id = ?)) ORDER BY cm.created_at DESC, cm.id DESC LIMIT 1) as lastMessage,
+                    (SELECT created_at FROM chat_messages cm WHERE (cm.room_id = cr.id OR (cm.source_room_id = cr.id AND cm.sender_id = ?)) ORDER BY cm.created_at DESC, cm.id DESC LIMIT 1) as timestamp,
                     (SELECT COUNT(*) FROM chat_messages cm WHERE cm.room_id = cr.id AND cm.read_at IS NULL AND cm.sender_id != ?) as unread
                 FROM chat_rooms cr
                 LEFT JOIN \`groups\` g ON cr.group_id = g.id
@@ -166,7 +170,7 @@ exports.getChats = async (req, res) => {
                 AND (cr.group_id IS NULL OR (g.deleted_at IS NULL AND (g.status IS NULL OR LOWER(g.status) NOT IN ('completed', 'ended'))))
                 AND cr.id NOT IN (SELECT room_id FROM user_deleted_chats WHERE user_id = ?)
                 GROUP BY cr.id
-                ORDER BY is_pinned DESC, timestamp DESC
+                ORDER BY is_pinned DESC, CASE WHEN timestamp IS NULL THEN 1 ELSE 0 END ASC, COALESCE(timestamp, room_created_at) DESC, cr.id DESC
             `;
             const [rows] = await db.promise().query(sql, [userId, userId, userId, userId, userId, userId, userId, userId, userId, userId, userId]);
 
@@ -203,7 +207,9 @@ exports.getChats = async (req, res) => {
                     id: r.id,
                     name: name || 'Unnamed Room',
                     lastMessage: lastMsg,
-                    timestamp: r.timestamp || new Date(),
+                    timestamp: r.timestamp || null,
+                    roomCreatedAt: r.room_created_at || null,
+                    hasMessages: Boolean(r.timestamp),
                     avatar: avatar,
                     unread: r.unread || 0,
                     isGroup: r.type === 'group_broadcast' || r.type === 'group' || r.type === 'community',

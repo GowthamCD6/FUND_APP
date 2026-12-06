@@ -1,6 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { makeRequest, resolveMediaUrl } from '../../../../api/apiClient.js';
 import { useAuth } from '../../../../context/AuthContext.jsx';
+import {
+  applyIncomingMessageToChats,
+  formatChatListTime,
+  sortChatsWhatsAppStyle,
+} from '../../../../utils/chatSortUtils.js';
 import {
   Search as RiSearchLine, RefreshCw as RiRefreshLine, Plus as RiAddLine,
   Users as RiGroupLine, User as RiUserLine, Bot as RiBotLine, MoreVertical as RiMore2Fill,
@@ -10,10 +15,15 @@ import {
 const ChatList = ({ onSelectChat, selectedChatId }) => {
   const { user } = useAuth();
   const [chats, setChats] = useState([]);
-  const [filteredChats, setFilteredChats] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [showDropdown, setShowDropdown] = useState(false);
+  const selectedChatIdRef = useRef(selectedChatId);
+  const syncTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    selectedChatIdRef.current = selectedChatId;
+  }, [selectedChatId]);
 
   const loadChats = async (showLoading = false) => {
     try {
@@ -22,7 +32,6 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
       const data = await response.json();
       if (data.success) {
         setChats(data.chats || []);
-        applyFilters(data.chats || [], searchQuery);
       }
     } catch (error) {
       console.error('Error fetching chats:', error);
@@ -36,46 +45,58 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
     const interval = setInterval(() => {
       loadChats(false);
     }, 5000);
-    return () => clearInterval(interval);
-  }, [user, searchQuery]);
 
-  const applyFilters = (chatList, query) => {
-    let filtered = [...chatList];
-    if (query.trim() !== '') {
+    const scheduleSilentSync = () => {
+      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+      syncTimeoutRef.current = setTimeout(() => {
+        loadChats(false);
+      }, 400);
+    };
+
+    const handleRealtimeChatUpdate = (e) => {
+      const msgData = e?.detail;
+      if (!msgData) return;
+      setChats((prev) => {
+        const { chats: nextChats, matched } = applyIncomingMessageToChats(prev, msgData, {
+          currentUserId: user?.id || user?.userId,
+          activeChatId: selectedChatIdRef.current,
+        });
+        scheduleSilentSync();
+        return matched ? nextChats : prev;
+      });
+    };
+
+    window.addEventListener('dk-chat-list-update', handleRealtimeChatUpdate);
+
+    return () => {
+      clearInterval(interval);
+      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+      window.removeEventListener('dk-chat-list-update', handleRealtimeChatUpdate);
+    };
+  }, [user]);
+
+  const filteredChats = useMemo(() => {
+    let filtered = [...chats];
+    const query = searchQuery.trim().toLowerCase();
+    if (query !== '') {
       filtered = filtered.filter(chat =>
-        (chat.name || '').toLowerCase().includes(query.toLowerCase()) ||
-        (chat.lastMessage || '').toLowerCase().includes(query.toLowerCase())
+        (chat.name || '').toLowerCase().includes(query) ||
+        (chat.lastMessage || '').toLowerCase().includes(query)
       );
     }
-    filtered.sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
-    setFilteredChats(filtered);
-  };
+    return sortChatsWhatsAppStyle(filtered);
+  }, [chats, searchQuery]);
 
   const handleSearch = (e) => {
-    const text = e.target.value;
-    setSearchQuery(text);
-    applyFilters(chats, text);
+    setSearchQuery(e.target.value);
   };
 
-  const formatTime = (dateInput) => {
-    if (!dateInput) return '';
-    const date = new Date(dateInput);
-    const now = new Date();
-    const diffInMinutes = Math.floor((now - date) / 60000);
-
-    if (diffInMinutes < 1) return 'now';
-    if (diffInMinutes < 60) return `${diffInMinutes}m`;
-    
-    const diffInHours = Math.floor(diffInMinutes / 60);
-    if (diffInHours < 24) return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-
-    const diffInDays = Math.floor(diffInMinutes / 1440);
-    if (diffInDays < 7) return `${diffInDays}d`;
-
-    return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  };
+  const formatTime = (chatOrDate) => formatChatListTime(chatOrDate);
 
   const handleChatPress = (chat) => {
+    if (chat.unread > 0) {
+      setChats(prev => prev.map(c => c.id === chat.id ? { ...c, unread: 0 } : c));
+    }
     onSelectChat({
       chatId: chat.id,
       chatName: chat.name,
@@ -167,7 +188,7 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
                       </span>
                     )}
                   </span>
-                  <span className="chat-item-time">{formatTime(chat.timestamp)}</span>
+                  <span className="chat-item-time">{formatTime(chat)}</span>
                 </div>
                 <div className="chat-item-bottom">
                   <span className="chat-item-msg">{chat.lastMessage}</span>

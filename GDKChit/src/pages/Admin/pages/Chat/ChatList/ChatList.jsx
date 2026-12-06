@@ -15,6 +15,7 @@ import {
   Animated,
   Modal,
   Alert,
+  DeviceEventEmitter,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -22,6 +23,11 @@ import { launchCamera } from 'react-native-image-picker';
 import styles from './ChatListStyles';
 import ApiService from '../../../../../services/ApiService';
 import ChatScreen from '../ChatScreen/ChatScreen';
+import {
+  applyIncomingMessageToChats,
+  formatChatListTime,
+  sortChatsWhatsAppStyle,
+} from '../../../../../utils/chatSortUtils';
 
 const getAvatarUrl = (avatarPath) => {
   if (!avatarPath || typeof avatarPath !== 'string') return null;
@@ -85,11 +91,14 @@ const ChatList = ({ navigation }) => {
   const [showOptionsModal, setShowOptionsModal] = useState(false);
 
   const ws = useRef(null);
+  const openChatRef = useRef(null);
+  const currentUserIdRef = useRef(null);
+  const syncTimeoutRef = useRef(null);
 
-  // Load chats from API
-  const loadChats = async () => {
+  // Load chats from API (silent by default on real-time refreshes to avoid list flicker)
+  const loadChats = async (showSpinner = false) => {
     try {
-      setLoading(true);
+      if (showSpinner) setLoading(true);
       const response = await ApiService.makeRequest('/chats');
       const data = await response.json();
       if (data.success) {
@@ -101,6 +110,33 @@ const ChatList = ({ navigation }) => {
       setLoading(false);
       setRefreshing(false);
     }
+  };
+
+  useEffect(() => {
+    openChatRef.current = openChat;
+  }, [openChat]);
+
+  const scheduleSilentRefresh = () => {
+    if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+    syncTimeoutRef.current = setTimeout(() => {
+      loadChats(false);
+    }, 450);
+  };
+
+  const handleIncomingChatUpdate = (msgData) => {
+    if (!msgData) return;
+    setChats((prev) => {
+      const { chats: nextChats, matched } = applyIncomingMessageToChats(prev, msgData, {
+        currentUserId: currentUserIdRef.current,
+        activeOpenChatId: openChatRef.current?.chatId,
+      });
+      if (!matched) {
+        scheduleSilentRefresh();
+        return prev;
+      }
+      scheduleSilentRefresh();
+      return nextChats;
+    });
   };
 
   useEffect(() => {
@@ -146,10 +182,14 @@ const ChatList = ({ navigation }) => {
   };
 
   useEffect(() => {
-    loadChats();
+    loadChats(true);
+
+    const chatUpdateSub = DeviceEventEmitter.addListener('CHAT_LIST_MESSAGE_UPDATE', (msgData) => {
+      handleIncomingChatUpdate(msgData);
+    });
 
     const unsubscribe = navigation?.addListener ? navigation.addListener('focus', () => {
-      loadChats();
+      loadChats(false);
     }) : () => {};
 
     // Setup WebSocket
@@ -162,6 +202,7 @@ const ChatList = ({ navigation }) => {
         if (!token) return;
 
         const userId = parseJwtUserId(token);
+        currentUserIdRef.current = userId;
         const userType = userRole || 'Admin';
         
         let wsUrl = ApiService.baseURL ? ApiService.baseURL.replace(/^http/, 'ws') : 'wss://api.fund.gowthamcd.in/api';
@@ -177,8 +218,10 @@ const ChatList = ({ navigation }) => {
         const handleWsMessage = (event) => {
           try {
             const payload = JSON.parse(event.data);
-            if (payload.type === 'new_message_notification' || payload.type === 'new_message' || payload.type === 'user_presence') {
-              loadChats();
+            if (payload.type === 'new_message_notification' || payload.type === 'new_message') {
+              handleIncomingChatUpdate(payload.data);
+            } else if (payload.type === 'user_presence') {
+              loadChats(false);
             }
           } catch (e) {
             console.error('Error parsing WS message:', e);
@@ -202,6 +245,8 @@ const ChatList = ({ navigation }) => {
     setupWebSocket();
 
     return () => {
+      chatUpdateSub?.remove?.();
+      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
       if (typeof unsubscribe === 'function') unsubscribe();
       if (ws.current) {
         try { ws.current.close(); } catch (e) { }
@@ -211,7 +256,7 @@ const ChatList = ({ navigation }) => {
 
   const handleRefresh = () => {
     setRefreshing(true);
-    loadChats();
+    loadChats(false);
   };
 
   const handleSearch = (text) => {
@@ -253,21 +298,8 @@ const ChatList = ({ navigation }) => {
       );
     }
 
-    // Apply sort (pinned first)
-    filtered.sort((a, b) => {
-      if (a.pinned && !b.pinned) return -1;
-      if (!a.pinned && b.pinned) return 1;
-
-      if (sortMode === 'unread') {
-        return (b.unread || 0) - (a.unread || 0);
-      } else if (sortMode === 'name') {
-        return (a.name || '').localeCompare(b.name || '');
-      } else {
-        return new Date(b.timestamp || 0) - new Date(a.timestamp || 0);
-      }
-    });
-
-    return filtered;
+    // WhatsApp sort: pinned first, then latest message timestamp descending
+    return sortChatsWhatsAppStyle(filtered, sortMode);
   }, [chats, searchQuery, activeFilter, sortMode, pinnedChats, mutedChats, archivedChats]);
 
   const handleFilterChange = (filter) => {
@@ -294,29 +326,7 @@ const ChatList = ({ navigation }) => {
     Alert.alert('Sort Order', `Sorted by: ${labels[nextMode]}`);
   };
 
-  const formatTime = (dateInput) => {
-    if (!dateInput) return '';
-    // Ensure UTC parsing — DB returns strings without 'Z'
-    const str = dateInput instanceof Date ? null : String(dateInput).trim();
-    const date = dateInput instanceof Date
-      ? dateInput
-      : new Date(str.endsWith('Z') ? str : str + 'Z');
-    if (isNaN(date.getTime())) return '';
-
-    const now = new Date();
-    const diffInMinutes = Math.floor((now - date) / 60000);
-
-    if (diffInMinutes < 1) return 'now';
-    if (diffInMinutes < 60) return `${diffInMinutes}m`;
-
-    const diffInHours = Math.floor(diffInMinutes / 60);
-    if (diffInHours < 24) return `${diffInHours}h`;
-
-    const diffInDays = Math.floor(diffInMinutes / 1440);
-    if (diffInDays < 7) return `${diffInDays}d`;
-
-    return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-  };
+  const formatTime = (chatOrDate) => formatChatListTime(chatOrDate);
 
   const handleChatPress = (chat) => {
     setSelectedChat(chat.id);
@@ -330,10 +340,10 @@ const ChatList = ({ navigation }) => {
   };
 
   const handleBackFromChat = () => {
-    // Return to chat list and refresh to update unread counts
+    // Return to chat list and refresh silently to update unread counts
     setOpenChat(null);
     setSelectedChat(null);
-    loadChats();
+    loadChats(false);
   };
 
   // ===== WhatsApp Features Logic =====
@@ -678,7 +688,7 @@ const ChatList = ({ navigation }) => {
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 {isMuted && <MaterialCommunityIcons name="bell-off" size={14} color="#9CA3AF" style={{ marginRight: 4 }} />}
                 <Text style={[styles.timestamp, isUnread && styles.timestampUnread]}>
-                  {formatTime(item.timestamp)}
+                  {formatTime(item)}
                 </Text>
               </View>
             </View>
@@ -1227,6 +1237,7 @@ const ChatList = ({ navigation }) => {
         <>
           <FlatList
             data={filteredChats}
+            extraData={`${sortMode}-${pinnedChats.length}-${filteredChats[0]?.id || ''}-${filteredChats[0]?.timestamp || ''}`}
             renderItem={renderChat}
             keyExtractor={(item) => item.id.toString()}
             scrollEnabled={true}

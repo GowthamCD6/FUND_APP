@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { makeRequest, API_URL, tokenStore } from '../../../../api/apiClient.js';
 import { useAuth } from '../../../../context/AuthContext.jsx';
+import { parseChatTimestampMs } from '../../../../utils/chatSortUtils.js';
 import { 
   Users as RiGroupLine, 
   User as RiUserLine, 
@@ -106,7 +107,7 @@ const ChatScreen = ({ chat, onBack }) => {
           id: msg.id,
           sender: msg.sender_type === 'Admin' ? 'user' : 'other',
           text: msg.message,
-          timestamp: new Date(msg.created_at),
+          timestamp: new Date(parseChatTimestampMs(msg.created_at) || Date.now()),
           isRead: msg.read_at !== null,
           status: msg.read_at !== null ? 'read' : 'delivered',
           senderName: msg.sender_name,
@@ -182,6 +183,14 @@ const ChatScreen = ({ chat, onBack }) => {
       
       if (data.success) {
         setMessages(prev => prev.map(msg => msg.id === tempId ? { ...msg, id: data.data.id, status: 'read', isRead: true } : msg));
+        window.dispatchEvent(new CustomEvent('dk-chat-list-update', {
+          detail: data.data || {
+            roomId: chat.chatId,
+            message: newMessage.text,
+            created_at: new Date().toISOString(),
+            senderId: user?.id || user?.userId,
+          },
+        }));
         loadMessages(false);
       }
     } catch (error) {

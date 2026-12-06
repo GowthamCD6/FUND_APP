@@ -178,6 +178,9 @@ class GlobalNotificationService {
       case 'new_message_notification':
       case 'new_message': {
         if (!data) return;
+        // Broadcast to mounted chat lists immediately so the updated room moves to the top
+        DeviceEventEmitter.emit('CHAT_LIST_MESSAGE_UPDATE', data);
+
         const msgRoomId = String(data.roomId || data.room_id || '');
         const senderId = Number(data.senderId || data.sender_id || 0);
 

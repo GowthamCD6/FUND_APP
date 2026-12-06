@@ -106,8 +106,10 @@ class WebNotificationService {
             this.playNotificationSound();
             this.showBrowserNotification(title, message);
             window.dispatchEvent(new CustomEvent('dk-realtime-notification', { detail: payload.data }));
-          } else if (payload.type === 'new_message_notification') {
+          } else if (payload.type === 'new_message_notification' || payload.type === 'new_message') {
             const d = payload.data || {};
+            window.dispatchEvent(new CustomEvent('dk-chat-list-update', { detail: d }));
+            if (payload.type === 'new_message') return;
             if (Number(d.senderId || d.sender_id) === Number(this.userId)) return;
             const sender = d.sender_name || d.senderName || 'DK Chit Bot';
             const body = d.message || d.text || 'New notification message';
