@@ -1,0 +1,42 @@
+.gdk-brand-logo {
+  display: block;
+  flex-shrink: 0;
+  --brand-start: #2e7d32;
+  --brand-end: #1b3322;
+  --brand-ring: #d4af37;
+  --brand-fg: #faf8f2;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), filter 0.25s ease;
+}
+
+.gdk-brand-stop-start {
+  stop-color: var(--brand-start);
+  transition: stop-color 0.25s ease;
+}
+
+.gdk-brand-stop-end {
+  stop-color: var(--brand-end);
+  transition: stop-color 0.25s ease;
+}
+
+.gdk-brand-circle {
+  stroke: var(--brand-ring);
+  transition: stroke 0.25s ease;
+}
+
+.gdk-brand-monogram {
+  fill: var(--brand-fg);
+  transition: fill 0.25s ease;
+}
+
+/* Adapt automatically on dark headers, footers, login hero, and dark surfaces */
+.lx-nav[data-scrolled='true'] .gdk-brand-logo,
+.lx[data-menu='true'] .gdk-brand-logo,
+.lx-footer .gdk-brand-logo,
+[data-theme='dark'] .gdk-brand-logo,
+.login-container .gdk-brand-logo {
+  --brand-start: #1b3322;
+  --brand-end: #0d2b22;
+  --brand-ring: #e5c158;
+  --brand-fg: #faf8f2;
+  filter: drop-shadow(0 2px 10px rgba(212, 175, 55, 0.32));
+}

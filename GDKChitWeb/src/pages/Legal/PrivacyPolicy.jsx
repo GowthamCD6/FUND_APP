@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { ArrowLeft, FileText, Printer } from 'lucide-react';
-import brandLogo from '../../assets/logo_crop.png';
+import BrandLogo from '../../components/BrandLogo/BrandLogo.jsx';
 import Footer from '../../components/Footer/Footer.jsx';
 import './PrivacyPolicy.css';
 
@@ -62,7 +62,7 @@ const PrivacyPolicy = () => {
       <header className="pp-header">
         <div className="pp-header__inner">
           <button type="button" className="pp-brand" onClick={() => navigate('/')}>
-            <img src={brandLogo} alt="GDK Chit Funds" className="pp-brand__logo" />
+            <BrandLogo alt="GDK Chit Funds" className="pp-brand__logo" />
             <div className="pp-brand__meta">
               <span className="pp-brand__tamil">ஸ்ரீ பெரியநாயகி அம்மன்</span>
               <span className="pp-brand__name">GDK CHIT FUNDS</span>

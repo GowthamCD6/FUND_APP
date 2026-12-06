@@ -51,16 +51,14 @@
 .sidebar-brand-logo-wrap {
   width: 42px;
   height: 42px;
-  border-radius: 10px;
-  background: #F4F6F4;
-  border: 1px solid #E2E8F0;
+  border-radius: 50%;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   overflow: hidden;
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.05);
-  padding: 3px;
+  box-shadow: 0 2px 8px rgba(27, 51, 34, 0.16);
 }
 
 .sidebar-brand-logo-img {

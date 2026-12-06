@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, Clock, Mail, MapPin, Phone, ShieldCheck } from 'lucide-react';
-import brandLogo from '../../assets/logo_crop.png';
+import BrandLogo from '../BrandLogo/BrandLogo.jsx';
 import './Footer.css';
 
 const Footer = ({ onSectionClick, onPortalClick }) => {
@@ -33,7 +33,7 @@ const Footer = ({ onSectionClick, onPortalClick }) => {
         {/* Left Column: Brand Identity, Regulatory Badge & Inspiring Quote */}
         <div className="lx-footer__brand">
           <div className="lx-footer__brandRow">
-            <img src={brandLogo} alt="GDK Chit Funds Emblem" className="lx-footer__brand-logo" />
+            <BrandLogo alt="GDK Chit Funds Emblem" className="lx-footer__brand-logo" />
             <div className="lx-footer__brand-text">
               <span className="lx-footer__tamil">ஸ்ரீ பெரியநாயகி அம்மன்</span>
               <h3 className="lx-footer__brand-name">GDK CHIT FUNDS</h3>

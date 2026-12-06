@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import './Login.css';
+import BrandLogo from '../../components/BrandLogo/BrandLogo.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import {
   Smartphone as RiSmartphoneLine, Phone as RiPhoneLine, Lock as RiLockLine, Key as RiKeyLine,
@@ -48,7 +49,7 @@ const Login = () => {
         <div className="hero-content">
           <div className="logo-section">
             <div className="logo">
-               <span style={{ fontSize: '26px', fontWeight: '800', color: '#059669', letterSpacing: '-1px' }}>GDK</span>
+              <BrandLogo alt="GDK Chit Fund" style={{ width: '100%', height: '100%' }} />
             </div>
           </div>
           <div className="company-name">GDK Chit Fund</div>

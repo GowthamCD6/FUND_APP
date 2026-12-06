@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { makeRequest, safeJson } from '../../api/apiClient.js';
-import logoImg from '../../assets/logo.png';
+import BrandLogo from '../BrandLogo/BrandLogo.jsx';
 import './DefaultSidebar.css';
 import {
   LayoutDashboard, BarChart3, Zap, AlertTriangle,
@@ -417,7 +417,7 @@ const DefaultSidebar = () => {
       <div className="sidebar-brand-header">
         <NavLink to={isAdmin ? "/admin/dashboard" : "/user/home"} className="sidebar-brand-main" onClick={() => setIsMobileMenuOpen(false)}>
           <div className="sidebar-brand-logo-wrap">
-            <img src={logoImg} alt="GDK Chit Fund" className="sidebar-brand-logo-img" />
+            <BrandLogo alt="GDK Chit Fund" className="sidebar-brand-logo-img" />
           </div>
           <div className="sidebar-brand-text">
             <span className="sidebar-brand-title">GDK CHIT FUNDS</span>

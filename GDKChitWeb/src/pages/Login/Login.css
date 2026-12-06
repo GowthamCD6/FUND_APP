@@ -52,15 +52,15 @@
 }
 
 .logo {
-  width: 90px;
-  height: 80px;
-  border-radius: 20px;
-  background: white;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 @keyframes fadeInUp {

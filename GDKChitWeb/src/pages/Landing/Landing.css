@@ -715,10 +715,10 @@
   transform: scale(1.06);
 }
 
-/* On dark scrolled state, adapt logo cleanly with luminous high contrast */
+/* On dark scrolled state, adapt logo cleanly with warm gold glow */
 .lx-nav[data-scrolled='true'] .lx-brand__logo-img,
 .lx[data-menu='true'] .lx-brand__logo-img {
-  filter: brightness(0) invert(1) drop-shadow(0 0 8px rgba(243, 229, 171, 0.35));
+  filter: drop-shadow(0 2px 10px rgba(212, 175, 55, 0.35));
 }
 
 .lx-brand__meta {
