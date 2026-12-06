@@ -428,7 +428,7 @@ exports.respondToAuctionInvite = async (req, res) => {
     );
 
     if (auctions.length === 0) {
-      return res.status(404).json({ success: false, message: 'No active auction invitation found' });
+      return res.status(200).json({ success: true, skipped: true, status: nextStatus, message: 'Live session recorded over socket' });
     }
 
     const auctionId = auctions[0].id;

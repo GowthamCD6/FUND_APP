@@ -24,6 +24,7 @@ router.post('/fcm-token', authenticateToken, notificationsController.saveFCMToke
 router.post('/fcm-token/delete', authenticateToken, notificationsController.deleteFCMToken);
 router.delete('/fcm-token', authenticateToken, notificationsController.deleteFCMToken);
 router.post('/save-location', authenticateToken, locationController.saveLocation);
+router.post('/location', authenticateToken, locationController.saveLocation);
 router.get('/location', authenticateToken, locationController.getMyLocation);
 router.get('/locations', authenticateToken, locationController.getMyLocation);
 router.get('/admins/locations', authenticateToken, locationController.getAdminLocations);
@@ -32,6 +33,8 @@ router.post('/groups/join', authenticateToken, groupController.joinGroup);
 router.get('/preferences', authenticateToken, preferencesController.getPreferences);
 router.put('/preferences', authenticateToken, preferencesController.updatePreferences);
 router.get('/rate-app', authenticateToken, ratingsController.submitRating);
+router.post('/rate-app', authenticateToken, ratingsController.submitRating);
+router.post('/rate', authenticateToken, ratingsController.submitRating);
 router.get('/my-rating', authenticateToken, ratingsController.getMyRating);
 router.get('/auctions/active', authenticateToken, groupController.checkActiveAuction);
 router.post('/auctions/respond', authenticateToken, groupController.respondToAuctionInvite);

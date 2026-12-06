@@ -100,7 +100,7 @@ const OfficeLocationPage = () => {
     setSaving(true);
     setErrorMsg('');
     try {
-      const res = await makeRequest('/user/location', {
+      const res = await makeRequest('/user/save-location', {
         method: 'POST',
         body: JSON.stringify({
           latitude: currentLocation.latitude,

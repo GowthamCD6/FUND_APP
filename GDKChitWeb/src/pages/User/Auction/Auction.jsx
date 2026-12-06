@@ -466,17 +466,6 @@ const UserAuction = () => {
       const idempotencyKey = `${currentUserId || 'u'}-${selectedGroup?.id}-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
 
       AuctionWebSocketService.placeBid(selectedGroup.id, targetBid, idempotencyKey);
-
-      makeRequest('/user/auctions/bid', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          groupId: selectedGroup.id,
-          bidAmount: targetBid,
-          idempotencyKey,
-        }),
-      }).catch(() => {});
-
       setBidInput('');
     } catch (err) {
       alert('Failed to place bid. Please try again.');
