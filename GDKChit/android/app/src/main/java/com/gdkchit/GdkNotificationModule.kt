@@ -4,6 +4,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ComponentName
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -28,12 +29,158 @@ class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
     companion object {
         const val MODULE_NAME = "GdkNotification"
         // Versioned channel IDs (Android channels are immutable once created)
-        const val CHANNEL_AUCTIONS = "gdk_auctions_v2"
-        const val CHANNEL_PAYMENTS = "gdk_payments_v2"
-        const val CHANNEL_ANNOUNCEMENTS = "gdk_announcements_v2"
+        const val CHANNEL_AUCTIONS = "gdk_auctions_v3"
+        const val CHANNEL_PAYMENTS = "gdk_payments_v3"
+        const val CHANNEL_ANNOUNCEMENTS = "gdk_announcements_v3"
 
         private var instance: GdkNotificationModule? = null
         private var pendingIntentData: WritableMap? = null
+
+        fun postSystemNotification(
+            context: Context,
+            title: String,
+            message: String,
+            channelId: String?,
+            extrasMap: Map<String, Any?> = emptyMap()
+        ): Int {
+            ensureChannelsExist(context)
+
+            val targetChannel = when (channelId) {
+                CHANNEL_AUCTIONS, "gdk_auctions", "gdk_auctions_v2" -> CHANNEL_AUCTIONS
+                CHANNEL_PAYMENTS, "gdk_payments", "gdk_payments_v2" -> CHANNEL_PAYMENTS
+                else -> CHANNEL_ANNOUNCEMENTS
+            }
+
+            val notificationId = System.currentTimeMillis().toInt()
+            val intent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra("from_gdk_notification", true)
+                putExtra("notification_id", notificationId)
+                putExtra("title", title)
+                putExtra("message", message)
+
+                for ((key, value) in extrasMap) {
+                    when (value) {
+                        is String -> putExtra(key, value)
+                        is Boolean -> putExtra(key, value)
+                        is Number -> putExtra(key, value.toString())
+                        null -> {}
+                        else -> putExtra(key, value.toString())
+                    }
+                }
+            }
+
+            val pendingIntent = PendingIntent.getActivity(
+                context,
+                notificationId,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+
+            val smallIconResId = context.resources.getIdentifier(
+                "ic_launcher",
+                "mipmap",
+                context.packageName
+            ).let { if (it != 0) it else android.R.drawable.ic_dialog_info }
+
+            val builder = NotificationCompat.Builder(context, targetChannel)
+                .setSmallIcon(smallIconResId)
+                .setContentTitle(title)
+                .setContentText(message)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setDefaults(NotificationCompat.DEFAULT_LIGHTS or NotificationCompat.DEFAULT_VIBRATE)
+                .setAutoCancel(true)
+                .setContentIntent(pendingIntent)
+
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                builder.setSound(getCustomSoundUri(context))
+            }
+
+            if (targetChannel == CHANNEL_AUCTIONS) {
+                builder.setCategory(NotificationCompat.CATEGORY_EVENT)
+            } else if (targetChannel == CHANNEL_PAYMENTS) {
+                builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
+            }
+
+            NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+            return notificationId
+        }
+
+        private fun getCustomSoundUri(context: Context): Uri {
+            return try {
+                Uri.parse("${ContentResolver.SCHEME_ANDROID_RESOURCE}://${context.packageName}/${R.raw.dk_notification}")
+            } catch (_: Exception) {
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            }
+        }
+
+        fun ensureChannelsExist(context: Context) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val notificationManager =
+                    context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+                val legacyChannels = listOf(
+                    "gdk_auctions", "gdk_payments", "gdk_announcements",
+                    "gdk_auctions_v2", "gdk_payments_v2", "gdk_announcements_v2"
+                )
+                for (legacyId in legacyChannels) {
+                    try {
+                        notificationManager.deleteNotificationChannel(legacyId)
+                    } catch (_: Exception) {
+                    }
+                }
+
+                val customSoundUri = getCustomSoundUri(context)
+                val audioAttributes = AudioAttributes.Builder()
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .build()
+
+                val auctionChannel = NotificationChannel(
+                    CHANNEL_AUCTIONS,
+                    "Live Auction Alerts",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "High-priority alerts when chit auctions go live, bidding starts, or concludes."
+                    enableLights(true)
+                    lightColor = Color.parseColor("#6B46C1")
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 320, 140, 320)
+                    setSound(customSoundUri, audioAttributes)
+                }
+
+                val paymentChannel = NotificationChannel(
+                    CHANNEL_PAYMENTS,
+                    "Payment & Overdue Alerts",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Daily overdue reminders, payment due dates, and receipt confirmations."
+                    enableLights(true)
+                    lightColor = Color.parseColor("#E5C158")
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 260, 120, 260)
+                    setSound(customSoundUri, audioAttributes)
+                }
+
+                val announcementChannel = NotificationChannel(
+                    CHANNEL_ANNOUNCEMENTS,
+                    "DK Chit Bot & Announcements",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Real-time DK Chit Bot updates, chat alerts, and general announcements."
+                    enableLights(true)
+                    lightColor = Color.parseColor("#6B46C1")
+                    enableVibration(true)
+                    vibrationPattern = longArrayOf(0, 220, 100, 220)
+                    setSound(customSoundUri, audioAttributes)
+                }
+
+                notificationManager.createNotificationChannels(
+                    listOf(auctionChannel, paymentChannel, announcementChannel)
+                )
+            }
+        }
 
         fun handleNotificationIntent(intent: Intent?) {
             if (intent == null) return
@@ -91,69 +238,32 @@ class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
      * Deletes legacy channels if present.
      */
     private fun createNotificationChannels() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val notificationManager =
-                reactContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        ensureChannelsExist(reactContext.applicationContext)
+    }
 
-            // Clean up old unversioned channels
-            try {
-                notificationManager.deleteNotificationChannel("gdk_auctions")
-                notificationManager.deleteNotificationChannel("gdk_payments")
-                notificationManager.deleteNotificationChannel("gdk_announcements")
-            } catch (e: Exception) {
-                // Ignore if not present
-            }
-
-            val defaultSoundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            val audioAttributes = AudioAttributes.Builder()
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
-                .build()
-
-            // 1. Live Auction Alerts Channel v2 (High Importance, Urgent Vibration, Purple LED, Heads-up)
-            val auctionChannel = NotificationChannel(
-                CHANNEL_AUCTIONS,
-                "Live Auction Alerts",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "High-priority alerts when chit auctions go live, bidding starts, or concludes."
-                enableLights(true)
-                lightColor = Color.parseColor("#6B46C1") // Purple
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 400, 200, 400, 200, 400)
-                setSound(defaultSoundUri, audioAttributes)
-            }
-
-            // 2. Payment Reminders Channel v2 (High Importance, Emerald LED)
-            val paymentChannel = NotificationChannel(
-                CHANNEL_PAYMENTS,
-                "Payment Reminders",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Reminders for chit fund installment due dates, payouts, and receipt confirmations."
-                enableLights(true)
-                lightColor = Color.parseColor("#10B981") // Emerald Green
-                enableVibration(true)
-                vibrationPattern = longArrayOf(0, 300, 150, 300)
-                setSound(defaultSoundUri, audioAttributes)
-            }
-
-            // 3. Announcements Channel v2 (Default Importance, Blue LED)
-            val announcementChannel = NotificationChannel(
-                CHANNEL_ANNOUNCEMENTS,
-                "Announcements & Updates",
-                NotificationManager.IMPORTANCE_DEFAULT
-            ).apply {
-                description = "General chit fund announcements, notices, and dividend updates."
-                enableLights(true)
-                lightColor = Color.parseColor("#3B82F6") // Blue
-                setSound(defaultSoundUri, audioAttributes)
-            }
-
-            notificationManager.createNotificationChannels(
-                listOf(auctionChannel, paymentChannel, announcementChannel)
-            )
+    @ReactMethod
+    fun setBackgroundAuth(token: String?, apiUrl: String?) {
+        val context = reactContext.applicationContext
+        val prefs = context.getSharedPreferences(BackgroundNotificationJobService.PREFS_NAME, Context.MODE_PRIVATE)
+        if (!token.isNullOrBlank() && !apiUrl.isNullOrBlank()) {
+            prefs.edit()
+                .putString(BackgroundNotificationJobService.KEY_AUTH_TOKEN, token)
+                .putString(BackgroundNotificationJobService.KEY_API_URL, apiUrl)
+                .apply()
+            BackgroundNotificationJobService.schedule(context)
         }
+    }
+
+    @ReactMethod
+    fun clearBackgroundAuth() {
+        val context = reactContext.applicationContext
+        val prefs = context.getSharedPreferences(BackgroundNotificationJobService.PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit()
+            .remove(BackgroundNotificationJobService.KEY_AUTH_TOKEN)
+            .remove(BackgroundNotificationJobService.KEY_API_URL)
+            .remove(BackgroundNotificationJobService.KEY_SEEN_KEYS)
+            .apply()
+        BackgroundNotificationJobService.cancel(context)
     }
 
     @ReactMethod
@@ -165,70 +275,27 @@ class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
         promise: Promise
     ) {
         try {
-            val targetChannel = when (channelId) {
-                CHANNEL_AUCTIONS, "gdk_auctions" -> CHANNEL_AUCTIONS
-                CHANNEL_PAYMENTS, "gdk_payments" -> CHANNEL_PAYMENTS
-                else -> CHANNEL_ANNOUNCEMENTS
-            }
-
-            val context = reactContext.applicationContext
-            val notificationId = notificationIdCounter.incrementAndGet()
-
-            // Build launch intent
-            val intent = Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                putExtra("from_gdk_notification", true)
-                putExtra("notification_id", notificationId)
-                putExtra("title", title)
-                putExtra("message", message)
-
-                data?.let { readableMap ->
-                    val iterator = readableMap.keySetIterator()
-                    while (iterator.hasNextKey()) {
-                        val key = iterator.nextKey()
-                        when (readableMap.getType(key)) {
-                            ReadableType.String -> putExtra(key, readableMap.getString(key))
-                            ReadableType.Number -> putExtra(key, readableMap.getDouble(key).toString())
-                            ReadableType.Boolean -> putExtra(key, readableMap.getBoolean(key))
-                            else -> putExtra(key, readableMap.getString(key))
-                        }
+            val extrasMap = mutableMapOf<String, Any?>()
+            data?.let { readableMap ->
+                val iterator = readableMap.keySetIterator()
+                while (iterator.hasNextKey()) {
+                    val key = iterator.nextKey()
+                    when (readableMap.getType(key)) {
+                        ReadableType.String -> extrasMap[key] = readableMap.getString(key)
+                        ReadableType.Number -> extrasMap[key] = readableMap.getDouble(key).toString()
+                        ReadableType.Boolean -> extrasMap[key] = readableMap.getBoolean(key)
+                        else -> extrasMap[key] = readableMap.getString(key)
                     }
                 }
             }
 
-            val pendingIntent = PendingIntent.getActivity(
-                context,
-                notificationId,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            val notificationId = postSystemNotification(
+                context = reactContext.applicationContext,
+                title = title,
+                message = message,
+                channelId = channelId,
+                extrasMap = extrasMap
             )
-
-            val smallIconResId = context.resources.getIdentifier(
-                "ic_launcher",
-                "mipmap",
-                context.packageName
-            ).let { if (it != 0) it else android.R.drawable.ic_dialog_info }
-
-            // Using CATEGORY_EVENT / CATEGORY_REMINDER to comply with Play Store policies
-            // (eliminates restricted USE_FULL_SCREEN_INTENT and CATEGORY_ALARM)
-            val builder = NotificationCompat.Builder(context, targetChannel)
-                .setSmallIcon(smallIconResId)
-                .setContentTitle(title)
-                .setContentText(message)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setDefaults(NotificationCompat.DEFAULT_ALL)
-                .setAutoCancel(true)
-                .setContentIntent(pendingIntent)
-
-            if (targetChannel == CHANNEL_AUCTIONS) {
-                builder.setCategory(NotificationCompat.CATEGORY_EVENT)
-            } else if (targetChannel == CHANNEL_PAYMENTS) {
-                builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
-            }
-
-            val notificationManager = NotificationManagerCompat.from(context)
-            notificationManager.notify(notificationId, builder.build())
 
             val result = Arguments.createMap()
             result.putInt("notificationId", notificationId)

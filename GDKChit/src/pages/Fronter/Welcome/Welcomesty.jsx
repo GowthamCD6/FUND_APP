@@ -11,23 +11,13 @@ const styles = StyleSheet.create({
     padding: 20,
     backgroundColor: '#fff',
   },
-    brandLockup: {
-        alignItems: "center",
-        marginBottom: 16,
-    },
-    brandLogo: {
-        width: 68,
-        height: 68,
-        borderRadius: 34,
-        marginBottom: 10,
-    },
     title: {
         fontFamily: "DMSans-Regular",
-        color: "#1E1B4B",
-        fontSize: 26,
-        fontWeight: "800",
+        color: "#4A5E6D",
+        fontSize: 24,
+        fontWeight: "900",
         textAlign: "center",
-        letterSpacing: -0.3,
+        marginBottom: 20,
     },
     image: {
         resizeMode: "contain",
@@ -55,7 +45,7 @@ const styles = StyleSheet.create({
         width: 211,
         height: 40,
         justifyContent: "center",
-        backgroundColor: "#6B46C1",
+        backgroundColor: "#2842C4",
         borderRadius: 8,
     },
     btntext: {

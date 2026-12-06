@@ -107,10 +107,10 @@ export const AuthProvider = ({ children }) => {
 
         return response;
       } else {
-        throw new Error(response.message || 'Login failed');
+        return response || { success: false, message: 'Login failed' };
       }
     } catch (error) {
-      console.error('AuthContext login error:', error.message);
+      console.log('AuthContext login issue:', error?.message);
       throw error;
     }
   };

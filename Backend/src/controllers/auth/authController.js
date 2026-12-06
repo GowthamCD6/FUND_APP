@@ -90,44 +90,74 @@ exports.login = async (req, res) => {
     if (user.role === 'User') {
       const incomingDeviceId = deviceId ? String(deviceId).trim() : null;
 
-      if (incomingDeviceId) {
-        if (!user.bound_device_id || user.device_status === 'UNBOUND' || user.device_status === 'REVOKED') {
-          // Case 1: First login or device session was revoked by Admin -> Bind new device
-          const cleanDeviceName = deviceName || deviceModel || (devicePlatform ? `${devicePlatform} Device` : 'Mobile App Device');
-          await db.promise().query(
-            `UPDATE users 
-             SET bound_device_id = ?, device_name = ?, device_platform = ?, device_model = ?, 
-                 device_bound_at = NOW(), device_last_login = NOW(), device_status = 'BOUND' 
-             WHERE id = ?`,
-            [incomingDeviceId, cleanDeviceName, devicePlatform || 'Mobile', deviceModel || null, user.id]
-          );
-        } else if (user.bound_device_id === incomingDeviceId) {
-          // Case 2: Same device logging in (even after logging out) -> Allow and update timestamp
-          await db.promise().query(
-            `UPDATE users SET device_last_login = NOW() WHERE id = ?`,
-            [user.id]
-          );
-        } else {
-          // Case 3: Different device attempting to log in with same credentials -> BLOCK
-          const currentBoundName = user.device_name || user.device_platform || 'Authorized Device';
-          return res.status(403).json({
-            success: false,
-            code: 'DEVICE_BOUND_MISMATCH',
-            message: `This account is already registered on another device (${currentBoundName}). For your security, multi-device login is restricted. Please contact your Chit Administrator to revoke access before switching to this phone.`,
-            data: {
-              isDeviceLocked: true,
-              boundDeviceName: currentBoundName,
-              boundDevicePlatform: user.device_platform,
-              boundAt: user.device_bound_at
-            }
-          });
-        }
-      } else if (user.bound_device_id && user.device_status === 'BOUND') {
-        // Device is bound, but request omitted deviceId -> Block
+      if (!incomingDeviceId) {
         return res.status(403).json({
           success: false,
           code: 'DEVICE_ID_REQUIRED',
           message: 'Device verification identifier is required to access your registered account.'
+        });
+      }
+
+      // Check 1: Ensure this device is not already bound to a DIFFERENT user account
+      const [otherUserRows] = await db.promise().query(
+        `SELECT id, name, phone, device_name
+         FROM users
+         WHERE bound_device_id = ?
+           AND device_status = 'BOUND'
+           AND role = 'User'
+           AND id != ?
+           AND deleted_at IS NULL
+         LIMIT 1`,
+        [incomingDeviceId, user.id]
+      );
+
+      if (otherUserRows.length > 0) {
+        return res.status(403).json({
+          success: false,
+          code: 'DEVICE_ALREADY_BOUND_TO_OTHER_USER',
+          message: 'This device is already registered to another user account, so you cannot log in to a different account on this device. Please contact your Chit Administrator to revoke the existing device binding first.',
+          data: {
+            isDeviceLocked: true,
+            conflictType: 'DEVICE_IN_USE'
+          }
+        });
+      }
+
+      const cleanDeviceName = deviceName || deviceModel || (devicePlatform ? `${devicePlatform} Device` : 'Mobile App Device');
+
+      if (!user.bound_device_id || user.device_status === 'UNBOUND' || user.device_status === 'REVOKED') {
+        // Case 1: First login or device session was revoked by Admin -> Bind new device
+        await db.promise().query(
+          `UPDATE users 
+           SET bound_device_id = ?, device_name = ?, device_platform = ?, device_model = ?, 
+               device_bound_at = NOW(), device_last_login = NOW(), device_status = 'BOUND' 
+           WHERE id = ?`,
+          [incomingDeviceId, cleanDeviceName, devicePlatform || 'Mobile', deviceModel || null, user.id]
+        );
+      } else if (user.bound_device_id === incomingDeviceId) {
+        // Case 2: Same device logging in (even after logging out) -> Allow and update metadata/timestamp
+        await db.promise().query(
+          `UPDATE users 
+           SET device_name = COALESCE(?, device_name),
+               device_platform = COALESCE(?, device_platform),
+               device_model = COALESCE(?, device_model),
+               device_last_login = NOW()
+           WHERE id = ?`,
+          [cleanDeviceName || null, devicePlatform || null, deviceModel || null, user.id]
+        );
+      } else {
+        // Case 3: Different device attempting to log in with same credentials -> BLOCK
+        const currentBoundName = user.device_name || user.device_platform || 'another device';
+        return res.status(403).json({
+          success: false,
+          code: 'DEVICE_BOUND_MISMATCH',
+          message: `You have already logged in on another device (${currentBoundName}), so you cannot log in on this device. Please contact your Chit Administrator to revoke access before switching devices.`,
+          data: {
+            isDeviceLocked: true,
+            boundDeviceName: currentBoundName,
+            boundDevicePlatform: user.device_platform,
+            boundAt: user.device_bound_at
+          }
         });
       }
     } else if (user.role === 'Admin' && deviceId) {

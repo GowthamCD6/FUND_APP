@@ -15,6 +15,7 @@ const Login = () => {
   const { login, isAdminRole } = useAuth();
   const [formState, setFormState] = useState({ phone: '', password: '' });
   const [error, setError] = useState('');
+  const [errorType, setErrorType] = useState('error'); // 'warning' | 'error'
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -25,6 +26,7 @@ const Login = () => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
+    setErrorType('error');
     setLoading(true);
     try {
       const apiUser = await login(formState.phone.trim(), formState.password);
@@ -35,7 +37,22 @@ const Login = () => {
         navigate('/user/home');
       }
     } catch (err) {
-      setError(err?.message || 'Login failed. Please check your credentials.');
+      if (err?.code === 'DEVICE_BOUND_MISMATCH') {
+        setErrorType('warning');
+        setError(
+          err.message ||
+            'You have already logged in on another device, so you cannot log in on this device. Contact your Admin to revoke access first.'
+        );
+      } else if (err?.code === 'DEVICE_ALREADY_BOUND_TO_OTHER_USER') {
+        setErrorType('warning');
+        setError(
+          err.message ||
+            'This browser/device is already registered to another user account. Contact your Admin to revoke the existing binding first.'
+        );
+      } else {
+        setErrorType('error');
+        setError(err?.message || 'Login failed. Please check your credentials.');
+      }
     } finally {
       setLoading(false);
     }
@@ -70,7 +87,7 @@ const Login = () => {
           <div className="divider"><span>secure login</span></div>
 
           {error && (
-            <div className="error-box">
+            <div className={errorType === 'warning' ? 'warning-box' : 'error-box'}>
               {error}
             </div>
           )}

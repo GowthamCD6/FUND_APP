@@ -343,10 +343,12 @@ const DefaultSidebar = () => {
     fetchNotifs();
     const iv = setInterval(fetchNotifs, 30000);
     window.addEventListener('online', fetchNotifs);
+    window.addEventListener('dk-realtime-notification', fetchNotifs);
     return () => {
       isMounted = false;
       clearInterval(iv);
       window.removeEventListener('online', fetchNotifs);
+      window.removeEventListener('dk-realtime-notification', fetchNotifs);
     };
   }, [isAdmin]);
 

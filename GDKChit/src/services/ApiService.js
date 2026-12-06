@@ -262,10 +262,12 @@ class ApiService {
         await this.saveTokens(data.data.accessToken, data.data.refreshToken);
         return data;
       } else {
-        const error = new Error(data.message || 'Login failed');
-        error.code = data.code;
-        error.data = data.data;
-        throw error;
+        return {
+          success: false,
+          code: data.code,
+          message: data.message || 'Login failed',
+          data: data.data,
+        };
       }
     } catch (error) {
       throw error;

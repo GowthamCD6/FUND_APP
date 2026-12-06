@@ -115,7 +115,13 @@ const makeRequest = async (path, options = {}) => {
     throw wrapped;
   }
 
-  if (response.status === 401 || response.status === 403) {
+  const isAuthEndpoint =
+    options.skipAuthRefresh ||
+    path.startsWith('/auth/login') ||
+    path.startsWith('/auth/register') ||
+    path.startsWith('/auth/refresh-token');
+
+  if (!isAuthEndpoint && (response.status === 401 || response.status === 403)) {
     try {
       const newToken = await refreshAccessToken();
       response = await withToken(newToken);

@@ -1,9 +1,10 @@
-import { Platform } from 'react-native';
+import { NativeModules, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Keychain from 'react-native-keychain';
 
 const DEVICE_SERVICE_KEY = 'com.gdkchit.device_identity';
 const ASYNC_STORAGE_DEVICE_KEY = '@gdk_hardware_device_id';
+const { DeviceIdentity } = NativeModules;
 
 class DeviceService {
   constructor() {
@@ -14,9 +15,10 @@ class DeviceService {
   /**
    * Generates or retrieves the permanent hardware-bound device ID.
    * Priority:
-   * 1. Hardware Keystore (via react-native-keychain) - Survives app data clear / reinstall on Android & iOS.
+   * 1. Hardware Keystore (via react-native-keychain) - Preserves existing bound sessions.
    * 2. AsyncStorage - Secondary persistence fallback.
-   * 3. Hardware Fingerprint - Deterministic backup using native Android board constants.
+   * 3. Native Android Hardware ID (Settings.Secure.ANDROID_ID + board/model SHA-256) - Survives app data clear / reinstall.
+   * 4. Deterministic fallback UUID.
    */
   async getDeviceId() {
     if (this.cachedDeviceId) {
@@ -28,7 +30,6 @@ class DeviceService {
       const keychainCreds = await Keychain.getGenericPassword({ service: DEVICE_SERVICE_KEY });
       if (keychainCreds && keychainCreds.password) {
         this.cachedDeviceId = keychainCreds.password;
-        // Ensure AsyncStorage is synced
         await AsyncStorage.setItem(ASYNC_STORAGE_DEVICE_KEY, this.cachedDeviceId);
         return this.cachedDeviceId;
       }
@@ -37,7 +38,6 @@ class DeviceService {
       const asyncStored = await AsyncStorage.getItem(ASYNC_STORAGE_DEVICE_KEY);
       if (asyncStored) {
         this.cachedDeviceId = asyncStored;
-        // Promote to Keychain
         try {
           await Keychain.setGenericPassword('device_binding', asyncStored, {
             service: DEVICE_SERVICE_KEY,
@@ -47,19 +47,33 @@ class DeviceService {
         return this.cachedDeviceId;
       }
 
-      // 3. Generate a new permanent hardware UUID
-      const prefix = Platform.OS === 'ios' ? 'ios' : 'and';
-      const timestamp = Date.now().toString(36);
-      const randomSeed = Math.random().toString(36).substring(2, 12);
-      
-      // Incorporate device constants if available on Android
-      let brandTag = '';
-      if (Platform.OS === 'android' && Platform.constants) {
-        const brand = (Platform.constants.Brand || Platform.constants.Manufacturer || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (brand) brandTag = `_${brand}`;
+      // 3. Query persistent Android native hardware identifier (ANDROID_ID + board/model hash)
+      let newDeviceId = null;
+      if (Platform.OS === 'android' && DeviceIdentity?.getHardwareId) {
+        try {
+          const nativeId = await DeviceIdentity.getHardwareId();
+          if (nativeId && typeof nativeId === 'string') {
+            newDeviceId = nativeId.trim();
+          }
+        } catch (nativeErr) {
+          console.warn('[DeviceService] Native hardware ID note:', nativeErr?.message);
+        }
       }
 
-      const newDeviceId = `${prefix}${brandTag}_${timestamp}_${randomSeed}`;
+      // 4. Generate fallback hardware UUID if native module unavailable
+      if (!newDeviceId) {
+        const prefix = Platform.OS === 'ios' ? 'ios' : 'and';
+        const timestamp = Date.now().toString(36);
+        const randomSeed = Math.random().toString(36).substring(2, 12);
+
+        let brandTag = '';
+        if (Platform.OS === 'android' && Platform.constants) {
+          const brand = (Platform.constants.Brand || Platform.constants.Manufacturer || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (brand) brandTag = `_${brand}`;
+        }
+
+        newDeviceId = `${prefix}${brandTag}_${timestamp}_${randomSeed}`;
+      }
 
       // Save to both Keychain and AsyncStorage
       this.cachedDeviceId = newDeviceId;

@@ -12,6 +12,7 @@ class ContactPickerPackage : ReactPackage {
         modules.add(ContactPickerModule(reactContext))
         modules.add(ScreenSecurityModule(reactContext))
         modules.add(GdkNotificationModule(reactContext))
+        modules.add(DeviceIdentityModule(reactContext))
         return modules
     }
 

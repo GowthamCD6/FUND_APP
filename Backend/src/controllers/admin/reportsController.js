@@ -1,6 +1,7 @@
 const db = require('../../config/db');
 const { sendSMS, generateOTP, storeOTP, verifyOTP, clearOTP } = require('../../services/smsService');
 const { logAuditEvent } = require('../../utils/auditLogger');
+const notificationAutomationService = require('../../services/notificationAutomationService');
 
 const ACTIVE_STATUS_SET = new Set(['active', 'ongoing', 'on going', 'on_going']);
 const COMPLETED_STATUS_SET = new Set(['completed', 'complete']);
@@ -477,7 +478,7 @@ exports.updateMemberPaymentStatus = async (req, res) => {
     await connection.beginTransaction();
 
     const [[groupRow]] = await connection.query(
-      `SELECT group_amount, duration FROM \`groups\` WHERE id = ? AND deleted_at IS NULL LIMIT 1`,
+      `SELECT group_name, group_amount, duration FROM \`groups\` WHERE id = ? AND deleted_at IS NULL LIMIT 1`,
       [groupId],
     );
 
@@ -633,6 +634,20 @@ exports.updateMemberPaymentStatus = async (req, res) => {
     });
 
     await connection.commit();
+
+    notificationAutomationService.notifyPaymentStatusUpdate({
+      userId,
+      groupId,
+      groupName: groupRow.group_name,
+      month,
+      year,
+      amount,
+      status,
+      receiptNumber,
+      paymentMethod,
+      dueDate,
+      adminId: creatorId,
+    }).catch(err => console.warn('Payment status notification error:', err?.message));
 
     return res.status(200).json({
       success: true,

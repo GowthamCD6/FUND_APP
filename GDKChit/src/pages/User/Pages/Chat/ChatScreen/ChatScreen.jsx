@@ -43,7 +43,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 const ChatScreen = ({ route, navigation, onBack, ws }) => {
   const insets = useSafeAreaInsets();
-  const { chatId, chatName, chatAvatar, isGroup, groupId } = route.params || {};
+  const { chatId, chatName, chatAvatar, isGroup, isBot, isReadOnly, groupId } = route.params || {};
   const [showDropdown, setShowDropdown] = useState(false);
   const [groupMembers, setGroupMembers] = useState([]);
   const [groupDetails, setGroupDetails] = useState(null);
@@ -2118,15 +2118,19 @@ const ChatScreen = ({ route, navigation, onBack, ws }) => {
                 {chatAvatar && typeof chatAvatar === 'string' && (chatAvatar.startsWith('http') || chatAvatar.startsWith('data:image')) ? (
                   <Image source={{ uri: chatAvatar }} style={{ width: 48, height: 48, borderRadius: 24 }} />
                 ) : (
-                  <MaterialCommunityIcons name={isGroup ? "account-group" : "account"} size={30} color="#7C3AED" />
+                  <MaterialCommunityIcons
+                    name={isBot ? "robot-outline" : isGroup ? "account-group" : "account"}
+                    size={30}
+                    color="#7C3AED"
+                  />
                 )}
               </View>
-              {onlineStatus && <View style={styles.onlineStatusDot} />}
+              {onlineStatus && !isBot && <View style={styles.onlineStatusDot} />}
             </View>
             <View style={styles.profileInfo}>
               <Text style={styles.profileName} numberOfLines={1}>{chatName}</Text>
               <Text style={styles.profileStatus}>
-                {isGroup ? `${groupMembers.length || groupDetails?.totalMembers || 0} Members` : (onlineStatus ? 'Online' : 'Offline')}
+                {isBot ? 'Automated Alerts Bot' : isGroup ? `${groupMembers.length || groupDetails?.totalMembers || 0} Members` : (onlineStatus ? 'Online' : 'Offline')}
               </Text>
             </View>
           </TouchableOpacity>
@@ -2296,6 +2300,25 @@ const ChatScreen = ({ route, navigation, onBack, ws }) => {
             </View>
           )}
 
+          {isBot || isReadOnly ? (
+            <View style={{
+              backgroundColor: '#F5F3FF',
+              borderWidth: 1,
+              borderColor: '#DDD6FE',
+              borderRadius: 12,
+              paddingVertical: 12,
+              paddingHorizontal: 14,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+            }}>
+              <MaterialCommunityIcons name="robot-outline" size={18} color="#6B46C1" />
+              <Text style={{ fontSize: 12.5, color: '#5B21B6', fontWeight: '600', textAlign: 'center' }}>
+                Automated alerts channel • Use Admin Support to reply
+              </Text>
+            </View>
+          ) : (
           <View style={styles.inputWrapper}>
             <TouchableOpacity
               style={styles.attachButton}
@@ -2352,6 +2375,7 @@ const ChatScreen = ({ route, navigation, onBack, ws }) => {
               )}
             </TouchableOpacity>
           </View>
+          )}
 
           {/* Emoji Picker Panel */}
           {showEmojiPicker && (

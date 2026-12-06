@@ -279,7 +279,7 @@ export const SplashScreen = ({ navigation, onFinish, loop = false }) => {
                 d={DK_LOGO_PATH}
                 fill="url(#splashDkGold)"
                 fillRule="evenodd"
-                transform="translate(128, 128) scale(1.14) translate(-128, -128)"
+                transform="translate(128, 128) scale(1.06) translate(-128, -128)"
               />
             </Svg>
           </View>

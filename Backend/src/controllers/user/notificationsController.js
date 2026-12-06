@@ -192,9 +192,21 @@ exports.getNotifications = async (req, res) => {
     ).catch(() => [[]]);
 
     for (const pLog of pushLogRows) {
+      const pType = String(pLog.type || '').toUpperCase();
+      let mappedType = 'info';
+      if (pType === 'DANGER' || pType === 'DAILY_OVERDUE' || pType === 'PAYMENT_OVERDUE') {
+        mappedType = 'danger';
+      } else if (pType === 'WARNING' || pType === 'PAYMENT_DUE') {
+        mappedType = 'warning';
+      } else if (pType === 'PAYMENT_UPDATE' && String(pLog.title || '').includes('Received')) {
+        mappedType = 'success';
+      } else if (pType === 'PAYMENT_UPDATE' && String(pLog.title || '').includes('Overdue')) {
+        mappedType = 'danger';
+      }
+
       generatedNotifications.push({
         notification_key: `push-log-${pLog.id}`,
-        type: String(pLog.type || '').toLowerCase() === 'danger' ? 'danger' : 'info',
+        type: mappedType,
         title: pLog.title,
         message: pLog.message,
         payload: typeof pLog.payload === 'string' ? JSON.parse(pLog.payload || '{}') : (pLog.payload || {}),

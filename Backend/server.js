@@ -1603,13 +1603,13 @@ setupGracefulShutdown(server);
       console.log(`🌐 WebSocket auction endpoint: ws://localhost:${PORT}/api/auction`);
       console.log('\n📝 Press Ctrl+C to shutdown gracefully\n');
 
-      // Start automated background scan for payment due & overdue alerts (every 12 hours)
+      // Start automated background scan for daily overdue & due alerts (runs hourly, deduplicated per user/cycle/day in notification_dispatch_logs)
       setTimeout(() => {
         fcmPushService.sendDailyPaymentDueAlerts().catch(e => console.error('Initial payment due scan error:', e?.message));
       }, 10000);
       setInterval(() => {
         fcmPushService.sendDailyPaymentDueAlerts().catch(e => console.error('Periodic payment due scan error:', e?.message));
-      }, 12 * 60 * 60 * 1000);
+      }, 60 * 60 * 1000);
     });
   } catch (error) {
     console.error('❌ Failed to start server:', error.message);

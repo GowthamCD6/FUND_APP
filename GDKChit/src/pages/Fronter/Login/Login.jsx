@@ -42,8 +42,9 @@ const Login = () => {
     const [phoneError, setPhoneError] = useState('');
     const [passwordError, setPasswordError] = useState('');
 
-    // Error Modal states
+    // Modal states
     const [errorModalVisible, setErrorModalVisible] = useState(false);
+    const [modalVariant, setModalVariant] = useState('error'); // 'warning' | 'error'
     const [errorTitle, setErrorTitle] = useState('');
     const [errorMessage, setErrorMessage] = useState('');
 
@@ -93,10 +94,52 @@ const Login = () => {
         ]).start();
     }, [fadeAnim, slideAnim, scaleAnim]);
 
-    const showErrorModal = (title, message) => {
+    const showErrorModal = (title, message, variant = 'error') => {
+        setModalVariant(variant);
         setErrorTitle(title);
         setErrorMessage(message);
         setErrorModalVisible(true);
+    };
+
+    const handleLoginFailure = (code, rawMessage) => {
+        const msg = String(rawMessage || '');
+        const isDeviceBoundMismatch =
+            code === 'DEVICE_BOUND_MISMATCH' ||
+            /already logged in on another device|already registered on another device/i.test(msg);
+        const isDeviceInUseByOther =
+            code === 'DEVICE_ALREADY_BOUND_TO_OTHER_USER' ||
+            /already registered to another user account|already linked to another user/i.test(msg);
+        const isDeviceRequired = code === 'DEVICE_ID_REQUIRED';
+
+        if (isDeviceBoundMismatch) {
+            showErrorModal(
+                "Logged In on Another Device",
+                msg || "You have already logged in on another device, so you cannot log in on this device. Please contact your Admin to revoke access first.",
+                'warning'
+            );
+        } else if (isDeviceInUseByOther) {
+            showErrorModal(
+                "Device Linked to Another User",
+                msg || "This device is already registered to another user account, so you cannot log in to a different account on this device.",
+                'warning'
+            );
+        } else if (isDeviceRequired) {
+            showErrorModal(
+                "Device Verification Required",
+                msg || "Could not verify your device identifier. Please restart the app and try again.",
+                'warning'
+            );
+        } else if (/blocked by an administrator/i.test(msg)) {
+            showErrorModal("Account Blocked", msg, 'warning');
+        } else if (/network|fetch|timeout|timed out|unable to connect|internet/i.test(msg)) {
+            showErrorModal("Connection Warning", msg, 'warning');
+        } else {
+            showErrorModal(
+                "Invalid Credentials",
+                msg || "The mobile number or password you entered is incorrect. Please check your details and try again.",
+                'error'
+            );
+        }
     };
 
     const validatePhone = (text) => {
@@ -125,16 +168,18 @@ const Login = () => {
 
         if (!cleanPhone || !cleanPassword) {
             showErrorModal(
-                "Missing Information ⚠️",
-                "Please enter both your registered mobile number and password to log in."
+                "Missing Information",
+                "Please enter both your registered mobile number and password to log in.",
+                'warning'
             );
             return;
         }
 
         if (cleanPhone.length < 10) {
             showErrorModal(
-                "Invalid Mobile Number 📱",
-                "Mobile number must be at least 10 digits. Please check your mobile number and try again."
+                "Invalid Mobile Number",
+                "Mobile number must be at least 10 digits. Please check your mobile number and try again.",
+                'warning'
             );
             return;
         }
@@ -161,24 +206,11 @@ const Login = () => {
                     routes: [{ name: isPlatformAdmin ? "AdminTabs" : "TabRouter", params: { role: user.role } }],
                 });
             } else {
-                showErrorModal(
-                    "Invalid Credentials ❌",
-                    response.message || "The mobile number or password you entered is incorrect. Please check your details and try again."
-                );
+                handleLoginFailure(response?.code, response?.message);
             }
         } catch (error) {
-            console.error('Login error:', error);
-            if (error.code === 'DEVICE_BOUND_MISMATCH') {
-                showErrorModal(
-                    "Device Restricted 🔒",
-                    error.message || "This account is already registered on another device. Please contact your Admin to revoke access before switching devices."
-                );
-            } else {
-                showErrorModal(
-                    "Invalid Credentials ❌",
-                    error.message || "The mobile number or password you entered is incorrect. Please check your details and try again."
-                );
-            }
+            console.log('Login request failed:', error?.message);
+            handleLoginFailure(error?.code, error?.message);
         } finally {
             setLoading(false);
         }
@@ -347,7 +379,7 @@ const Login = () => {
                     </ScrollView>
                 </KeyboardAvoidingView>
 
-                {/* Custom Error Dialog Modal */}
+                {/* Warning / Error Dialog Modal */}
                 <Modal
                     visible={errorModalVisible}
                     transparent={true}
@@ -356,17 +388,23 @@ const Login = () => {
                 >
                     <View style={styles.modalOverlay}>
                         <View style={styles.modalContent}>
-                            <View style={styles.errorIconCircle}>
-                                <MaterialCommunityIcons name="alert-circle-outline" size={36} color="#DC2626" />
+                            <View style={modalVariant === 'warning' ? styles.warningIconCircle : styles.errorIconCircle}>
+                                <MaterialCommunityIcons
+                                    name={modalVariant === 'warning' ? "shield-alert-outline" : "alert-circle-outline"}
+                                    size={36}
+                                    color={modalVariant === 'warning' ? "#D97706" : "#DC2626"}
+                                />
                             </View>
                             <Text style={styles.modalTitle}>{errorTitle}</Text>
                             <Text style={styles.modalMessage}>{errorMessage}</Text>
                             <TouchableOpacity
-                                style={styles.modalButton}
+                                style={[styles.modalButton, modalVariant === 'warning' && styles.warningModalButton]}
                                 onPress={() => setErrorModalVisible(false)}
                                 activeOpacity={0.8}
                             >
-                                <Text style={styles.modalButtonText}>Try Again</Text>
+                                <Text style={styles.modalButtonText}>
+                                    {modalVariant === 'warning' ? 'Okay, Got It' : 'Try Again'}
+                                </Text>
                             </TouchableOpacity>
                         </View>
                     </View>

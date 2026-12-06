@@ -1,9 +1,10 @@
-﻿const db = require('../../config/db')
+const db = require('../../config/db')
 const { groupEncryptAES, groupDecryptAES } = require('../../utils/decryptAES');
 const { sendSMS } = require('../../services/smsService');
 const { logAuditEvent } = require('../../utils/auditLogger');
 const fcmPushService = require('../../services/fcmPushService');
 const realtimeBroadcastService = require('../../services/realtimeBroadcastService');
+const notificationAutomationService = require('../../services/notificationAutomationService');
 
 exports.getAdminNotifications = async (req, res) => {
     try {
@@ -656,6 +657,18 @@ exports.saveGroupMonthlyDetails = async (req, res) => {
 
         await connection.commit();
 
+        notificationAutomationService.notifyGroupMonthlyDetailsUpdate({
+            groupId: groupIdNum,
+            month: monthNum,
+            year: yearNum,
+            currentMonthAmount: Number(currentMonthAmount) || 0,
+            elathThalupadi: Number(elathThalupadi) || 0,
+            commission: Number(commission) || 0,
+            deadlineDate: deadlineDate || null,
+            notes: notes ? String(notes) : null,
+            adminId,
+        }).catch(err => console.warn('Monthly details notification error:', err?.message));
+
         return res.status(200).json({
             success: true,
             data: {
@@ -974,6 +987,17 @@ exports.saveAuctionWinner = async (req, res) => {
             });
         } catch (_) {}
 
+        notificationAutomationService.notifyAuctionWinnerUpdate({
+            groupId: groupIdNum,
+            month: monthNum,
+            year: yearNum,
+            winnerUserId: resolvedWinnerUserId,
+            winnerName: String(chitWinnerName),
+            amountTaken: amountTakenNum,
+            datePicked,
+            adminId,
+        }).catch(err => console.warn('Auction winner notification error:', err?.message));
+
         return res.status(200).json({
             success: true,
             data: {
@@ -1190,6 +1214,18 @@ exports.notifyAuctionMembers = async (req, res) => {
         }
 
         console.log(`[Auction Notify] Group ${groupName}: ${successCount} sent, ${failCount} failed out of ${memberRows.length} members`);
+
+        const matchedWinner = memberRows.find(
+            (m) => m.name && m.name.toLowerCase() === String(winnerName).trim().toLowerCase()
+        );
+        await notificationAutomationService.notifyAuctionWinnerUpdate({
+            groupId: groupIdNum,
+            winnerUserId: matchedWinner?.userId || null,
+            winnerName: String(winnerName),
+            amountTaken: Number(amountTaken) || 0,
+            adminId: req.user ? (req.user.userId || req.user.id) : null,
+            auctionType,
+        }).catch(err => console.warn('Manual auction Push/Chat notify error:', err?.message));
 
         return res.status(200).json({
             success: true,

@@ -401,6 +401,8 @@ const ChatList = ({ navigation }) => {
       chatName: chat.name,
       chatAvatar: chat.avatar,
       isGroup: chat.isGroup,
+      isBot: Boolean(chat.isBot || chat.type === 'bot'),
+      isReadOnly: Boolean(chat.isReadOnly || chat.isBot || chat.type === 'bot'),
       groupId: chat.groupId,
     });
   };
@@ -625,10 +627,14 @@ const ChatList = ({ navigation }) => {
               {getAvatarUrl(item.avatar) ? (
                 <Image source={{ uri: getAvatarUrl(item.avatar) }} style={{ width: '100%', height: '100%' }} />
               ) : (
-                <MaterialCommunityIcons name={item.isGroup ? "account-group" : "account-circle"} size={30} color={isUnread ? "#FFFFFF" : "#7C3AED"} />
+                <MaterialCommunityIcons
+                  name={item.isBot ? "robot-outline" : item.isGroup ? "account-group" : "account-circle"}
+                  size={30}
+                  color={isUnread ? "#FFFFFF" : "#7C3AED"}
+                />
               )}
             </View>
-            {item.isOnline && <View style={styles.onlineIndicator} />}
+            {item.isOnline && !item.isBot && <View style={styles.onlineIndicator} />}
           </View>
 
           {/* Chat Info Section */}
@@ -645,6 +651,11 @@ const ChatList = ({ navigation }) => {
                 >
                   {item.name}
                 </Text>
+                {item.isBot && (
+                  <View style={{ backgroundColor: '#EDE9FE', paddingHorizontal: 6, paddingVertical: 1, borderRadius: 6, marginLeft: 6 }}>
+                    <Text style={{ fontSize: 10, fontWeight: '800', color: '#6B46C1', letterSpacing: 0.4 }}>BOT</Text>
+                  </View>
+                )}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 {isMuted && <MaterialCommunityIcons name="bell-off" size={14} color="#9CA3AF" style={{ marginRight: 4 }} />}

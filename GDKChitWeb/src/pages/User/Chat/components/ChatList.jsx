@@ -3,7 +3,7 @@ import { makeRequest, resolveMediaUrl } from '../../../../api/apiClient.js';
 import { useAuth } from '../../../../context/AuthContext.jsx';
 import {
   Search as RiSearchLine, RefreshCw as RiRefreshLine, Plus as RiAddLine,
-  Users as RiGroupLine, User as RiUserLine, MoreVertical as RiMore2Fill,
+  Users as RiGroupLine, User as RiUserLine, Bot as RiBotLine, MoreVertical as RiMore2Fill,
   Settings as RiSettings3Line
 } from 'lucide-react';
 
@@ -81,6 +81,8 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
       chatName: chat.name,
       chatAvatar: chat.avatar,
       isGroup: chat.isGroup,
+      isBot: Boolean(chat.isBot || chat.type === 'bot'),
+      isReadOnly: Boolean(chat.isReadOnly || chat.isBot || chat.type === 'bot'),
       groupId: chat.groupId,
     });
   };
@@ -151,13 +153,20 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
                   />
                 ) : null}
                 <div style={{ display: chat.avatar && typeof chat.avatar === 'string' && (chat.avatar.startsWith('http') || chat.avatar.startsWith('/uploads') || chat.avatar.includes('/uploads/')) ? 'none' : 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
-                  {chat.isGroup ? <RiGroupLine size={22} /> : <RiUserLine size={22} />}
+                  {chat.isBot ? <RiBotLine size={22} /> : chat.isGroup ? <RiGroupLine size={22} /> : <RiUserLine size={22} />}
                 </div>
-                {!chat.isGroup && <div className="online-dot" />}
+                {!chat.isGroup && !chat.isBot && <div className="online-dot" />}
               </div>
               <div className="chat-item-info">
                 <div className="chat-item-top">
-                  <span className="chat-item-name">{chat.name}</span>
+                  <span className="chat-item-name">
+                    {chat.name}
+                    {chat.isBot && (
+                      <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 6, background: '#EDE9FE', color: '#6B46C1', verticalAlign: 'middle' }}>
+                        BOT
+                      </span>
+                    )}
+                  </span>
                   <span className="chat-item-time">{formatTime(chat.timestamp)}</span>
                 </div>
                 <div className="chat-item-bottom">

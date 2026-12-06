@@ -30,9 +30,9 @@ try {
  * FCM Push Notification Service for DK Chit Funds (Firebase HTTP v1 + Multicast Batching)
  * 
  * Supports:
- * 1. Live Auction Started Alerts (Short 120s TTL, collapse_key, High Priority, channel: gdk_auctions_v2)
- * 2. Auction Result & Dividend Accrual Alerts (24h TTL, channel: gdk_auctions_v2)
- * 3. Payment Due Date Reminders (channel: gdk_payments_v2)
+ * 1. Live Auction Started Alerts (Short 120s TTL, collapse_key, High Priority, channel: gdk_auctions_v3)
+ * 2. Auction Result & Dividend Accrual Alerts (24h TTL, channel: gdk_auctions_v3)
+ * 3. Payment Due Date Reminders (channel: gdk_payments_v3)
  * 4. Admin Broadcast Announcements (channel: gdk_announcements_v2)
  * 5. Automatic stale token pruning (removes UNREGISTERED or INVALID_ARGUMENT tokens)
  * 6. Multi-token device management per user, token deletion at logout, and purge on user block.
@@ -156,11 +156,11 @@ class FCMPushService {
           groupId: String(groupId),
           groupName,
           initialAmount: String(initialAmount),
-          channelId: 'gdk_auctions_v2',
+          channelId: 'gdk_auctions_v3',
           screen: 'AuctionScreen',
           timestamp: String(Date.now()),
         },
-        channelId: 'gdk_auctions_v2',
+        channelId: 'gdk_auctions_v3',
         ttlSeconds: 120, // 2-minute short TTL: drop if delayed
         collapseKey: `auction_start_${groupId}`,
       };
@@ -217,11 +217,11 @@ class FCMPushService {
           auctionType: String(auctionType),
           cycleMonth: cycleMonth ? String(cycleMonth) : '',
           isRerun: isRerun ? 'true' : 'false',
-          channelId: 'gdk_auctions_v2',
+          channelId: 'gdk_auctions_v3',
           screen: 'AuctionScreen',
           timestamp: String(Date.now()),
         },
-        channelId: 'gdk_auctions_v2',
+        channelId: 'gdk_auctions_v3',
         ttlSeconds: 300,
         collapseKey: `auction_invite_${groupId}`,
       };
@@ -276,11 +276,11 @@ class FCMPushService {
           winnerName,
           discount: String(discount),
           dividend: String(dividendPerMember),
-          channelId: 'gdk_auctions_v2',
+          channelId: 'gdk_auctions_v3',
           screen: 'PrizedSuretyTracker',
           timestamp: String(Date.now()),
         },
-        channelId: 'gdk_auctions_v2',
+        channelId: 'gdk_auctions_v3',
         ttlSeconds: 86400, // 24 hours
         collapseKey: `auction_result_${groupId}`,
       };
@@ -319,11 +319,11 @@ class FCMPushService {
           amount: String(amount),
           dueDate: dueDateStr,
           daysLeft: String(daysLeft),
-          channelId: 'gdk_payments_v2',
+          channelId: 'gdk_payments_v3',
           screen: 'Portfolio',
           timestamp: String(Date.now()),
         },
-        channelId: 'gdk_payments_v2',
+        channelId: 'gdk_payments_v3',
         ttlSeconds: 86400,
         collapseKey: `payment_due_${userId}_${groupName}`,
       };
@@ -336,46 +336,12 @@ class FCMPushService {
   }
 
   /**
-   * 4. Automatic Daily Payment Due Scan
+   * 4. Automatic Daily Payment Due & Overdue Scan (delegates to unified Push + Chat automation service)
    */
   async sendDailyPaymentDueAlerts() {
     try {
-      console.log('🔍 [FCM Push v1] Scanning for pending and upcoming payment due deadlines...');
-      const [dueRows] = await db.promise().query(`
-        SELECT 
-          mc.user_id,
-          mc.group_id,
-          mc.installment_amount as amount,
-          mc.due_date,
-          mc.month,
-          DATEDIFF(mc.due_date, CURDATE()) as days_left,
-          g.group_name
-        FROM monthly_collections mc
-        JOIN \`groups\` g ON mc.group_id = g.id
-        WHERE mc.status = 'pending'
-          AND (
-            DATEDIFF(mc.due_date, CURDATE()) IN (3, 1, 0)
-            OR (DATEDIFF(mc.due_date, CURDATE()) < 0 AND DATEDIFF(mc.due_date, CURDATE()) >= -7)
-          )
-      `);
-
-      let sentCount = 0;
-      for (const row of dueRows) {
-        const dueDateFormatted = new Date(row.due_date).toLocaleDateString('en-IN');
-        await this.sendPaymentDueAlert(
-          row.user_id,
-          row.group_name,
-          row.amount,
-          dueDateFormatted,
-          row.days_left,
-          row.group_id,
-          row.month || row.due_date
-        );
-        sentCount++;
-      }
-
-      console.log(`✅ [FCM Push v1] Sent ${sentCount} payment due reminders.`);
-      return { success: true, sent: sentCount };
+      const notificationAutomationService = require('./notificationAutomationService');
+      return await notificationAutomationService.runDailyDueAndOverdueNotifications();
     } catch (err) {
       console.error('Error running daily payment due alerts:', err);
       return { success: false, error: err.message };
@@ -560,8 +526,8 @@ class FCMPushService {
             ttl: (options.ttlSeconds || 120) * 1000,
             collapseKey: options.collapseKey,
             notification: {
-              channelId: options.channelId || 'gdk_announcements_v2',
-              sound: 'default',
+              channelId: options.channelId || 'gdk_announcements_v3',
+              sound: 'dk_notification',
               priority: 'high',
               visibility: 'public',
             },

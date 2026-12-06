@@ -142,7 +142,8 @@ async function checkAndInitializeDatabase() {
       "ALTER TABLE group_auctions ADD COLUMN is_rerun TINYINT(1) NOT NULL DEFAULT 0",
       "ALTER TABLE group_auctions ADD COLUMN draw_strategy VARCHAR(32) NOT NULL DEFAULT 'random'",
       "ALTER TABLE group_auctions ADD COLUMN privileged_winner_id BIGINT UNSIGNED NULL",
-      "ALTER TABLE group_auction_participants MODIFY COLUMN joined_status VARCHAR(20) NOT NULL DEFAULT 'pending'"
+      "ALTER TABLE group_auction_participants MODIFY COLUMN joined_status VARCHAR(20) NOT NULL DEFAULT 'pending'",
+      "ALTER TABLE chat_rooms MODIFY COLUMN type VARCHAR(40) NOT NULL DEFAULT 'private'"
     ];
 
     for (const q of alterQueries) {
@@ -237,6 +238,29 @@ async function checkAndInitializeDatabase() {
         revoked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         INDEX idx_drl_user (user_id),
         CONSTRAINT fk_drl_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS notification_dispatch_logs (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        user_id BIGINT UNSIGNED NOT NULL,
+        group_id BIGINT UNSIGNED NULL,
+        event_type VARCHAR(60) NOT NULL,
+        dispatch_key VARCHAR(191) NOT NULL,
+        dispatch_date DATE NOT NULL,
+        title VARCHAR(255) NOT NULL,
+        message TEXT NOT NULL,
+        push_sent TINYINT(1) DEFAULT 0,
+        chat_sent TINYINT(1) DEFAULT 0,
+        chat_room_id BIGINT UNSIGNED NULL,
+        chat_message_id BIGINT UNSIGNED NULL,
+        metadata JSON NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_user_dispatch_day (user_id, dispatch_key, dispatch_date),
+        INDEX idx_ndl_event_date (event_type, dispatch_date),
+        INDEX idx_ndl_user_date (user_id, dispatch_date),
+        CONSTRAINT fk_ndl_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 

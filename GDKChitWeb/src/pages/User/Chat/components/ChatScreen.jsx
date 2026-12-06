@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { makeRequest, API_URL, tokenStore } from '../../../../api/apiClient.js';
 import { useAuth } from '../../../../context/AuthContext.jsx';
 import {
-  Users as RiGroupLine, User as RiUserLine, MoreVertical as RiMore2Fill,
+  Users as RiGroupLine, User as RiUserLine, Bot as RiBotLine, MoreVertical as RiMore2Fill,
   Check as RiCheckLine, CheckCheck as RiCheckCheckLine,
   Star as RiStarLine, Trash2 as RiDeleteBinLine, Info as RiInformationLine,
   Search as RiSearchLine, Plus as RiPlusLine, Smile as RiSmileLine,
@@ -298,7 +298,9 @@ const ChatScreen = ({ chat, onBack }) => {
                 display: chat.chatAvatar && typeof chat.chatAvatar === 'string' && (chat.chatAvatar.startsWith('http') || chat.chatAvatar.startsWith('/uploads')) ? 'none' : 'flex' 
               }}
             >
-              {chat.isGroup ? (
+              {chat.isBot ? (
+                <RiBotLine size={20} color="var(--chat-primary)" />
+              ) : chat.isGroup ? (
                 <RiGroupLine size={20} color="var(--chat-primary)" />
               ) : chat.chatName ? (
                 chat.chatName.substring(0, 2).toUpperCase()
@@ -306,12 +308,12 @@ const ChatScreen = ({ chat, onBack }) => {
                 <RiUserLine size={20} color="var(--chat-primary)" />
               )}
             </div>
-            {!chat.isGroup && <div className="online-dot" />}
+            {!chat.isGroup && !chat.isBot && <div className="online-dot" />}
           </div>
           <div>
             <h3 className="chat-screen-name">{chat.chatName}</h3>
             <span className="chat-screen-status">
-              {chat.isGroup ? `${groupMembers.length || 'Chit'} members` : 'online'}
+              {chat.isBot ? 'Automated Alerts Bot' : chat.isGroup ? `${groupMembers.length || 'Chit'} members` : 'online'}
             </span>
           </div>
         </div>
@@ -477,6 +479,11 @@ const ChatScreen = ({ chat, onBack }) => {
 
       {/* Bottom Message Input Bar */}
       <div className="chat-screen-footer-area">
+        {chat.isBot || chat.isReadOnly ? (
+          <div style={{ textAlign: 'center', padding: '12px 16px', fontSize: 13, color: '#6B7280', background: '#F9FAFB', borderRadius: 12, border: '1px solid #E5E7EB' }}>
+            🤖 Automated alerts channel • Use <strong>Admin Support</strong> if you need help from our team.
+          </div>
+        ) : (
         <form className="chat-screen-input-wrapper" onSubmit={handleSendMessage}>
           <button 
             type="button" 
@@ -520,6 +527,7 @@ const ChatScreen = ({ chat, onBack }) => {
             <RiSendLine size={18} />
           </button>
         </form>
+        )}
       </div>
 
       {/* Group Info Sidebar Drawer */}

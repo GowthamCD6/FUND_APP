@@ -6,6 +6,7 @@ const { getOrCreateGlobalCommunity } = require('../utils/communityHelper');
 const fcmPushService = require('../services/fcmPushService');
 const realtimeBroadcastService = require('../services/realtimeBroadcastService');
 const cloudinaryService = require('../services/cloudinaryService');
+const { getOrCreateBotRoom } = require('../services/notificationAutomationService');
 
 // Get all chats for the logged-in user (Admin or User)
 exports.getChats = async (req, res) => {
@@ -119,10 +120,18 @@ exports.getChats = async (req, res) => {
             console.log('[chatController.getChats] Admin returning chats:', chats.length);
             return res.json({ success: true, chats });
         } else {
+            // Ensure user's dedicated DK Chit Bot automated room exists
+            try {
+                await getOrCreateBotRoom(userId);
+            } catch (botErr) {
+                console.warn('Error ensuring DK Chit Bot room in getChats:', botErr?.message);
+            }
+
             // User sees:
             // 1. group broadcasts for groups they are in (via user_grouping)
             // 2. their private room with Admin Support
-            // 3. custom groups & communities they are in (via chat_room_members)
+            // 3. their dedicated DK Chit Bot automated notification room
+            // 4. custom groups & communities they are in (via chat_room_members)
             const sql = `
                 SELECT 
                     cr.id, 
@@ -151,6 +160,7 @@ exports.getChats = async (req, res) => {
                 WHERE (
                    (cr.type = 'group_broadcast' AND ug.user_id = ?) 
                    OR (cr.type = 'private' AND (pc.user1 = ? OR pc.user2 = ?))
+                   OR (cr.type = 'bot' AND cr.user_id = ?)
                    OR (cr.type IN ('group', 'community') AND crm.user_id = ?)
                 )
                 AND (cr.group_id IS NULL OR (g.deleted_at IS NULL AND (g.status IS NULL OR LOWER(g.status) NOT IN ('completed', 'ended'))))
@@ -158,12 +168,16 @@ exports.getChats = async (req, res) => {
                 GROUP BY cr.id
                 ORDER BY is_pinned DESC, timestamp DESC
             `;
-            const [rows] = await db.promise().query(sql, [userId, userId, userId, userId, userId, userId, userId, userId, userId, userId]);
+            const [rows] = await db.promise().query(sql, [userId, userId, userId, userId, userId, userId, userId, userId, userId, userId, userId]);
 
             const chats = rows.map(r => {
                 let name = '';
                 let avatar = null;
-                if (r.type === 'group_broadcast') {
+                const isBot = r.type === 'bot';
+                if (isBot) {
+                    name = 'DK Chit Bot';
+                    avatar = null;
+                } else if (r.type === 'group_broadcast') {
                     name = r.group_name;
                     avatar = r.group_avatar || null;
                 } else if (r.type === 'private') {
@@ -174,7 +188,7 @@ exports.getChats = async (req, res) => {
                     avatar = r.room_avatar || null;
                 }
 
-                let lastMsg = r.lastMessage || 'No messages yet';
+                let lastMsg = r.lastMessage || (isBot ? 'Automated payment, overdue & auction alerts' : 'No messages yet');
                 if (typeof lastMsg === 'string' && lastMsg.startsWith('[GROUP_INVITE]')) {
                     try {
                         const jsonStr = lastMsg.replace('[GROUP_INVITE]', '');
@@ -193,6 +207,8 @@ exports.getChats = async (req, res) => {
                     avatar: avatar,
                     unread: r.unread || 0,
                     isGroup: r.type === 'group_broadcast' || r.type === 'group' || r.type === 'community',
+                    isBot,
+                    isReadOnly: isBot,
                     type: r.type,
                     groupId: r.group_id,
                     userId: r.user_id,
@@ -227,11 +243,12 @@ exports.getMessages = async (req, res) => {
                        cm.read_at,
                        cm.reply_to,
                        parent.message as replied_to_message,
-                       u.name as sender_name,
+                       CASE WHEN cr.type = 'bot' THEN 'DK Chit Bot' ELSE u.name END as sender_name,
                        (SELECT COUNT(*) FROM starred_messages sm WHERE sm.message_id = cm.id AND sm.user_id = ?) as isStarred,
                        (SELECT JSON_ARRAYAGG(JSON_OBJECT('reaction', mr.reaction, 'userId', mr.user_id)) 
                         FROM message_reactions mr WHERE mr.message_id = cm.id) as reactions
                 FROM chat_messages cm
+                LEFT JOIN chat_rooms cr ON cm.room_id = cr.id
                 LEFT JOIN users u ON cm.sender_id = u.id
                 LEFT JOIN chat_messages parent ON cm.reply_to = parent.id
                 WHERE (cm.room_id = ? OR (cm.source_room_id = ? AND cm.sender_id = ?))
@@ -249,8 +266,10 @@ exports.getMessages = async (req, res) => {
             console.warn('[getMessages] Enhanced query error, using base fallback:', subErr.message);
             let fallbackSql = `
                 SELECT cm.id, cm.room_id, cm.source_room_id, cm.sender_id, cm.sender_type, cm.message, cm.message_type,
-                       cm.created_at, cm.read_at, cm.reply_to, parent.message as replied_to_message, u.name as sender_name
+                       cm.created_at, cm.read_at, cm.reply_to, parent.message as replied_to_message,
+                       CASE WHEN cr.type = 'bot' THEN 'DK Chit Bot' ELSE u.name END as sender_name
                 FROM chat_messages cm
+                LEFT JOIN chat_rooms cr ON cm.room_id = cr.id
                 LEFT JOIN users u ON cm.sender_id = u.id
                 LEFT JOIN chat_messages parent ON cm.reply_to = parent.id
                 WHERE cm.room_id = ? OR (cm.source_room_id = ? AND cm.sender_id = ?)
@@ -422,6 +441,12 @@ exports.sendMessage = async (req, res) => {
             return res.status(404).json({ success: false, message: 'Room not found' });
         }
         const room = roomArr[0];
+        if (room.type === 'bot') {
+            return res.status(403).json({
+                success: false,
+                message: 'DK Chit Bot is an automated alert channel. Please use Admin Support to chat with our team.'
+            });
+        }
 
         let targetRoomId = roomId;
         let sourceRoomId = null;

@@ -260,6 +260,18 @@
   border: 1px solid #fcc;
 }
 
+.warning-box {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  margin-bottom: 20px;
+  border: 1px solid #f59e0b;
+  font-weight: 500;
+}
+
 .divider {
   display: flex;
   align-items: center;

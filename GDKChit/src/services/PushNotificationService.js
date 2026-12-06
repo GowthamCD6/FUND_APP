@@ -209,10 +209,12 @@ class PushNotificationService {
         }
 
         navigate('AuctionScreen', { groupId: String(groupId) });
-      } else if (screen === 'DueCalendar') {
+      } else if (screen === 'DueCalendar' || screen === 'Portfolio') {
         navigate('UserTabs', { screen: 'Portfolio', params: { openGroupId: groupId, targetMonth: data.month || data.targetMonth } });
       } else if (screen === 'PrizedSuretyTracker') {
         navigate('UserTabs', { screen: 'Portfolio', params: { openGroupId: groupId } });
+      } else if (screen === 'OTPRequests') {
+        navigate('OTPRequests');
       } else if (screen === 'AdminNotification') {
         navigate('AdminNotification');
       } else if (screen === 'Chat' || type === 'CHAT_MESSAGE') {
@@ -290,7 +292,7 @@ class PushNotificationService {
   /**
    * Display a high-importance native heads-up notification with sound and vibration
    */
-  async showLocalNotification({ title, message, channelId = 'gdk_announcements_v2', data = {} }) {
+  async showLocalNotification({ title, message, channelId = 'gdk_announcements_v3', data = {} }) {
     if (Platform.OS === 'android' && GdkNotification?.displayNotification) {
       try {
         await GdkNotification.displayNotification(title, message, channelId, data);
@@ -309,7 +311,7 @@ class PushNotificationService {
     await this.showLocalNotification({
       title: `⚡ Live Auction Started: ${groupName || 'Chit Group'}`,
       message: `The live auction is NOW OPEN for ₹${Number(chitAmount || 0).toLocaleString('en-IN')}. Tap to bid now!`,
-      channelId: 'gdk_auctions_v2',
+      channelId: 'gdk_auctions_v3',
       data: {
         screen: 'AuctionScreen',
         groupId: String(groupId),
@@ -326,7 +328,7 @@ class PushNotificationService {
     await this.showLocalNotification({
       title: `🏆 Auction Concluded: ${groupName}`,
       message: `Winner: ${winnerName} at ₹${Number(winningBid || 0).toLocaleString('en-IN')}. Your dividend earned: ₹${Number(dividendAmount || 0).toLocaleString('en-IN')}.`,
-      channelId: 'gdk_auctions_v2',
+      channelId: 'gdk_auctions_v3',
       data: {
         screen: 'PrizedSuretyTracker',
         type: 'auction_result',
@@ -351,7 +353,7 @@ class PushNotificationService {
     await this.showLocalNotification({
       title,
       message,
-      channelId: 'gdk_payments_v2',
+      channelId: 'gdk_payments_v3',
       data: {
         screen: 'DueCalendar',
         type: 'payment_due',

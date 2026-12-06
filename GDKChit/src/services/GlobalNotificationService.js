@@ -1,6 +1,10 @@
-import { AppState, Platform, DeviceEventEmitter } from 'react-native';
+import { AppState, Platform, DeviceEventEmitter, NativeModules } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import PushNotificationService from './PushNotificationService';
 import ApiService from './ApiService';
+
+const { GdkNotification } = NativeModules;
+const SHOWN_NOTIF_KEYS_STORAGE = '@gdk_shown_notif_keys';
 
 class GlobalNotificationService {
   constructor() {
@@ -12,8 +16,10 @@ class GlobalNotificationService {
     this.isConnecting = false;
     this.reconnectTimer = null;
     this.pingInterval = null;
+    this.pollInterval = null;
     this.appStateSubscription = null;
     this.shownNotificationIds = new Set();
+    this.loadedShownKeys = false;
     this.lastPollTimestamp = Date.now();
   }
 
@@ -26,6 +32,15 @@ class GlobalNotificationService {
     this.token = token;
     this.userId = Number(userId);
     this.userRole = userRole;
+
+    // Schedule native Android background notification sync (works even when app is closed)
+    if (Platform.OS === 'android' && GdkNotification?.setBackgroundAuth) {
+      try {
+        GdkNotification.setBackgroundAuth(String(token), String(ApiService.baseURL));
+      } catch (_) {}
+    }
+
+    await this.loadShownNotificationKeys();
 
     // Ensure native notification permissions are granted
     await PushNotificationService.init();
@@ -46,8 +61,45 @@ class GlobalNotificationService {
       });
     }
 
+    // Periodic foreground sync every 30s alongside real-time WebSocket
+    this.stopPolling();
+    this.pollInterval = setInterval(() => {
+      this.checkMissedNotifications();
+    }, 30000);
+
     // Initial missed notifications check
     this.checkMissedNotifications();
+  }
+
+  async loadShownNotificationKeys() {
+    if (this.loadedShownKeys) return;
+    try {
+      const raw = await AsyncStorage.getItem(SHOWN_NOTIF_KEYS_STORAGE);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          parsed.forEach((k) => this.shownNotificationIds.add(String(k)));
+        }
+      }
+    } catch (_) {
+    } finally {
+      this.loadedShownKeys = true;
+    }
+  }
+
+  async persistShownNotificationKeys() {
+    try {
+      const recentKeys = Array.from(this.shownNotificationIds).slice(-250);
+      this.shownNotificationIds = new Set(recentKeys);
+      await AsyncStorage.setItem(SHOWN_NOTIF_KEYS_STORAGE, JSON.stringify(recentKeys));
+    } catch (_) {}
+  }
+
+  stopPolling() {
+    if (this.pollInterval) {
+      clearInterval(this.pollInterval);
+      this.pollInterval = null;
+    }
   }
 
   /**
@@ -140,11 +192,11 @@ class GlobalNotificationService {
         const senderName = data.sender_name || data.senderName || 'New Message';
         const text = (data.message || data.text || 'Sent an attachment').trim();
 
-        // Trigger real Android notification banner with sound and vibration
+        // Trigger native Android mobile notification banner with custom sound
         PushNotificationService.showLocalNotification({
-          title: `💬 ${senderName}`,
+          title: senderName === 'DK Chit Bot' ? `🤖 ${senderName}` : `💬 ${senderName}`,
           message: text,
-          channelId: 'gdk_announcements_v2',
+          channelId: 'gdk_announcements_v3',
           data: {
             screen: 'Chat',
             roomId: msgRoomId,
@@ -161,22 +213,26 @@ class GlobalNotificationService {
         if (!data) return;
         const title = data.title || 'Announcement';
         const message = data.message || '';
+        const nType = String(data.notificationType || '').toLowerCase();
+        const isPayment = nType === 'danger' || nType === 'warning' || nType === 'success' || /payment|overdue|due/i.test(title);
+        const channelId = isPayment ? 'gdk_payments_v3' : 'gdk_announcements_v3';
 
         PushNotificationService.showLocalNotification({
-          title: `📢 ${title}`,
+          title,
           message,
-          channelId: 'gdk_announcements_v2',
+          channelId,
           data: {
-            screen: 'Notifications',
-            type: 'ANNOUNCEMENT',
+            screen: data.screen || 'Notifications',
+            type: data.notificationType || 'ANNOUNCEMENT',
+            groupId: data.targetGroupId ? String(data.targetGroupId) : '',
             timestamp: String(Date.now()),
           },
         });
 
         DeviceEventEmitter.emit('REALTIME_NOTIFICATION_RECEIVED', {
           id: `broadcast-${Date.now()}`,
-          type: 'info',
-          title: `📢 ${title}`,
+          type: nType || 'info',
+          title,
           message,
           date: new Date().toISOString(),
         });
@@ -209,42 +265,90 @@ class GlobalNotificationService {
   }
 
   /**
-   * Check for any recent notifications from the server API that were missed
+   * Check for any unread notifications from the server API that have not popped locally yet
    */
   async checkMissedNotifications() {
     try {
       const isAuth = await ApiService.isAuthenticated();
       if (!isAuth) return;
 
+      await this.loadShownNotificationKeys();
+
       const res = await ApiService.makeRequest('/user/notifications');
       if (!res.ok) return;
 
       const json = await res.json();
-      const list = json?.data?.notifications || json?.notifications || [];
+      const list = Array.isArray(json?.data)
+        ? json.data
+        : (json?.data?.notifications || json?.notifications || []);
 
-      if (!Array.isArray(list)) return;
+      if (!Array.isArray(list) || list.length === 0) return;
 
       const now = Date.now();
-      // Look for notifications created in the last 2 minutes that haven't been shown
-      list.forEach((item) => {
-        const itemTime = item.created_at ? new Date(item.created_at).getTime() : 0;
+      let shownChanged = false;
+      let poppedCount = 0;
+
+      for (const item of list) {
+        if (item.is_read || item.is_cleared) continue;
+
+        const key = String(item.notification_key || item.id || '');
+        if (!key || this.shownNotificationIds.has(key)) continue;
+
+        const itemTime = item.created_at ? new Date(item.created_at).getTime() : now;
         const diffSeconds = (now - itemTime) / 1000;
+        if (diffSeconds < 0 || diffSeconds > 86400) {
+          this.shownNotificationIds.add(key);
+          shownChanged = true;
+          continue;
+        }
 
-        if (item.id && !this.shownNotificationIds.has(item.id) && diffSeconds < 120 && diffSeconds >= 0) {
-          this.shownNotificationIds.add(item.id);
+        this.shownNotificationIds.add(key);
+        shownChanged = true;
 
-          PushNotificationService.showLocalNotification({
-            title: item.title || 'Notification',
+        if (poppedCount < 4) {
+          const titleStr = String(item.title || 'DK Chit Funds');
+          const typeLower = String(item.type || '').toLowerCase();
+          const isAuction = /auction/i.test(titleStr);
+          const isPayment = typeLower === 'danger' || typeLower === 'warning' || /payment|overdue|due/i.test(titleStr);
+          const channelId = isAuction
+            ? 'gdk_auctions_v3'
+            : isPayment
+              ? 'gdk_payments_v3'
+              : 'gdk_announcements_v3';
+
+          const targetScreen =
+            typeLower === 'otp_request'
+              ? 'OTPRequests'
+              : isAuction || item?.payload?.groupId
+                ? 'Portfolio'
+                : (item.screen || 'Notifications');
+
+          await PushNotificationService.showLocalNotification({
+            title: titleStr,
             message: item.message || '',
-            channelId: 'gdk_announcements_v2',
+            channelId,
             data: {
-              screen: item.screen || 'AdminNotification',
+              screen: targetScreen,
               type: item.type || 'GENERAL',
+              groupId: item?.payload?.groupId ? String(item.payload.groupId) : '',
               timestamp: String(Date.now()),
             },
           });
+
+          DeviceEventEmitter.emit('REALTIME_NOTIFICATION_RECEIVED', {
+            id: key,
+            type: item.type || 'info',
+            title: titleStr,
+            message: item.message || '',
+            date: item.created_at || new Date().toISOString(),
+          });
+          poppedCount++;
         }
-      });
+      }
+
+      if (shownChanged) {
+        await this.persistShownNotificationKeys();
+      }
     } catch (e) {
       // Background check error ignored
     }
@@ -282,6 +386,7 @@ class GlobalNotificationService {
    */
   disconnect() {
     this.stopHeartbeat();
+    this.stopPolling();
     if (this.reconnectTimer) {
       clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
@@ -292,6 +397,14 @@ class GlobalNotificationService {
       } catch (e) {}
       this.ws = null;
     }
+    if (Platform.OS === 'android' && GdkNotification?.clearBackgroundAuth) {
+      try {
+        GdkNotification.clearBackgroundAuth();
+      } catch (_) {}
+    }
+    this.shownNotificationIds.clear();
+    this.loadedShownKeys = false;
+    AsyncStorage.removeItem(SHOWN_NOTIF_KEYS_STORAGE).catch(() => {});
     this.userId = null;
     this.token = null;
     this.activeChatRoomId = null;
