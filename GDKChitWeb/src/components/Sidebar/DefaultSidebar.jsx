@@ -328,6 +328,7 @@ const DefaultSidebar = () => {
   useEffect(() => {
     let isMounted = true;
     const fetchNotifs = async () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       try {
         const endpoint = isAdmin ? '/admin/notifications' : '/user/notifications';
         const res = await makeRequest(endpoint);
@@ -341,7 +342,12 @@ const DefaultSidebar = () => {
     };
     fetchNotifs();
     const iv = setInterval(fetchNotifs, 30000);
-    return () => { isMounted = false; clearInterval(iv); };
+    window.addEventListener('online', fetchNotifs);
+    return () => {
+      isMounted = false;
+      clearInterval(iv);
+      window.removeEventListener('online', fetchNotifs);
+    };
   }, [isAdmin]);
 
   const unreadCount = useMemo(() => {

@@ -1,4 +1,4 @@
-﻿const db = require('../../config/db')
+const db = require('../../config/db')
 const { groupEncryptAES, groupDecryptAES } = require('../../utils/decryptAES');
 const { sendSMS } = require('../../services/smsService');
 const { logAuditEvent } = require('../../utils/auditLogger');
@@ -256,6 +256,85 @@ exports.addGroupMembers = async (req, res) => {
     }
 };
 
+exports.deleteAuctionWinner = async (req, res) => {
+    const { groupId, month, year, cycleMonth } = req.body;
+    const adminId = req.user ? (req.user.userId || req.user.id) : null;
+    const groupIdNum = Number(groupId);
+    const monthNum = Number(month);
+    const yearNum = Number(year);
+
+    if (Number.isNaN(groupIdNum) || Number.isNaN(monthNum) || Number.isNaN(yearNum)) {
+        return res.status(400).json({ success: false, message: 'Valid groupId, month, and year are required' });
+    }
+
+    const collectionPeriodStr = `${yearNum}-${String(monthNum + 1).padStart(2, '0')}-01`;
+    const connection = await db.promise().getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const [existingWinners] = await connection.query(
+            `SELECT id, winner_user_id, winner_name, winner_member_phone
+             FROM group_auction_winners
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [groupIdNum, collectionPeriodStr]
+        );
+
+        if (!existingWinners || existingWinners.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({ success: false, message: 'No winner record found for this cycle month' });
+        }
+
+        await connection.query(
+            `UPDATE group_auction_winners
+             SET deleted_at = CURRENT_TIMESTAMP, updated_by = ?
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [adminId ? Number(adminId) : null, groupIdNum, collectionPeriodStr]
+        );
+
+        for (const oldWin of existingWinners) {
+            let targetUserId = oldWin.winner_user_id ? Number(oldWin.winner_user_id) : null;
+            if (!targetUserId && oldWin.winner_member_phone) {
+                const [[uRow]] = await connection.query(
+                    'SELECT id FROM users WHERE phone = ? AND deleted_at IS NULL LIMIT 1',
+                    [oldWin.winner_member_phone]
+                );
+                if (uRow) targetUserId = uRow.id;
+            }
+            if (targetUserId) {
+                const [remainingWins] = await connection.query(
+                    `SELECT id FROM group_auction_winners
+                     WHERE group_id = ? AND winner_user_id = ? AND deleted_at IS NULL`,
+                    [groupIdNum, targetUserId]
+                );
+                if (!remainingWins || remainingWins.length === 0) {
+                    await connection.query(
+                        `UPDATE user_grouping
+                         SET has_taken_auction_amount = 0, auction_amount_taken = NULL, auction_taken_date = NULL
+                         WHERE group_id = ? AND user_id = ?`,
+                        [groupIdNum, targetUserId]
+                    );
+                }
+            }
+        }
+
+        await logAuditEvent(req, {
+            actionType: 'DELETE_AUCTION_WINNER',
+            tableName: 'group_auction_winners',
+            recordId: existingWinners[0].id,
+            oldValues: { groupId: groupIdNum, collectionPeriod: collectionPeriodStr, cycleMonth, winners: existingWinners.map(w => w.winner_name) },
+        });
+
+        await connection.commit();
+        return res.status(200).json({ success: true, message: 'Auction winner removed successfully' });
+    } catch (error) {
+        await connection.rollback();
+        console.error('Error deleting auction winner:', error);
+        return res.status(500).json({ success: false, message: 'Failed to remove auction winner' });
+    } finally {
+        connection.release();
+    }
+};
+
 exports.getGroupMembers = async (req, res) => {
     const groupId = req.query.groupId;
     const groupIdNum = Number(groupId);
@@ -397,6 +476,85 @@ exports.removeGroupMembers = async (req, res) => {
         await connection.rollback();
         console.error('Error removing group members:', error);
         return res.status(500).json({ success: false, message: 'Failed to remove group members' });
+    } finally {
+        connection.release();
+    }
+};
+
+exports.deleteAuctionWinner = async (req, res) => {
+    const { groupId, month, year, cycleMonth } = req.body;
+    const adminId = req.user ? (req.user.userId || req.user.id) : null;
+    const groupIdNum = Number(groupId);
+    const monthNum = Number(month);
+    const yearNum = Number(year);
+
+    if (Number.isNaN(groupIdNum) || Number.isNaN(monthNum) || Number.isNaN(yearNum)) {
+        return res.status(400).json({ success: false, message: 'Valid groupId, month, and year are required' });
+    }
+
+    const collectionPeriodStr = `${yearNum}-${String(monthNum + 1).padStart(2, '0')}-01`;
+    const connection = await db.promise().getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const [existingWinners] = await connection.query(
+            `SELECT id, winner_user_id, winner_name, winner_member_phone
+             FROM group_auction_winners
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [groupIdNum, collectionPeriodStr]
+        );
+
+        if (!existingWinners || existingWinners.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({ success: false, message: 'No winner record found for this cycle month' });
+        }
+
+        await connection.query(
+            `UPDATE group_auction_winners
+             SET deleted_at = CURRENT_TIMESTAMP, updated_by = ?
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [adminId ? Number(adminId) : null, groupIdNum, collectionPeriodStr]
+        );
+
+        for (const oldWin of existingWinners) {
+            let targetUserId = oldWin.winner_user_id ? Number(oldWin.winner_user_id) : null;
+            if (!targetUserId && oldWin.winner_member_phone) {
+                const [[uRow]] = await connection.query(
+                    'SELECT id FROM users WHERE phone = ? AND deleted_at IS NULL LIMIT 1',
+                    [oldWin.winner_member_phone]
+                );
+                if (uRow) targetUserId = uRow.id;
+            }
+            if (targetUserId) {
+                const [remainingWins] = await connection.query(
+                    `SELECT id FROM group_auction_winners
+                     WHERE group_id = ? AND winner_user_id = ? AND deleted_at IS NULL`,
+                    [groupIdNum, targetUserId]
+                );
+                if (!remainingWins || remainingWins.length === 0) {
+                    await connection.query(
+                        `UPDATE user_grouping
+                         SET has_taken_auction_amount = 0, auction_amount_taken = NULL, auction_taken_date = NULL
+                         WHERE group_id = ? AND user_id = ?`,
+                        [groupIdNum, targetUserId]
+                    );
+                }
+            }
+        }
+
+        await logAuditEvent(req, {
+            actionType: 'DELETE_AUCTION_WINNER',
+            tableName: 'group_auction_winners',
+            recordId: existingWinners[0].id,
+            oldValues: { groupId: groupIdNum, collectionPeriod: collectionPeriodStr, cycleMonth, winners: existingWinners.map(w => w.winner_name) },
+        });
+
+        await connection.commit();
+        return res.status(200).json({ success: true, message: 'Auction winner removed successfully' });
+    } catch (error) {
+        await connection.rollback();
+        console.error('Error deleting auction winner:', error);
+        return res.status(500).json({ success: false, message: 'Failed to remove auction winner' });
     } finally {
         connection.release();
     }
@@ -672,6 +830,85 @@ exports.saveGroupMonthlyDetails = async (req, res) => {
         await connection.rollback();
         console.error('Error saving group monthly details:', error);
         return res.status(500).json({ success: false, message: 'Failed to save payment details' });
+    } finally {
+        connection.release();
+    }
+};
+
+exports.deleteAuctionWinner = async (req, res) => {
+    const { groupId, month, year, cycleMonth } = req.body;
+    const adminId = req.user ? (req.user.userId || req.user.id) : null;
+    const groupIdNum = Number(groupId);
+    const monthNum = Number(month);
+    const yearNum = Number(year);
+
+    if (Number.isNaN(groupIdNum) || Number.isNaN(monthNum) || Number.isNaN(yearNum)) {
+        return res.status(400).json({ success: false, message: 'Valid groupId, month, and year are required' });
+    }
+
+    const collectionPeriodStr = `${yearNum}-${String(monthNum + 1).padStart(2, '0')}-01`;
+    const connection = await db.promise().getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const [existingWinners] = await connection.query(
+            `SELECT id, winner_user_id, winner_name, winner_member_phone
+             FROM group_auction_winners
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [groupIdNum, collectionPeriodStr]
+        );
+
+        if (!existingWinners || existingWinners.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({ success: false, message: 'No winner record found for this cycle month' });
+        }
+
+        await connection.query(
+            `UPDATE group_auction_winners
+             SET deleted_at = CURRENT_TIMESTAMP, updated_by = ?
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [adminId ? Number(adminId) : null, groupIdNum, collectionPeriodStr]
+        );
+
+        for (const oldWin of existingWinners) {
+            let targetUserId = oldWin.winner_user_id ? Number(oldWin.winner_user_id) : null;
+            if (!targetUserId && oldWin.winner_member_phone) {
+                const [[uRow]] = await connection.query(
+                    'SELECT id FROM users WHERE phone = ? AND deleted_at IS NULL LIMIT 1',
+                    [oldWin.winner_member_phone]
+                );
+                if (uRow) targetUserId = uRow.id;
+            }
+            if (targetUserId) {
+                const [remainingWins] = await connection.query(
+                    `SELECT id FROM group_auction_winners
+                     WHERE group_id = ? AND winner_user_id = ? AND deleted_at IS NULL`,
+                    [groupIdNum, targetUserId]
+                );
+                if (!remainingWins || remainingWins.length === 0) {
+                    await connection.query(
+                        `UPDATE user_grouping
+                         SET has_taken_auction_amount = 0, auction_amount_taken = NULL, auction_taken_date = NULL
+                         WHERE group_id = ? AND user_id = ?`,
+                        [groupIdNum, targetUserId]
+                    );
+                }
+            }
+        }
+
+        await logAuditEvent(req, {
+            actionType: 'DELETE_AUCTION_WINNER',
+            tableName: 'group_auction_winners',
+            recordId: existingWinners[0].id,
+            oldValues: { groupId: groupIdNum, collectionPeriod: collectionPeriodStr, cycleMonth, winners: existingWinners.map(w => w.winner_name) },
+        });
+
+        await connection.commit();
+        return res.status(200).json({ success: true, message: 'Auction winner removed successfully' });
+    } catch (error) {
+        await connection.rollback();
+        console.error('Error deleting auction winner:', error);
+        return res.status(500).json({ success: false, message: 'Failed to remove auction winner' });
     } finally {
         connection.release();
     }
@@ -991,6 +1228,85 @@ exports.saveAuctionWinner = async (req, res) => {
         await connection.rollback();
         console.error('Error saving auction winner:', error);
         return res.status(500).json({ success: false, message: 'Failed to save auction winner' });
+    } finally {
+        connection.release();
+    }
+};
+
+exports.deleteAuctionWinner = async (req, res) => {
+    const { groupId, month, year, cycleMonth } = req.body;
+    const adminId = req.user ? (req.user.userId || req.user.id) : null;
+    const groupIdNum = Number(groupId);
+    const monthNum = Number(month);
+    const yearNum = Number(year);
+
+    if (Number.isNaN(groupIdNum) || Number.isNaN(monthNum) || Number.isNaN(yearNum)) {
+        return res.status(400).json({ success: false, message: 'Valid groupId, month, and year are required' });
+    }
+
+    const collectionPeriodStr = `${yearNum}-${String(monthNum + 1).padStart(2, '0')}-01`;
+    const connection = await db.promise().getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const [existingWinners] = await connection.query(
+            `SELECT id, winner_user_id, winner_name, winner_member_phone
+             FROM group_auction_winners
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [groupIdNum, collectionPeriodStr]
+        );
+
+        if (!existingWinners || existingWinners.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({ success: false, message: 'No winner record found for this cycle month' });
+        }
+
+        await connection.query(
+            `UPDATE group_auction_winners
+             SET deleted_at = CURRENT_TIMESTAMP, updated_by = ?
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [adminId ? Number(adminId) : null, groupIdNum, collectionPeriodStr]
+        );
+
+        for (const oldWin of existingWinners) {
+            let targetUserId = oldWin.winner_user_id ? Number(oldWin.winner_user_id) : null;
+            if (!targetUserId && oldWin.winner_member_phone) {
+                const [[uRow]] = await connection.query(
+                    'SELECT id FROM users WHERE phone = ? AND deleted_at IS NULL LIMIT 1',
+                    [oldWin.winner_member_phone]
+                );
+                if (uRow) targetUserId = uRow.id;
+            }
+            if (targetUserId) {
+                const [remainingWins] = await connection.query(
+                    `SELECT id FROM group_auction_winners
+                     WHERE group_id = ? AND winner_user_id = ? AND deleted_at IS NULL`,
+                    [groupIdNum, targetUserId]
+                );
+                if (!remainingWins || remainingWins.length === 0) {
+                    await connection.query(
+                        `UPDATE user_grouping
+                         SET has_taken_auction_amount = 0, auction_amount_taken = NULL, auction_taken_date = NULL
+                         WHERE group_id = ? AND user_id = ?`,
+                        [groupIdNum, targetUserId]
+                    );
+                }
+            }
+        }
+
+        await logAuditEvent(req, {
+            actionType: 'DELETE_AUCTION_WINNER',
+            tableName: 'group_auction_winners',
+            recordId: existingWinners[0].id,
+            oldValues: { groupId: groupIdNum, collectionPeriod: collectionPeriodStr, cycleMonth, winners: existingWinners.map(w => w.winner_name) },
+        });
+
+        await connection.commit();
+        return res.status(200).json({ success: true, message: 'Auction winner removed successfully' });
+    } catch (error) {
+        await connection.rollback();
+        console.error('Error deleting auction winner:', error);
+        return res.status(500).json({ success: false, message: 'Failed to remove auction winner' });
     } finally {
         connection.release();
     }
@@ -1742,6 +2058,86 @@ exports.getActiveAuctionAdminStatus = async (req, res) => {
         return res.status(500).json({ success: false, message: 'Failed to fetch auction status' });
     }
 };
+
+exports.deleteAuctionWinner = async (req, res) => {
+    const { groupId, month, year, cycleMonth } = req.body;
+    const adminId = req.user ? (req.user.userId || req.user.id) : null;
+    const groupIdNum = Number(groupId);
+    const monthNum = Number(month);
+    const yearNum = Number(year);
+
+    if (Number.isNaN(groupIdNum) || Number.isNaN(monthNum) || Number.isNaN(yearNum)) {
+        return res.status(400).json({ success: false, message: 'Valid groupId, month, and year are required' });
+    }
+
+    const collectionPeriodStr = `${yearNum}-${String(monthNum + 1).padStart(2, '0')}-01`;
+    const connection = await db.promise().getConnection();
+    try {
+        await connection.beginTransaction();
+
+        const [existingWinners] = await connection.query(
+            `SELECT id, winner_user_id, winner_name, winner_member_phone
+             FROM group_auction_winners
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [groupIdNum, collectionPeriodStr]
+        );
+
+        if (!existingWinners || existingWinners.length === 0) {
+            await connection.rollback();
+            return res.status(404).json({ success: false, message: 'No winner record found for this cycle month' });
+        }
+
+        await connection.query(
+            `UPDATE group_auction_winners
+             SET deleted_at = CURRENT_TIMESTAMP, updated_by = ?
+             WHERE group_id = ? AND collection_period = ? AND deleted_at IS NULL`,
+            [adminId ? Number(adminId) : null, groupIdNum, collectionPeriodStr]
+        );
+
+        for (const oldWin of existingWinners) {
+            let targetUserId = oldWin.winner_user_id ? Number(oldWin.winner_user_id) : null;
+            if (!targetUserId && oldWin.winner_member_phone) {
+                const [[uRow]] = await connection.query(
+                    'SELECT id FROM users WHERE phone = ? AND deleted_at IS NULL LIMIT 1',
+                    [oldWin.winner_member_phone]
+                );
+                if (uRow) targetUserId = uRow.id;
+            }
+            if (targetUserId) {
+                const [remainingWins] = await connection.query(
+                    `SELECT id FROM group_auction_winners
+                     WHERE group_id = ? AND winner_user_id = ? AND deleted_at IS NULL`,
+                    [groupIdNum, targetUserId]
+                );
+                if (!remainingWins || remainingWins.length === 0) {
+                    await connection.query(
+                        `UPDATE user_grouping
+                         SET has_taken_auction_amount = 0, auction_amount_taken = NULL, auction_taken_date = NULL
+                         WHERE group_id = ? AND user_id = ?`,
+                        [groupIdNum, targetUserId]
+                    );
+                }
+            }
+        }
+
+        await logAuditEvent(req, {
+            actionType: 'DELETE_AUCTION_WINNER',
+            tableName: 'group_auction_winners',
+            recordId: existingWinners[0].id,
+            oldValues: { groupId: groupIdNum, collectionPeriod: collectionPeriodStr, cycleMonth, winners: existingWinners.map(w => w.winner_name) },
+        });
+
+        await connection.commit();
+        return res.status(200).json({ success: true, message: 'Auction winner removed successfully' });
+    } catch (error) {
+        await connection.rollback();
+        console.error('Error deleting auction winner:', error);
+        return res.status(500).json({ success: false, message: 'Failed to remove auction winner' });
+    } finally {
+        connection.release();
+    }
+};
+
 
 exports.deleteAuctionWinner = async (req, res) => {
     const { groupId, month, year, cycleMonth } = req.body;

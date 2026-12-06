@@ -56,7 +56,9 @@ const refreshAccessToken = async () => {
   refreshPromise = (async () => {
     const refreshToken = tokenStore.getRefreshToken();
     if (!refreshToken) {
-      throw new Error('No refresh token');
+      const err = new Error('No refresh token');
+      err.isAuthError = true;
+      throw err;
     }
 
     const response = await fetch(`${API_URL}/auth/refresh-token`, {
@@ -67,7 +69,11 @@ const refreshAccessToken = async () => {
 
     const data = await safeJson(response);
     if (!response.ok || !data?.success) {
-      throw new Error(data?.message || 'Refresh failed');
+      const err = new Error(data?.message || 'Refresh failed');
+      if (response.status === 401 || response.status === 403) {
+        err.isAuthError = true;
+      }
+      throw err;
     }
 
     tokenStore.setTokens(data.data.accessToken, refreshToken);
@@ -82,6 +88,12 @@ const refreshAccessToken = async () => {
 };
 
 const makeRequest = async (path, options = {}) => {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    const offlineErr = new Error('No internet connection. Please check your network and try again.');
+    offlineErr.isNetworkError = true;
+    throw offlineErr;
+  }
+
   const headers = {
     'Content-Type': 'application/json',
     ...(options.headers || {}),
@@ -93,14 +105,24 @@ const makeRequest = async (path, options = {}) => {
       headers: token ? { ...headers, Authorization: `Bearer ${token}` } : headers,
     });
 
-  let response = await withToken(tokenStore.getAccessToken());
+  let response;
+  try {
+    response = await withToken(tokenStore.getAccessToken());
+  } catch (networkErr) {
+    const wrapped = new Error('Unable to reach server. Please check your internet connection.');
+    wrapped.isNetworkError = true;
+    wrapped.cause = networkErr;
+    throw wrapped;
+  }
 
   if (response.status === 401 || response.status === 403) {
     try {
       const newToken = await refreshAccessToken();
       response = await withToken(newToken);
     } catch (error) {
-      tokenStore.clearTokens();
+      if (error?.isAuthError) {
+        tokenStore.clearTokens();
+      }
       throw error;
     }
   }

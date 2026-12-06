@@ -65,7 +65,12 @@ const UserLocation = () => {
   const [lastSync, setLastSync] = useState('--:--:--');
 
   // Load locations from API
-  const fetchLocations = async (isInitial = false) => {
+  const fetchLocations = useCallback(async (isInitial = false) => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setError('You appear to be offline. Waiting for internet connection to sync member locations...');
+      if (isInitial) setLoading(false);
+      return;
+    }
     try {
       if (isInitial) setLoading(true);
       const response = await makeRequest('/admin/users/locations');
@@ -90,18 +95,25 @@ const UserLocation = () => {
         setError(data.message || 'Failed to fetch user locations');
       }
     } catch (err) {
-      console.error('Error fetching locations:', err);
-      if (isInitial) {
-        setError('Connection failed. Make sure the database backend is running.');
+      if (!err?.isNetworkError) {
+        console.error('Error fetching locations:', err);
       }
+      setError(
+        err?.isNetworkError
+          ? 'No internet connection or server unreachable. Check your connection and retry.'
+          : 'Connection failed. Make sure the database backend is running.'
+      );
     } finally {
       if (isInitial) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchLocations(true);
-  }, []);
+    const handleOnline = () => fetchLocations(false);
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [fetchLocations]);
 
   // Aggregate stats calculations
   const stats = useMemo(() => {
