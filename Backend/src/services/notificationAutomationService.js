@@ -251,7 +251,7 @@ const getOrCreateGroupBroadcastRoom = async (groupId) => {
 /**
  * Posts a system/admin message into a chat room and broadcasts it over WebSocket.
  */
-const postChatMessage = async ({ roomId, senderId, senderName, recipientUserIds, messageText }) => {
+const postChatMessage = async ({ roomId, senderId, senderName, recipientUserIds, messageText, suppressTrayNotification = false }) => {
   const initialStatus = realtimeBroadcastService.getRecipientDeliveryStatus(
     roomId,
     recipientUserIds,
@@ -278,6 +278,8 @@ const postChatMessage = async ({ roomId, senderId, senderName, recipientUserIds,
     created_at: new Date(),
     sender_name: senderName || 'DK Chit Funds Admin',
     reply_to: null,
+    isBot: senderName === 'DK Chit Bot',
+    suppressTrayNotification: Boolean(suppressTrayNotification),
   };
 
   try {
@@ -292,7 +294,7 @@ const postChatMessage = async ({ roomId, senderId, senderName, recipientUserIds,
 /**
  * Emits a live in-app/tray notification event over WebSocket to specific users.
  */
-const emitRealtimeUserNotification = (userIds, { title, message, type, groupId = null, screen = 'Notifications' }) => {
+const emitRealtimeUserNotification = (userIds, { title, message, type, groupId = null, screen = 'Notifications', notificationKey = null }) => {
   const payload = {
     type: 'broadcast_announcement',
     data: {
@@ -301,6 +303,7 @@ const emitRealtimeUserNotification = (userIds, { title, message, type, groupId =
       targetGroupId: groupId ? Number(groupId) : null,
       notificationType: type,
       screen,
+      notificationKey: notificationKey ? String(notificationKey) : undefined,
       timestamp: Date.now(),
     },
   };
@@ -479,6 +482,7 @@ exports.runDailyDueAndOverdueNotifications = async () => {
               channelId: 'gdk_payments_v3',
               ttlSeconds: 86400,
               collapseKey: `${eventType.toLowerCase()}_${member.user_id}_${group.id}`,
+              skipRealtimeWs: true,
             };
             await fcmPushService.sendToUsers([member.user_id], notifOptions, eventType);
             emitRealtimeUserNotification([member.user_id], {
@@ -487,13 +491,14 @@ exports.runDailyDueAndOverdueNotifications = async () => {
               type: isOverdue ? 'danger' : 'warning',
               groupId: group.id,
               screen: 'Portfolio',
+              notificationKey: `${dispatchKey}:${todayStr}`,
             });
             pushSent = true;
           } catch (pushErr) {
             console.warn('⚠️ [NotificationAutomation] Overdue/Due push failed:', pushErr?.message);
           }
 
-          // 2. DK Chit Bot automated chat message
+          // 2. DK Chit Bot automated chat message (suppress duplicate tray popup since push already fires above)
           try {
             const roomId = await getOrCreateBotRoom(member.user_id);
             const chatMsg = `${title}\n${body}`;
@@ -503,6 +508,7 @@ exports.runDailyDueAndOverdueNotifications = async () => {
               senderName: 'DK Chit Bot',
               recipientUserIds: [member.user_id],
               messageText: chatMsg,
+              suppressTrayNotification: true,
             });
             chatSent = true;
             chatRoomId = sentChat.roomId;
@@ -610,6 +616,7 @@ exports.notifyPaymentStatusUpdate = async ({
           channelId: 'gdk_payments_v3',
           ttlSeconds: 86400,
           collapseKey: `pay_update_${userId}_${groupId}`,
+          skipRealtimeWs: true,
         },
         'PAYMENT_UPDATE'
       );
@@ -619,6 +626,7 @@ exports.notifyPaymentStatusUpdate = async ({
         type: cleanStatus === 'overdue' ? 'danger' : cleanStatus === 'paid' ? 'success' : 'warning',
         groupId,
         screen: 'Portfolio',
+        notificationKey: dispatchKey,
       });
       pushSent = true;
     } catch (e) {
@@ -633,6 +641,7 @@ exports.notifyPaymentStatusUpdate = async ({
         senderName: 'DK Chit Bot',
         recipientUserIds: [Number(userId)],
         messageText: `${title}\n${body}`,
+        suppressTrayNotification: true,
       });
       chatSent = true;
       chatRoomId = chatRes.roomId;
@@ -732,6 +741,7 @@ exports.notifyGroupMonthlyDetailsUpdate = async ({
           channelId: 'gdk_payments_v3',
           ttlSeconds: 86400,
           collapseKey: `monthly_details_${groupId}`,
+          skipRealtimeWs: true,
         },
         'MONTHLY_DETAILS'
       );
@@ -741,6 +751,7 @@ exports.notifyGroupMonthlyDetailsUpdate = async ({
         type: 'info',
         groupId,
         screen: 'Portfolio',
+        notificationKey: dispatchKeyBase,
       });
       pushSent = true;
     } catch (e) {
@@ -755,6 +766,7 @@ exports.notifyGroupMonthlyDetailsUpdate = async ({
         senderName: adminSender.name,
         recipientUserIds: memberIds,
         messageText: `${title}\n${body}`,
+        suppressTrayNotification: true,
       });
       for (const uid of memberIds) {
         const botRoomId = await getOrCreateBotRoom(uid);
@@ -764,6 +776,7 @@ exports.notifyGroupMonthlyDetailsUpdate = async ({
           senderName: 'DK Chit Bot',
           recipientUserIds: [uid],
           messageText: `${title}\n${body}`,
+          suppressTrayNotification: true,
         });
       }
       chatSent = true;
@@ -875,6 +888,7 @@ exports.notifyAuctionWinnerUpdate = async ({
           channelId: 'gdk_auctions_v3',
           ttlSeconds: 86400,
           collapseKey: `auction_winner_${groupId}`,
+          skipRealtimeWs: true,
         },
         'AUCTION_RESULT'
       );
@@ -884,6 +898,7 @@ exports.notifyAuctionWinnerUpdate = async ({
         type: 'info',
         groupId,
         screen: 'PrizedSuretyTracker',
+        notificationKey: dispatchKeyBase,
       });
       pushSent = true;
     } catch (e) {
@@ -898,6 +913,7 @@ exports.notifyAuctionWinnerUpdate = async ({
         senderName: adminSender.name,
         recipientUserIds: memberIds,
         messageText: `${title}\n${body}`,
+        suppressTrayNotification: true,
       });
       chatSent = true;
       chatRoomId = chatRes.roomId;
@@ -915,6 +931,7 @@ exports.notifyAuctionWinnerUpdate = async ({
           senderName: 'DK Chit Bot',
           recipientUserIds: [uid],
           messageText: botText,
+          suppressTrayNotification: true,
         });
       }
     } catch (e) {

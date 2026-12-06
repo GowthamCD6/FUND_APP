@@ -9,6 +9,7 @@ class PushNotificationService {
   constructor() {
     this.fcmToken = null;
     this.isInitialized = false;
+    this.initPromise = null;
     this.eventSubscription = null;
   }
 
@@ -18,33 +19,40 @@ class PushNotificationService {
    */
   async init() {
     if (this.isInitialized) return;
+    if (this.initPromise) return this.initPromise;
 
-    try {
-      // 1. Request notification permission on Android 13+
-      await this.requestPermission();
+    this.initPromise = (async () => {
+      try {
+        // 1. Request notification permission on Android 13+
+        await this.requestPermission();
 
-      // 2. Fetch or generate unique device push token
-      let token = await AsyncStorage.getItem('device_fcm_token');
-      if (!token) {
-        token = this.generateDeviceToken();
-        await AsyncStorage.setItem('device_fcm_token', token);
+        // 2. Fetch or generate unique device push token
+        let token = await AsyncStorage.getItem('device_fcm_token');
+        if (!token) {
+          token = this.generateDeviceToken();
+          await AsyncStorage.setItem('device_fcm_token', token);
+        }
+        this.fcmToken = token;
+
+        // 3. Sync token with backend server
+        await this.syncTokenWithBackend(token);
+
+        // 4. Setup native event listener for notifications clicked while app is backgrounded
+        this.setupNotificationClickListener();
+
+        // 5. Check if app was launched from a killed state by tapping a notification
+        await this.checkInitialNotification();
+
+        this.isInitialized = true;
+        console.log('🔔 [PushNotificationService] Fully initialized with token:', token);
+      } catch (error) {
+        console.warn('⚠️ [PushNotificationService] Init error:', error?.message);
+      } finally {
+        this.initPromise = null;
       }
-      this.fcmToken = token;
+    })();
 
-      // 3. Sync token with backend server
-      await this.syncTokenWithBackend(token);
-
-      // 4. Setup native event listener for notifications clicked while app is backgrounded
-      this.setupNotificationClickListener();
-
-      // 5. Check if app was launched from a killed state by tapping a notification
-      await this.checkInitialNotification();
-
-      this.isInitialized = true;
-      console.log('🔔 [PushNotificationService] Fully initialized with token:', token);
-    } catch (error) {
-      console.warn('⚠️ [PushNotificationService] Init error:', error?.message);
-    }
+    return this.initPromise;
   }
 
   /**

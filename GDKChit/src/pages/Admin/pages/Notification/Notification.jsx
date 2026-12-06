@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, TouchableOpacity, RefreshControl, StatusBar } from 'react-native';
+import React, { useState, useEffect, useCallback } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, RefreshControl, StatusBar, DeviceEventEmitter } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import ApiService from '../../../../services/ApiService';
+import GlobalNotificationService from '../../../../services/GlobalNotificationService';
 import styles from './NotificationStyles';
 
 const AdminNotification = () => {
@@ -22,8 +23,19 @@ const AdminNotification = () => {
     }
   };
 
+  useFocusEffect(
+    useCallback(() => {
+      GlobalNotificationService.ensureConnected();
+      fetchAdminNotifications();
+    }, [])
+  );
+
   useEffect(() => {
     fetchAdminNotifications();
+    const realtimeSub = DeviceEventEmitter.addListener('REALTIME_NOTIFICATION_RECEIVED', () => {
+      fetchAdminNotifications();
+    });
+    return () => realtimeSub.remove();
   }, []);
 
   const onRefresh = React.useCallback(() => {

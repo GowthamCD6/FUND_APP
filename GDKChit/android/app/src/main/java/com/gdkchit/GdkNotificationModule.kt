@@ -19,6 +19,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.facebook.react.bridge.*
 import com.facebook.react.modules.core.DeviceEventManagerModule
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
@@ -35,6 +36,30 @@ class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
 
         private var instance: GdkNotificationModule? = null
         private var pendingIntentData: WritableMap? = null
+        private const val DEDUP_WINDOW_MS = 120_000L
+        private val recentNotifications = ConcurrentHashMap<String, Long>()
+        private val dedupLock = Any()
+
+        fun markKeysSeenInPrefs(context: Context, keys: List<String>) {
+            if (keys.isEmpty()) return
+            try {
+                val prefs = context.getSharedPreferences(BackgroundNotificationJobService.PREFS_NAME, Context.MODE_PRIVATE)
+                val existing = prefs.getStringSet(BackgroundNotificationJobService.KEY_SEEN_KEYS, emptySet())?.toMutableSet()
+                    ?: mutableSetOf()
+                var changed = false
+                for (rawKey in keys) {
+                    val trimmed = rawKey.trim()
+                    if (trimmed.isNotEmpty() && existing.add(trimmed)) {
+                        changed = true
+                    }
+                }
+                if (changed) {
+                    val trimmedSet = if (existing.size > 200) existing.toList().takeLast(200).toSet() else existing
+                    prefs.edit().putStringSet(BackgroundNotificationJobService.KEY_SEEN_KEYS, trimmedSet).apply()
+                }
+            } catch (_: Exception) {
+            }
+        }
 
         fun postSystemNotification(
             context: Context,
@@ -51,7 +76,38 @@ class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
                 else -> CHANNEL_ANNOUNCEMENTS
             }
 
-            val notificationId = System.currentTimeMillis().toInt()
+            val notifKey = extrasMap["notificationKey"]?.toString()?.trim().orEmpty()
+            val contentSig = "$targetChannel|${title.trim()}|${message.trim()}"
+            val nowMs = System.currentTimeMillis()
+
+            synchronized(dedupLock) {
+                recentNotifications.entries.removeIf { nowMs - it.value > DEDUP_WINDOW_MS }
+
+                if (notifKey.isNotEmpty()) {
+                    val prefs = context.getSharedPreferences(BackgroundNotificationJobService.PREFS_NAME, Context.MODE_PRIVATE)
+                    val seenSet = prefs.getStringSet(BackgroundNotificationJobService.KEY_SEEN_KEYS, emptySet()) ?: emptySet()
+                    if (seenSet.contains(notifKey) || recentNotifications.containsKey("key:$notifKey")) {
+                        return -1
+                    }
+                }
+
+                val lastContentAt = recentNotifications["sig:$contentSig"]
+                if (lastContentAt != null && (nowMs - lastContentAt) < DEDUP_WINDOW_MS) {
+                    if (notifKey.isNotEmpty()) {
+                        markKeysSeenInPrefs(context, listOf(notifKey))
+                    }
+                    return -1
+                }
+
+                recentNotifications["sig:$contentSig"] = nowMs
+                if (notifKey.isNotEmpty()) {
+                    recentNotifications["key:$notifKey"] = nowMs
+                    markKeysSeenInPrefs(context, listOf(notifKey))
+                }
+            }
+
+            val notifTag = if (notifKey.isNotEmpty()) notifKey else contentSig.hashCode().toString()
+            val notificationId = (notifTag.hashCode() and 0x7fffffff).coerceAtLeast(1000)
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra("from_gdk_notification", true)
@@ -103,7 +159,7 @@ class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
                 builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
             }
 
-            NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+            NotificationManagerCompat.from(context).notify(notifTag, notificationId, builder.build())
             return notificationId
         }
 
@@ -263,7 +319,21 @@ class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
             .remove(BackgroundNotificationJobService.KEY_API_URL)
             .remove(BackgroundNotificationJobService.KEY_SEEN_KEYS)
             .apply()
+        recentNotifications.clear()
         BackgroundNotificationJobService.cancel(context)
+    }
+
+    @ReactMethod
+    fun markNotificationKeysSeen(keys: ReadableArray?) {
+        if (keys == null) return
+        val list = mutableListOf<String>()
+        for (i in 0 until keys.size()) {
+            val valStr = keys.getString(i)
+            if (!valStr.isNullOrBlank()) {
+                list.add(valStr)
+            }
+        }
+        markKeysSeenInPrefs(reactContext.applicationContext, list)
     }
 
     @ReactMethod

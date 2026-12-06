@@ -163,6 +163,7 @@ class FCMPushService {
         channelId: 'gdk_auctions_v3',
         ttlSeconds: 120, // 2-minute short TTL: drop if delayed
         collapseKey: `auction_start_${groupId}`,
+        skipRealtimeWs: true,
       };
 
       console.log(`📢 [FCM Push v1] Broadcasting Auction Started alert for "${groupName}" to ${userIds.length} subscribers...`);
@@ -379,6 +380,7 @@ class FCMPushService {
         channelId: 'gdk_announcements_v2',
         ttlSeconds: 86400 * 2, // 48 hours
         collapseKey: 'broadcast_announcement',
+        skipRealtimeWs: true,
       };
 
       console.log(`📢 [FCM Push v1] Broadcasting Announcement "${title}" to ${userIds.length} subscribers...`);
@@ -459,7 +461,7 @@ class FCMPushService {
         [userIds]
       );
 
-      // Log notification in database history
+      // Log notification in database history & emit over WebSocket immediately unless caller already emitted
       for (const uid of userIds) {
         await db.promise().query(
           `INSERT INTO push_notifications_log (user_id, type, title, message, payload) 
@@ -472,6 +474,24 @@ class FCMPushService {
             JSON.stringify(options.data || {})
           ]
         ).catch(e => console.error('Error logging notification to DB:', e?.message));
+
+        if (!options.skipRealtimeWs && notificationType !== 'CHAT_MESSAGE') {
+          try {
+            const d = options.data || {};
+            realtimeBroadcastService.sendToChatUser(uid, {
+              type: 'broadcast_announcement',
+              data: {
+                title: options.title || 'Notification',
+                message: options.body || '',
+                targetGroupId: d.groupId ? Number(d.groupId) : null,
+                notificationType: String(d.type || notificationType || 'info').toLowerCase(),
+                screen: d.screen || 'Notifications',
+                notificationKey: d.notificationKey ? String(d.notificationKey) : undefined,
+                timestamp: Date.now(),
+              },
+            });
+          } catch (_) {}
+        }
       }
 
       const tokens = tokenRows.map(r => r.fcm_token).filter(Boolean);

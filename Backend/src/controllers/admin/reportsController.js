@@ -2,6 +2,7 @@ const db = require('../../config/db');
 const { sendSMS, generateOTP, storeOTP, verifyOTP, clearOTP } = require('../../services/smsService');
 const { logAuditEvent } = require('../../utils/auditLogger');
 const notificationAutomationService = require('../../services/notificationAutomationService');
+const realtimeBroadcastService = require('../../services/realtimeBroadcastService');
 
 const ACTIVE_STATUS_SET = new Set(['active', 'ongoing', 'on going', 'on_going']);
 const COMPLETED_STATUS_SET = new Set(['completed', 'complete']);
@@ -835,12 +836,30 @@ exports.sendPaymentOTP = async (req, res) => {
       resolvedGroupName = groupRows.length > 0 ? groupRows[0].group_name : `Group ${numGroupId}`;
     }
 
-    await db.promise().query(
+    const [otpInsert] = await db.promise().query(
       `INSERT INTO otp_requests (user_id, group_id, group_name, otp_code, status, expires_at) VALUES (?, ?, ?, ?, 'pending', DATE_ADD(NOW(), INTERVAL 10 MINUTE))`,
       [numUserId, numGroupId, resolvedGroupName, otp]
     );
 
     console.log(`[OTP] Created in-app OTP for user ${numUserId}, group ${numGroupId}: ${otp} (expires in ${expiryMinutes}min)`);
+
+    // Deliver instant WebSocket notification so the mobile app alerts immediately without waiting for polling
+    try {
+      realtimeBroadcastService.sendToChatUser(numUserId, {
+        type: 'broadcast_announcement',
+        data: {
+          title: 'OTP Verification Request',
+          message: `Admin is requesting OTP verification for "${resolvedGroupName}". Tap to view your OTP code.`,
+          targetGroupId: numGroupId,
+          notificationType: 'otp_request',
+          screen: 'OTPRequests',
+          notificationKey: `otp-request-${otpInsert.insertId}`,
+          timestamp: Date.now(),
+        },
+      });
+    } catch (wsErr) {
+      console.warn('⚠️ [OTP WS Broadcast]', wsErr?.message);
+    }
 
     // Try sending SMS if phoneNumber is provided
     let smsResult = null;

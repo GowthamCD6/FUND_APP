@@ -24,6 +24,7 @@ import Svg, { Defs, LinearGradient as SvgLinearGradient, RadialGradient as SvgRa
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import ChitPlans from '../Home/Chit Plans/ChitPlans';
 import ApiService from '../../../../services/ApiService';
+import GlobalNotificationService from '../../../../services/GlobalNotificationService';
 import styles from './Homesty';
 import { useLanguage } from '../../../../utils/LanguageContext';
 import { getCloudinaryAsset } from '../../../../utils/cloudinaryAssetHelper';
@@ -153,13 +154,10 @@ const Home = () => {
   const autoScrollVal = useRef(new Animated.Value(0)).current;
   const currentScrollX = useRef(plans.length * SNAP_INTERVAL);
 
-  const [notifications, setNotifications] = useState([
-    {
-      title: 'Welcome to DK Chit Funds',
-      message: 'Your latest plan updates will appear here.',
-      type: 'info',
-    },
-  ]);
+  const [notifications, setNotifications] = useState([]);
+  const notifSyncTimerRef = useRef(null);
+  const lastNotifFetchRef = useRef(0);
+  const notifFetchInFlightRef = useRef(false);
   const [readNotifIds, setReadNotifIds] = useState(new Set());
   const [clearedNotifIds, setClearedNotifIds] = useState(new Set());
   const [showNotifications, setShowNotifications] = useState(false);
@@ -306,11 +304,7 @@ const Home = () => {
         setTotalInvested(finalInvested > 0 ? finalInvested.toLocaleString('en-IN') : '0');
       }
 
-      // Fetch user notifications
-      const notifRes = await ApiService.getNotifications();
-      if (notifRes?.success && Array.isArray(notifRes.data) && notifRes.data.length > 0) {
-        setNotifications(notifRes.data);
-      }
+      // Portfolio & profile loaded (notifications synced once via refreshHomeNotifications)
     } catch (e) {
       console.log('Error fetching home data:', e);
     }
@@ -374,21 +368,42 @@ const Home = () => {
       }
       if (cachedNotifs) {
         const parsed = JSON.parse(cachedNotifs);
-        if (Array.isArray(parsed) && parsed.length > 0) {
+        if (Array.isArray(parsed)) {
           setNotifications(parsed);
         }
       }
     } catch (e) {}
   }, []);
 
+  const refreshHomeNotifications = useCallback(async (force = false) => {
+    const now = Date.now();
+    if (notifFetchInFlightRef.current) return;
+    if (!force && now - lastNotifFetchRef.current < 2500) return;
+    notifFetchInFlightRef.current = true;
+    lastNotifFetchRef.current = now;
+    try {
+      const notifRes = await ApiService.getNotifications();
+      if (notifRes?.success && Array.isArray(notifRes.data)) {
+        setNotifications(notifRes.data);
+        await AsyncStorage.setItem('cached_user_notifications', JSON.stringify(notifRes.data)).catch(() => {});
+      }
+    } catch (_) {
+    } finally {
+      notifFetchInFlightRef.current = false;
+    }
+  }, []);
+
   useEffect(() => {
     loadStoredNotifState();
+    GlobalNotificationService.ensureConnected();
   }, [loadStoredNotifState]);
 
   useFocusEffect(
     useCallback(() => {
+      GlobalNotificationService.ensureConnected();
       loadStoredNotifState();
-    }, [loadStoredNotifState])
+      refreshHomeNotifications();
+    }, [loadStoredNotifState, refreshHomeNotifications])
   );
 
   const visibleNotifications = notifications.filter((n, idx) => {
@@ -405,12 +420,33 @@ const Home = () => {
   }).length;
 
   const handleOpenNotifications = () => {
+    GlobalNotificationService.ensureConnected();
     navigation.navigate('Notifications');
   };
 
   useEffect(() => {
     const notifUpdatedSub = DeviceEventEmitter.addListener('NOTIFICATIONS_UPDATED', () => {
       loadStoredNotifState();
+    });
+    const realtimeNotifSub = DeviceEventEmitter.addListener('REALTIME_NOTIFICATION_RECEIVED', (newItem) => {
+      if (!newItem) return;
+      setNotifications((prev) => {
+        const key = newItem.notification_key || newItem.id;
+        const idx = prev.findIndex((n) =>
+          (key && (n.notification_key === key || n.id === key)) ||
+          (n.title === newItem.title && n.message === newItem.message)
+        );
+        if (idx !== -1) {
+          const next = [...prev];
+          next[idx] = { ...next[idx], ...newItem };
+          return next;
+        }
+        return [newItem, ...prev];
+      });
+      if (notifSyncTimerRef.current) clearTimeout(notifSyncTimerRef.current);
+      notifSyncTimerRef.current = setTimeout(() => {
+        refreshHomeNotifications();
+      }, 450);
     });
     const sub = DeviceEventEmitter.addListener('OPEN_NOTIFICATIONS', () => {
       navigation.navigate('Notifications');
@@ -427,11 +463,13 @@ const Home = () => {
     });
     return () => {
       notifUpdatedSub.remove();
+      realtimeNotifSub.remove();
+      if (notifSyncTimerRef.current) clearTimeout(notifSyncTimerRef.current);
       sub.remove();
       scrollSub.remove();
       scrollToSocialSub.remove();
     };
-  }, [loadStoredNotifState, navigation]);
+  }, [loadStoredNotifState, refreshHomeNotifications, navigation]);
 
   const triggerRangoliAnimation = useCallback(() => {
     goldenFade.setValue(0);

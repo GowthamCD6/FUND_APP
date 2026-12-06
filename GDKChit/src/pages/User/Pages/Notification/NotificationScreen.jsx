@@ -16,9 +16,10 @@ import {
 } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import Header from '../../../../components/HeaderComponent/Header';
 import ApiService from '../../../../services/ApiService';
+import GlobalNotificationService from '../../../../services/GlobalNotificationService';
 import { useLanguage } from '../../../../utils/LanguageContext';
 import styles from './NotificationStyles';
 
@@ -36,6 +37,7 @@ const NotificationScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
+  const syncTimeoutRef = useRef(null);
 
   // Entrance animation
   useEffect(() => {
@@ -78,9 +80,6 @@ const NotificationScreen = () => {
 
     loadLocalCache();
 
-    // Fetch fresh database notifications concurrently in the background
-    fetchFreshNotifications(false);
-
     return () => {
       isMounted = false;
     };
@@ -112,12 +111,24 @@ const NotificationScreen = () => {
     });
   }, []);
 
+  // Keep WebSocket connected & notifications synced when entering Notification page from Home
+  useFocusEffect(
+    useCallback(() => {
+      GlobalNotificationService.ensureConnected();
+      fetchFreshNotifications(false);
+    }, [])
+  );
+
   // Real-time notification socket listener
   useEffect(() => {
     const realtimeSub = DeviceEventEmitter.addListener('REALTIME_NOTIFICATION_RECEIVED', (newItem) => {
       if (!newItem) return;
       setNotifications((prev) => {
-        const existingIdx = prev.findIndex((n) => n.id === newItem.id || n.notification_key === newItem.notification_key);
+        const itemKey = newItem.notification_key || newItem.id;
+        const existingIdx = prev.findIndex((n) =>
+          (itemKey && (n.id === itemKey || n.notification_key === itemKey)) ||
+          (n.title === newItem.title && n.message === newItem.message)
+        );
         let updated;
         if (existingIdx !== -1) {
           updated = [...prev];
@@ -129,6 +140,11 @@ const NotificationScreen = () => {
         return updated;
       });
       DeviceEventEmitter.emit('NOTIFICATIONS_UPDATED');
+
+      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
+      syncTimeoutRef.current = setTimeout(() => {
+        fetchFreshNotifications(false);
+      }, 450);
     });
 
     const refreshSub = DeviceEventEmitter.addListener('REFRESH_NOTIFICATIONS', () => {
@@ -138,6 +154,7 @@ const NotificationScreen = () => {
     return () => {
       realtimeSub.remove();
       refreshSub.remove();
+      if (syncTimeoutRef.current) clearTimeout(syncTimeoutRef.current);
     };
   }, []);
 

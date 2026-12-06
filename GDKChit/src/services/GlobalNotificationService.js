@@ -5,6 +5,8 @@ import ApiService from './ApiService';
 
 const { GdkNotification } = NativeModules;
 const SHOWN_NOTIF_KEYS_STORAGE = '@gdk_shown_notif_keys';
+const USER_NOTIFS_CACHE_KEY = 'cached_user_notifications';
+const RECENT_CONTENT_DEDUP_MS = 120000;
 
 class GlobalNotificationService {
   constructor() {
@@ -19,8 +21,100 @@ class GlobalNotificationService {
     this.pollInterval = null;
     this.appStateSubscription = null;
     this.shownNotificationIds = new Set();
+    this.recentContentSignatures = new Map();
     this.loadedShownKeys = false;
     this.lastPollTimestamp = Date.now();
+    this.checkInFlight = false;
+    this.lastCheckAt = 0;
+  }
+
+  /**
+   * Ensure WebSocket notification connection is active (safe to call from Home or Notification screen)
+   */
+  async ensureConnected() {
+    try {
+      if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
+      if (this.token && this.userId) {
+        this.connect();
+        return;
+      }
+      const [accessToken, userToken, storedUserId, storedRole] = await Promise.all([
+        AsyncStorage.getItem('accessToken'),
+        AsyncStorage.getItem('userToken'),
+        AsyncStorage.getItem('userId'),
+        AsyncStorage.getItem('userRole'),
+      ]);
+      const tok = accessToken || userToken;
+      if (tok && storedUserId) {
+        await this.init(tok, storedUserId, storedRole || 'User');
+      }
+    } catch (_) {}
+  }
+
+  buildContentSignature(title = '', message = '') {
+    return `${String(title || '').trim().toLowerCase()}|${String(message || '').trim().toLowerCase()}`;
+  }
+
+  wasRecentlyShown(notifKey, title = '', message = '') {
+    const cleanKey = notifKey ? String(notifKey).trim() : '';
+    if (cleanKey && this.shownNotificationIds.has(cleanKey)) {
+      return true;
+    }
+    const sig = this.buildContentSignature(title, message);
+    if (!sig || sig === '|') return false;
+    const prevAt = this.recentContentSignatures.get(sig);
+    const now = Date.now();
+    for (const [k, ts] of this.recentContentSignatures.entries()) {
+      if (now - ts > RECENT_CONTENT_DEDUP_MS) {
+        this.recentContentSignatures.delete(k);
+      }
+    }
+    if (prevAt && (now - prevAt) < RECENT_CONTENT_DEDUP_MS) {
+      return true;
+    }
+    return false;
+  }
+
+  async markContentAndKeyShown(notifKey, title = '', message = '') {
+    const cleanKey = notifKey ? String(notifKey).trim() : '';
+    const sig = this.buildContentSignature(title, message);
+    if (sig && sig !== '|') {
+      this.recentContentSignatures.set(sig, Date.now());
+    }
+    if (cleanKey) {
+      this.shownNotificationIds.add(cleanKey);
+      if (Platform.OS === 'android' && GdkNotification?.markNotificationKeysSeen) {
+        try {
+          GdkNotification.markNotificationKeysSeen([cleanKey]);
+        } catch (_) {}
+      }
+      await this.persistShownNotificationKeys();
+    }
+  }
+
+  async appendToLocalNotificationsCache(notifItem) {
+    if (!notifItem) return;
+    try {
+      const raw = await AsyncStorage.getItem(USER_NOTIFS_CACHE_KEY);
+      const list = raw ? JSON.parse(raw) : [];
+      const arr = Array.isArray(list) ? list : [];
+      const key = notifItem.notification_key || notifItem.id;
+      const existingIdx = arr.findIndex((n) =>
+        (key && (n.notification_key === key || n.id === key)) ||
+        (n.title === notifItem.title && n.message === notifItem.message)
+      );
+      let updated;
+      if (existingIdx !== -1) {
+        updated = [...arr];
+        updated[existingIdx] = { ...updated[existingIdx], ...notifItem };
+      } else {
+        updated = [notifItem, ...arr].slice(0, 100);
+      }
+      await AsyncStorage.setItem(USER_NOTIFS_CACHE_KEY, JSON.stringify(updated));
+      DeviceEventEmitter.emit('NOTIFICATIONS_UPDATED');
+    } catch (_) {}
   }
 
   /**
@@ -137,6 +231,7 @@ class GlobalNotificationService {
         this.isConnecting = false;
         console.log('✅ [GlobalNotificationService] Connected to global notification socket');
         this.startHeartbeat();
+        this.checkMissedNotifications(true);
       };
 
       this.ws.onmessage = (event) => {
@@ -181,11 +276,16 @@ class GlobalNotificationService {
         // Broadcast to mounted chat lists immediately so the updated room moves to the top
         DeviceEventEmitter.emit('CHAT_LIST_MESSAGE_UPDATE', data);
 
+        if (type === 'new_message') return;
+
         const msgRoomId = String(data.roomId || data.room_id || '');
         const senderId = Number(data.senderId || data.sender_id || 0);
 
         // Do not notify if message is sent by the current user
         if (senderId === this.userId) return;
+
+        // Explicitly suppressed duplicate tray copy (e.g. bot echo alongside dedicated alert)
+        if (data.suppressTrayNotification) return;
 
         // Do not notify if user is currently looking at this specific chat room
         if (this.activeChatRoomId && this.activeChatRoomId === msgRoomId) {
@@ -194,8 +294,10 @@ class GlobalNotificationService {
 
         const senderName = data.sender_name || data.senderName || 'New Message';
         const text = (data.message || data.text || 'Sent an attachment').trim();
+        const chatNotifKey = `chat_${msgRoomId}_${data.id || Date.now()}`;
+        if (this.wasRecentlyShown(chatNotifKey, senderName, text)) return;
 
-        // Trigger native Android mobile notification banner with custom sound
+        // Fire native heads-up notification immediately (persist key asynchronously)
         PushNotificationService.showLocalNotification({
           title: senderName === 'DK Chit Bot' ? `🤖 ${senderName}` : `💬 ${senderName}`,
           message: text,
@@ -206,9 +308,11 @@ class GlobalNotificationService {
             senderId: String(senderId),
             senderName,
             type: 'CHAT_MESSAGE',
+            notificationKey: chatNotifKey,
             timestamp: String(Date.now()),
           },
         });
+        this.markContentAndKeyShown(chatNotifKey, senderName, text);
         break;
       }
 
@@ -219,46 +323,80 @@ class GlobalNotificationService {
         const nType = String(data.notificationType || '').toLowerCase();
         const isPayment = nType === 'danger' || nType === 'warning' || nType === 'success' || /payment|overdue|due/i.test(title);
         const channelId = isPayment ? 'gdk_payments_v3' : 'gdk_announcements_v3';
+        const notifKey = data.notificationKey || data.id || `ws_bcast_${this.buildContentSignature(title, message)}`;
 
-        PushNotificationService.showLocalNotification({
-          title,
-          message,
-          channelId,
-          data: {
-            screen: data.screen || 'Notifications',
-            type: data.notificationType || 'ANNOUNCEMENT',
-            groupId: data.targetGroupId ? String(data.targetGroupId) : '',
-            timestamp: String(Date.now()),
-          },
-        });
-
-        DeviceEventEmitter.emit('REALTIME_NOTIFICATION_RECEIVED', {
-          id: `broadcast-${Date.now()}`,
+        const notifItem = {
+          id: notifKey,
+          notification_key: notifKey,
           type: nType || 'info',
           title,
           message,
+          groupId: data.targetGroupId ? Number(data.targetGroupId) : null,
+          is_read: false,
+          created_at: new Date().toISOString(),
           date: new Date().toISOString(),
-        });
+        };
+
+        // Fire UI event & native heads-up notification immediately on WS arrival
+        DeviceEventEmitter.emit('REALTIME_NOTIFICATION_RECEIVED', notifItem);
+
+        if (!this.wasRecentlyShown(notifKey, title, message)) {
+          PushNotificationService.showLocalNotification({
+            title,
+            message,
+            channelId,
+            data: {
+              screen: data.screen || 'Notifications',
+              type: data.notificationType || 'ANNOUNCEMENT',
+              groupId: data.targetGroupId ? String(data.targetGroupId) : '',
+              notificationKey: String(notifKey),
+              timestamp: String(Date.now()),
+            },
+          });
+          this.markContentAndKeyShown(notifKey, title, message);
+        }
+
+        this.appendToLocalNotificationsCache(notifItem);
         break;
       }
 
       case 'auction_created_alert':
       case 'auction_started': {
         if (!data) return;
-        PushNotificationService.notifyAuctionStarted(
-          data.groupId,
-          data.groupName || 'Chit Group',
-          data.initialAmount || 0
-        );
+        const title = data.title || `⚡ Live Auction Started: ${data.groupName || 'Chit Group'}`;
+        const message = data.message || `Live bidding has begun for ${data.groupName || 'Chit Group'}! Tap to join the auction room.`;
+        const notifKey = data.notificationKey || `auction_${data.groupId || 'live'}`;
 
-        DeviceEventEmitter.emit('REALTIME_NOTIFICATION_RECEIVED', {
-          id: `auction-${data.groupId}-${Date.now()}`,
+        const notifItem = {
+          id: notifKey,
+          notification_key: notifKey,
           type: 'info',
-          title: `🏆 Live Auction Started: ${data.groupName || 'Chit Group'}`,
-          message: `Live bidding has begun for ${data.groupName || 'Chit Group'}! Tap to join the auction room.`,
+          title,
+          message,
           date: new Date().toISOString(),
+          created_at: new Date().toISOString(),
           groupId: data.groupId,
-        });
+        };
+
+        DeviceEventEmitter.emit('REALTIME_NOTIFICATION_RECEIVED', notifItem);
+
+        if (!this.wasRecentlyShown(notifKey, title, message)) {
+          PushNotificationService.showLocalNotification({
+            title,
+            message,
+            channelId: 'gdk_auctions_v3',
+            data: {
+              screen: 'AuctionScreen',
+              groupId: String(data.groupId || ''),
+              type: 'auction_start',
+              notificationKey: String(notifKey),
+              timestamp: String(Date.now()),
+            },
+          });
+          this.markContentAndKeyShown(notifKey, title, message);
+        }
+
+        this.appendToLocalNotificationsCache(notifItem);
         break;
       }
 
@@ -270,7 +408,13 @@ class GlobalNotificationService {
   /**
    * Check for any unread notifications from the server API that have not popped locally yet
    */
-  async checkMissedNotifications() {
+  async checkMissedNotifications(force = false) {
+    const nowMs = Date.now();
+    if (this.checkInFlight) return;
+    if (!force && (nowMs - this.lastCheckAt) < 2500) return;
+    this.checkInFlight = true;
+    this.lastCheckAt = nowMs;
+
     try {
       const isAuth = await ApiService.isAuthenticated();
       if (!isAuth) return;
@@ -291,25 +435,30 @@ class GlobalNotificationService {
       let shownChanged = false;
       let poppedCount = 0;
 
+      const newlySeenKeys = [];
       for (const item of list) {
         if (item.is_read || item.is_cleared) continue;
 
         const key = String(item.notification_key || item.id || '');
-        if (!key || this.shownNotificationIds.has(key)) continue;
+        const titleStr = String(item.title || 'DK Chit Funds');
+        const msgStr = String(item.message || '');
+        if (!key || this.wasRecentlyShown(key, titleStr, msgStr)) continue;
 
         const itemTime = item.created_at ? new Date(item.created_at).getTime() : now;
         const diffSeconds = (now - itemTime) / 1000;
         if (diffSeconds < 0 || diffSeconds > 86400) {
           this.shownNotificationIds.add(key);
+          newlySeenKeys.push(key);
           shownChanged = true;
           continue;
         }
 
         this.shownNotificationIds.add(key);
+        this.recentContentSignatures.set(this.buildContentSignature(titleStr, msgStr), now);
+        newlySeenKeys.push(key);
         shownChanged = true;
 
         if (poppedCount < 4) {
-          const titleStr = String(item.title || 'DK Chit Funds');
           const typeLower = String(item.type || '').toLowerCase();
           const isAuction = /auction/i.test(titleStr);
           const isPayment = typeLower === 'danger' || typeLower === 'warning' || /payment|overdue|due/i.test(titleStr);
@@ -328,25 +477,37 @@ class GlobalNotificationService {
 
           await PushNotificationService.showLocalNotification({
             title: titleStr,
-            message: item.message || '',
+            message: msgStr,
             channelId,
             data: {
               screen: targetScreen,
               type: item.type || 'GENERAL',
               groupId: item?.payload?.groupId ? String(item.payload.groupId) : '',
+              notificationKey: key,
               timestamp: String(Date.now()),
             },
           });
 
-          DeviceEventEmitter.emit('REALTIME_NOTIFICATION_RECEIVED', {
+          const realtimeObj = {
             id: key,
+            notification_key: key,
             type: item.type || 'info',
             title: titleStr,
-            message: item.message || '',
+            message: msgStr,
+            is_read: false,
             date: item.created_at || new Date().toISOString(),
-          });
+            created_at: item.created_at || new Date().toISOString(),
+          };
+          this.appendToLocalNotificationsCache(realtimeObj);
+          DeviceEventEmitter.emit('REALTIME_NOTIFICATION_RECEIVED', realtimeObj);
           poppedCount++;
         }
+      }
+
+      if (newlySeenKeys.length > 0 && Platform.OS === 'android' && GdkNotification?.markNotificationKeysSeen) {
+        try {
+          GdkNotification.markNotificationKeysSeen(newlySeenKeys);
+        } catch (_) {}
       }
 
       if (shownChanged) {
@@ -354,6 +515,8 @@ class GlobalNotificationService {
       }
     } catch (e) {
       // Background check error ignored
+    } finally {
+      this.checkInFlight = false;
     }
   }
 
@@ -381,7 +544,7 @@ class GlobalNotificationService {
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
       this.connect();
-    }, 4000);
+    }, 1500);
   }
 
   /**
@@ -406,6 +569,7 @@ class GlobalNotificationService {
       } catch (_) {}
     }
     this.shownNotificationIds.clear();
+    this.recentContentSignatures.clear();
     this.loadedShownKeys = false;
     AsyncStorage.removeItem(SHOWN_NOTIF_KEYS_STORAGE).catch(() => {});
     this.userId = null;
