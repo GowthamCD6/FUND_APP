@@ -192,9 +192,6 @@ const DeviceRevocationPage = () => {
           </button>
           <div>
             <h1 className="drp-title">Device Access & Session Revocation</h1>
-            <p className="drp-subtitle">
-              Enforce single-device binding security. View registered subscriber hardware and revoke sessions to grant new phone access.
-            </p>
           </div>
         </div>
 

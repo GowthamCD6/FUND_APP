@@ -10,6 +10,7 @@ const reportsController = require('../controllers/admin/reportsController');
 const settingsController = require('../controllers/admin/settingsController');
 const deviceController = require('../controllers/admin/deviceController');
 const collectionAnalytics = require('../controllers/admin/chitCollectionAnalyticsController');
+const dataExportController = require('../controllers/admin/dataExportController');
 const { otpRateLimiter, authAttemptRateLimiter } = require('../middleware/rateLimiter');
 const {
   validateCreateGroupPayload,
@@ -102,5 +103,8 @@ router.get('/collections/analytics/cumulative-monthly', authenticateToken, requi
 router.get('/collections/analytics/group-monthly', authenticateToken, requireAdmin, collectionAnalytics.getGroupMonthlyCollections);
 router.get('/collections/analytics/groups-list', authenticateToken, requireAdmin, collectionAnalytics.getChitGroupsList);
 router.post('/collections/analytics/calculate', authenticateToken, requireAdmin, collectionAnalytics.calculateChitCollection);
+
+// Corporate Data Export & Complete Single-Group Audit Extraction
+router.get('/export/group-complete', authenticateToken, requireAdmin, dataExportController.getCompleteGroupExport);
 
 module.exports = router;
