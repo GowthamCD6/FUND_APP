@@ -1,4 +1,4 @@
-package com.gdkchit
+package com.dkchitfunds
 
 import android.view.WindowManager
 import com.facebook.react.bridge.ReactApplicationContext

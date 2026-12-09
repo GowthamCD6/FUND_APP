@@ -78,9 +78,9 @@ android {
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.gdkchit"
+    namespace "com.dkchitfunds"
     defaultConfig {
-        applicationId "com.gdkchit"
+        applicationId "com.dkchitfunds"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

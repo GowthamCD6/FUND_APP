@@ -142,8 +142,8 @@ const Settings = () => {
     try {
       await Share.share({
         title: 'DK Chit Fund App',
-        message: 'Manage your chit fund groups, auctions, and payments securely with DK Chit Fund App!\nDownload now: https://play.google.com/store/apps/details?id=com.gdkchit',
-        url: 'https://play.google.com/store/apps/details?id=com.gdkchit',
+        message: 'Manage your chit fund groups, auctions, and payments securely with DK Chit Fund App!\nDownload now: https://play.google.com/store/apps/details?id=com.dkchitfunds',
+        url: 'https://play.google.com/store/apps/details?id=com.dkchitfunds',
       });
     } catch (error) {
       console.log('Error sharing app:', error);
@@ -152,7 +152,7 @@ const Settings = () => {
   };
 
   const handleRateApp = async () => {
-    const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.gdkchit';
+    const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.dkchitfunds';
     try {
       const canOpen = await Linking.canOpenURL(playStoreUrl);
       if (canOpen) {

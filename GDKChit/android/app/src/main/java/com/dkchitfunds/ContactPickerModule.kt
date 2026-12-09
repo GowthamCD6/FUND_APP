@@ -1,4 +1,4 @@
-package com.gdkchit
+package com.dkchitfunds
 
 import android.app.Activity
 import android.content.Intent

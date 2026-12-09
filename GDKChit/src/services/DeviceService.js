@@ -2,7 +2,7 @@ import { NativeModules, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Keychain from 'react-native-keychain';
 
-const DEVICE_SERVICE_KEY = 'com.gdkchit.device_identity';
+const DEVICE_SERVICE_KEY = 'com.dkchitfunds.device_identity';
 const ASYNC_STORAGE_DEVICE_KEY = '@gdk_hardware_device_id';
 const { DeviceIdentity } = NativeModules;
 

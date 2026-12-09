@@ -1,4 +1,4 @@
-package com.gdkchit
+package com.dkchitfunds
 
 import android.content.Intent
 import com.facebook.react.ReactActivity

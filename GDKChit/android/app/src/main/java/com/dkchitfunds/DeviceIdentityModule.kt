@@ -1,4 +1,4 @@
-package com.gdkchit
+package com.dkchitfunds
 
 import android.annotation.SuppressLint
 import android.os.Build

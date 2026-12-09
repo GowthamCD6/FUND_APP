@@ -64,8 +64,8 @@ const RateModal = ({ visible, onClose }) => {
               onPress: async () => {
                 if (selectedRating >= 4) {
                   try {
-                    const playStoreUrl = 'market://details?id=com.gdkchitfund.app';
-                    const webPlayStoreUrl = 'https://play.google.com/store/apps/details?id=com.gdkchitfund.app';
+                    const playStoreUrl = 'market://details?id=com.dkchitfunds';
+                    const webPlayStoreUrl = 'https://play.google.com/store/apps/details?id=com.dkchitfunds';
                     const canOpen = await Linking.canOpenURL(playStoreUrl);
                     if (canOpen) {
                       await Linking.openURL(playStoreUrl);

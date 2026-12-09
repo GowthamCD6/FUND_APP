@@ -1,7 +1,7 @@
 import * as Keychain from 'react-native-keychain';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const SERVICE_NAME = 'com.gdkchit.auth';
+const SERVICE_NAME = 'com.dkchitfunds.auth';
 const USERNAME_KEY = 'auth_session';
 
 class SecureStorage {

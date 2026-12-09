@@ -1,4 +1,4 @@
-package com.gdkchit
+package com.dkchitfunds
 
 import com.facebook.react.ReactPackage
 import com.facebook.react.bridge.NativeModule

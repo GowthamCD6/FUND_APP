@@ -1,4 +1,4 @@
-package com.gdkchit
+package com.dkchitfunds
 
 import android.app.job.JobInfo
 import android.app.job.JobParameters
