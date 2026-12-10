@@ -68,43 +68,38 @@ const downloadCsvRows = (filename, rows) => {
 
 // ── Skeleton Components ──
 const KpiSkeletonGrid = () => (
-  <div className="mc-kpi-grid" aria-label="Loading analytics overview">
+  <div className="mc-stats-grid" aria-label="Loading analytics overview">
     {Array.from({ length: 4 }).map((_, i) => (
-      <div key={i} className="mc-skel-card">
-        <div className="mc-kpi-top">
-          <span className="mc-skel" style={{ width: '58%', height: 12 }} />
-          <span className="mc-skel" style={{ width: 34, height: 34, borderRadius: 9 }} />
-        </div>
-        <span className="mc-skel" style={{ width: '48%', height: 28, margin: '4px 0' }} />
-        <div className="mc-kpi-meta">
-          <span className="mc-skel" style={{ width: 80, height: 18, borderRadius: 6 }} />
-          <span className="mc-skel" style={{ width: 110, height: 12 }} />
+      <div key={i} className="mc-stat-card">
+        <span className="mc-skel" style={{ width: 42, height: 42, borderRadius: 10, flexShrink: 0 }} />
+        <div className="mc-stat-info" style={{ flex: 1 }}>
+          <span className="mc-skel" style={{ width: '65%', height: 11, marginBottom: 6 }} />
+          <span className="mc-skel" style={{ width: '50%', height: 20, marginBottom: 6 }} />
+          <span className="mc-skel" style={{ width: '75%', height: 11 }} />
         </div>
       </div>
     ))}
   </div>
 );
 
-const GroupSelectorSkeleton = () => (
-  <div className="mc-chit-selector-card" aria-label="Loading chit groups">
-    <div className="mc-selector-header">
-      <div className="mc-selector-left">
-        <span className="mc-skel" style={{ width: 170, height: 16 }} />
-        <div className="mc-group-chips">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <span key={i} className="mc-skel" style={{ width: 130, height: 32, borderRadius: 8 }} />
-          ))}
-        </div>
+const GroupBarSkeleton = () => (
+  <>
+    <div className="mc-card-topbar" aria-label="Loading chit groups">
+      <div className="mc-card-topbar-left">
+        <span className="mc-skel" style={{ width: 110, height: 14 }} />
+        <span className="mc-skel" style={{ width: 120, height: 28, borderRadius: 6 }} />
+        <span className="mc-skel" style={{ width: 120, height: 28, borderRadius: 6 }} />
+      </div>
+      <div className="mc-card-topbar-right">
+        <span className="mc-skel" style={{ width: 190, height: 28, borderRadius: 7 }} />
+        <span className="mc-skel" style={{ width: 110, height: 28, borderRadius: 6 }} />
       </div>
     </div>
-    <div className="mc-group-banner">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
-        <span className="mc-skel" style={{ width: 180, height: 18 }} />
-        <span className="mc-skel" style={{ width: '70%', maxWidth: 420, height: 14 }} />
-      </div>
-      <span className="mc-skel" style={{ width: 130, height: 34, borderRadius: 8 }} />
+    <div className="mc-group-meta-strip">
+      <span className="mc-skel" style={{ width: 380, height: 14 }} />
+      <span className="mc-skel" style={{ width: 210, height: 14 }} />
     </div>
-  </div>
+  </>
 );
 
 const TableSkeletonRows = ({ columns = 12, rows = 6 }) => (
@@ -629,47 +624,105 @@ const MonthlyCollections = () => {
 
   return (
     <div className="mc-page">
-      {/* ── 1. Top Executive Banner ── */}
-      <div className="mc-header-banner">
-        <div className="mc-header-left">
-          <div className="mc-header-icon-wrap">
-            <Calculator size={22} strokeWidth={2.2} />
+      {/* ── 1. Toolbar Container (mirrors Reports & Defaulters) ── */}
+      <div className="mc-header-container">
+        <div className="mc-toolbar-row">
+          <div className="mc-tabs-wrapper" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'respective'}
+              className={`mc-tab-btn ${activeTab === 'respective' ? 'active' : ''}`}
+              onClick={() => handleSelectTab('respective')}
+            >
+              <Layers size={14} />
+              <span>Respective Ledger</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'cumulative'}
+              className={`mc-tab-btn ${activeTab === 'cumulative' ? 'active' : ''}`}
+              onClick={() => handleSelectTab('cumulative')}
+            >
+              <BarChart3 size={14} />
+              <span>Cumulative Turnover</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'calculator'}
+              className={`mc-tab-btn ${activeTab === 'calculator' ? 'active' : ''}`}
+              onClick={() => handleSelectTab('calculator')}
+            >
+              <Calculator size={14} />
+              <span>Revenue Calculator</span>
+            </button>
           </div>
-          <div>
-            <div className="mc-title-row">
-              <h1 className="mc-header-title">Monthly Collections & Cumulative Analytics</h1>
-              <span className="mc-badge-live">
-                <span className="mc-live-dot" />
-                Live Central Ledger
-              </span>
-            </div>
-            <p className="mc-header-subtitle">
-              Cycle-by-cycle collections, multi-chit cashflow rollups, and Chit Funds Act yield simulations.
-            </p>
-          </div>
-        </div>
 
-        <div className="mc-header-actions">
-          <button
-            type="button"
-            className="mc-btn-secondary"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            title="Refresh database records"
-          >
-            <RefreshCw size={14} className={refreshing ? 'mc-spin' : ''} />
-            <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
-          </button>
-          <button
-            type="button"
-            className="mc-btn-primary"
-            onClick={exportToCSV}
-            disabled={!canExport}
-            title="Export active view to CSV"
-          >
-            <Download size={14} />
-            <span>Export CSV</span>
-          </button>
+          <div className="mc-filters-wrapper">
+            {activeTab !== 'calculator' && (
+              <>
+                <div className="mc-select-wrap">
+                  <Calendar size={14} className="mc-select-icon" />
+                  <select
+                    aria-label="Filter by year"
+                    value={selectedYear}
+                    onChange={(e) => handleYearChange(e.target.value)}
+                    className="mc-select"
+                  >
+                    <option value="">All Years</option>
+                    {yearOptions.map(yr => (
+                      <option key={yr} value={String(yr)}>{yr}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="mc-search-wrap">
+                  <Search size={14} className="mc-search-icon" />
+                  <input
+                    type="text"
+                    placeholder={activeTab === 'cumulative' ? 'Search period or chit...' : 'Search month or winner...'}
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="mc-search-input"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      className="mc-search-clear"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+
+            <button
+              type="button"
+              className="mc-btn-secondary"
+              onClick={handleRefresh}
+              disabled={refreshing}
+              title="Refresh database records"
+            >
+              <RefreshCw size={14} className={refreshing ? 'mc-spin' : ''} />
+              <span>Refresh</span>
+            </button>
+
+            <button
+              type="button"
+              className="mc-btn-primary"
+              onClick={exportToCSV}
+              disabled={!canExport}
+              title="Export active view to CSV"
+            >
+              <Download size={14} />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -696,76 +749,64 @@ const MonthlyCollections = () => {
         </div>
       )}
 
-      {/* ── 2. Executive KPI Cards (with Skeleton Loader) ── */}
+      {/* ── 2. Summary Statistics Cards (mirrors Defaulters horizontal layout) ── */}
       {loadingOverview ? (
         <KpiSkeletonGrid />
       ) : (
-        <div className="mc-kpi-grid">
-          <div className="mc-kpi-card accent-green">
-            <div className="mc-kpi-top">
-              <span className="mc-kpi-label">Cumulative Pool Turnover</span>
-              <div className="mc-kpi-icon-wrap green">
-                <Building2 size={17} />
-              </div>
+        <div className="mc-stats-grid">
+          <div className="mc-stat-card">
+            <div className="mc-stat-icon-wrap green">
+              <Building2 size={19} />
             </div>
-            <div className="mc-kpi-value">{formatCurrency(overview?.totalPoolValue || 0)}</div>
-            <div className="mc-kpi-meta">
-              <span className="mc-kpi-tag green">{overview?.activeGroups || 0} Active Pools</span>
-              <span className="mc-kpi-subtext">
-                {overview?.totalGroups || 0} groups • {overview?.totalSubscribers || 0} subscribers
+            <div className="mc-stat-info">
+              <span className="mc-stat-label">Cumulative Pool Turnover</span>
+              <span className="mc-stat-value">{formatCurrency(overview?.totalPoolValue || 0)}</span>
+              <span className="mc-stat-sub">
+                {overview?.activeGroups || 0} active pools · {overview?.totalSubscribers || 0} members
               </span>
             </div>
           </div>
 
-          <div className="mc-kpi-card accent-emerald">
-            <div className="mc-kpi-top">
-              <span className="mc-kpi-label">Total Realized Collections</span>
-              <div className="mc-kpi-icon-wrap emerald">
-                <Coins size={17} />
-              </div>
+          <div className="mc-stat-card">
+            <div className="mc-stat-icon-wrap emerald">
+              <Coins size={19} />
             </div>
-            <div className="mc-kpi-value text-emerald">
-              {formatCurrency(overview?.totalCollected || 0)}
-            </div>
-            <div className="mc-kpi-meta">
-              <span className="mc-kpi-tag emerald">{overview?.efficiencyRate || 0}% Realized</span>
-              <span className="mc-kpi-subtext">
-                of {formatCurrency(overview?.totalInflowExpected || 0)} expected
+            <div className="mc-stat-info">
+              <span className="mc-stat-label">Total Realized Collections</span>
+              <span className="mc-stat-value text-emerald">
+                {formatCurrency(overview?.totalCollected || 0)}
+              </span>
+              <span className="mc-stat-sub">
+                {overview?.efficiencyRate || 0}% of {formatCurrency(overview?.totalInflowExpected || 0)}
               </span>
             </div>
           </div>
 
-          <div className="mc-kpi-card accent-amber">
-            <div className="mc-kpi-top">
-              <span className="mc-kpi-label">Outstanding Inflow Dues</span>
-              <div className="mc-kpi-icon-wrap amber">
-                <Clock size={17} />
-              </div>
+          <div className="mc-stat-card">
+            <div className="mc-stat-icon-wrap amber">
+              <Clock size={19} />
             </div>
-            <div className="mc-kpi-value text-amber">
-              {formatCurrency(overview?.totalPending || 0)}
-            </div>
-            <div className="mc-kpi-meta">
-              <span className="mc-kpi-tag amber">
-                {(overview?.totalPending || 0) > 0 ? 'Pending Cycles' : 'All Clear'}
+            <div className="mc-stat-info">
+              <span className="mc-stat-label">Outstanding Inflow Dues</span>
+              <span className="mc-stat-value text-amber">
+                {formatCurrency(overview?.totalPending || 0)}
               </span>
-              <span className="mc-kpi-subtext">Uncollected ledger balance</span>
+              <span className="mc-stat-sub">
+                {(overview?.totalPending || 0) > 0 ? 'Uncollected ledger balance' : 'All cycles settled'}
+              </span>
             </div>
           </div>
 
-          <div className="mc-kpi-card accent-purple">
-            <div className="mc-kpi-top">
-              <span className="mc-kpi-label">Foreman Commission Yield</span>
-              <div className="mc-kpi-icon-wrap purple">
-                <TrendingUp size={17} />
-              </div>
+          <div className="mc-stat-card">
+            <div className="mc-stat-icon-wrap purple">
+              <TrendingUp size={19} />
             </div>
-            <div className="mc-kpi-value text-purple">
-              {formatCurrency(overview?.totalCommissionEarned || 0)}
-            </div>
-            <div className="mc-kpi-meta">
-              <span className="mc-kpi-tag purple">5% Act Directives</span>
-              <span className="mc-kpi-subtext">
+            <div className="mc-stat-info">
+              <span className="mc-stat-label">Foreman Commission Yield</span>
+              <span className="mc-stat-value text-purple">
+                {formatCurrency(overview?.totalCommissionEarned || 0)}
+              </span>
+              <span className="mc-stat-sub">
                 Dividends: {formatCurrency(overview?.totalDividendsDistributed || 0)}
               </span>
             </div>
@@ -773,98 +814,22 @@ const MonthlyCollections = () => {
         </div>
       )}
 
-      {/* ── 3. Tab Switcher Navigation & Dynamic Filters ── */}
-      <div className="mc-nav-tabs-wrap">
-        <div className="mc-nav-tabs" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'respective'}
-            className={`mc-tab-btn ${activeTab === 'respective' ? 'active' : ''}`}
-            onClick={() => handleSelectTab('respective')}
-          >
-            <Layers size={15} />
-            <span>Respective Chit Ledger</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'cumulative'}
-            className={`mc-tab-btn ${activeTab === 'cumulative' ? 'active' : ''}`}
-            onClick={() => handleSelectTab('cumulative')}
-          >
-            <BarChart3 size={15} />
-            <span>Cumulative Turnover</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'calculator'}
-            className={`mc-tab-btn ${activeTab === 'calculator' ? 'active' : ''}`}
-            onClick={() => handleSelectTab('calculator')}
-          >
-            <Calculator size={15} />
-            <span>Revenue & Yield Calculator</span>
-          </button>
-        </div>
-
-        {activeTab !== 'calculator' && (
-          <div className="mc-tab-toolbar">
-            <div className="mc-select-wrap">
-              <Calendar size={14} className="mc-select-icon" />
-              <select
-                aria-label="Filter by year"
-                value={selectedYear}
-                onChange={(e) => handleYearChange(e.target.value)}
-                className="mc-select"
-              >
-                <option value="">All Years</option>
-                {yearOptions.map(yr => (
-                  <option key={yr} value={String(yr)}>{yr}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="mc-search-wrap">
-              <Search size={14} className="mc-search-icon" />
-              <input
-                type="text"
-                placeholder={activeTab === 'cumulative' ? 'Search period or chit...' : 'Search month, winner or status...'}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="mc-search-input"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  className="mc-search-clear"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                >
-                  <X size={13} />
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* ── 4. TAB 1: RESPECTIVE CHIT MONTHLY LEDGER ── */}
+      {/* ── 3. TAB 1: RESPECTIVE CHIT MONTHLY LEDGER ── */}
       {activeTab === 'respective' && (
-        <div className="mc-tab-content">
+        <div className="mc-table-card">
           {loadingOverview ? (
-            <GroupSelectorSkeleton />
+            <GroupBarSkeleton />
           ) : (
-            <div className="mc-chit-selector-card">
-              <div className="mc-selector-header">
-                <div className="mc-selector-left">
-                  <div className="mc-selector-title">
-                    <Building2 size={15} color="#2E7D32" />
-                    <span>Chit Group Scheme:</span>
-                  </div>
+            <>
+              <div className="mc-card-topbar">
+                <div className="mc-card-topbar-left">
+                  <span className="mc-selector-label">
+                    <Building2 size={14} color="#2E7D32" />
+                    <span>Group:</span>
+                  </span>
                   <div className="mc-group-chips">
                     {groupsList.length === 0 ? (
-                      <span className="mc-kpi-subtext">No chit groups available</span>
+                      <span className="mc-stat-sub">No chit groups available</span>
                     ) : (
                       groupsList.map(g => (
                         <button
@@ -873,451 +838,420 @@ const MonthlyCollections = () => {
                           className={`mc-group-chip ${Number(selectedGroupId) === g.id ? 'active' : ''}`}
                           onClick={() => handleSelectGroup(g.id)}
                         >
-                          <strong>{g.name}</strong>
+                          <span>{g.name}</span>
                           <span className="mc-chip-amount">{formatCurrency(g.amount)}</span>
                         </button>
                       ))
                     )}
                   </div>
                 </div>
-              </div>
 
-              {currentGroup && (
-                <div className="mc-group-banner">
-                  <div>
-                    <div className="mc-gb-name-row">
-                      <h2 className="mc-gb-name">{currentGroup.name}</h2>
-                      <span className="mc-status-pill">{currentGroup.status || 'Active'}</span>
-                      {currentGroup.code && (
-                        <span className="mc-kpi-subtext">({currentGroup.code})</span>
-                      )}
-                    </div>
-                    <div className="mc-gb-details">
-                      <span>Pool: <strong>{formatCurrency(currentGroup.amount || 0)}</strong></span>
-                      <span className="mc-gb-sep">•</span>
-                      <span>Duration: <strong>{currentGroup.duration || 20} Months</strong></span>
-                      <span className="mc-gb-sep">•</span>
-                      <span>
-                        Members: <strong>{currentGroup.currentMembers || currentGroup.totalMembers || 0}/{currentGroup.totalMembers || 0}</strong>
-                      </span>
-                      <span className="mc-gb-sep">•</span>
-                      <span>
-                        Base Due: <strong>{formatCurrency(currentGroup.baseInstallment || Math.round((currentGroup.amount || 0) / (currentGroup.duration || 20)))}/mo</strong>
-                      </span>
-                    </div>
+                <div className="mc-card-topbar-right">
+                  <div className="mc-filter-pills" role="group" aria-label="Filter by collection status">
+                    {[
+                      { id: 'all', label: 'All' },
+                      { id: 'FULLY_COLLECTED', label: 'Paid' },
+                      { id: 'PARTIAL', label: 'Partial' },
+                      { id: 'PENDING', label: 'Due' }
+                    ].map(pill => (
+                      <button
+                        key={pill.id}
+                        type="button"
+                        className={`mc-filter-pill ${statusFilter === pill.id ? 'active' : ''}`}
+                        onClick={() => setStatusFilter(pill.id)}
+                      >
+                        {pill.label}
+                      </button>
+                    ))}
                   </div>
 
-                  <div className="mc-gb-right">
-                    {currentGroupSummary && (
-                      <div className="mc-gb-mini-stats">
-                        <div className="mc-gb-mini-stat">
-                          <span>Realized</span>
-                          <strong className="text-emerald">
-                            {formatCurrency(currentGroupSummary.totalCollected || 0)}
-                          </strong>
-                        </div>
-                        <div className="mc-gb-mini-stat">
-                          <span>Pending</span>
-                          <strong className={currentGroupSummary.totalPending > 0 ? 'text-amber' : ''}>
-                            {formatCurrency(currentGroupSummary.totalPending || 0)}
-                          </strong>
-                        </div>
-                        <div className="mc-gb-mini-stat">
-                          <span>Rate</span>
-                          <strong>{currentGroupSummary.collectionEfficiency || 0}%</strong>
-                        </div>
-                      </div>
-                    )}
-
+                  {currentGroup && (
                     <button
                       type="button"
                       className="mc-btn-calc-launch"
                       onClick={() => populateFromGroup(currentGroup)}
-                      title="Simulate this group inside Revenue Calculator"
+                      title="Simulate this group in Revenue Calculator"
                     >
                       <Sliders size={13} />
                       <span>Run Calculator</span>
                     </button>
+                  )}
+                </div>
+              </div>
+
+              {currentGroup && (
+                <div className="mc-group-meta-strip">
+                  <div className="mc-meta-inline">
+                    <span className="mc-meta-name">{currentGroup.name}</span>
+                    <span className="mc-status-pill">{currentGroup.status || 'Active'}</span>
+                    <span className="mc-meta-sep">•</span>
+                    <span>Pool: <strong>{formatCurrency(currentGroup.amount || 0)}</strong></span>
+                    <span className="mc-meta-sep">•</span>
+                    <span>Duration: <strong>{currentGroup.duration || 20}M</strong></span>
+                    <span className="mc-meta-sep">•</span>
+                    <span>Members: <strong>{currentGroup.currentMembers || currentGroup.totalMembers || 0}/{currentGroup.totalMembers || 0}</strong></span>
+                    <span className="mc-meta-sep">•</span>
+                    <span>Base: <strong>{formatCurrency(currentGroup.baseInstallment || Math.round((currentGroup.amount || 0) / (currentGroup.duration || 20)))}/mo</strong></span>
+                  </div>
+
+                  <div className="mc-meta-metrics">
+                    {currentGroupSummary && (
+                      <>
+                        <span>
+                          Realized: <strong className="text-emerald">{formatCurrency(currentGroupSummary.totalCollected || 0)}</strong>
+                        </span>
+                        <span>
+                          Pending: <strong className={currentGroupSummary.totalPending > 0 ? 'text-amber' : ''}>{formatCurrency(currentGroupSummary.totalPending || 0)}</strong>
+                        </span>
+                        <span>Rate: <strong>{currentGroupSummary.collectionEfficiency || 0}%</strong></span>
+                      </>
+                    )}
+                    <span className="mc-table-counter">
+                      {loadingData ? 'Loading...' : `${filteredRespectiveMonths.length} Cycles`}
+                    </span>
                   </div>
                 </div>
               )}
-            </div>
+            </>
           )}
 
-          {/* Group Collection Table */}
-          <div className="mc-card-table-wrap">
-            <div className="mc-table-header">
-              <div>
-                <h3 className="mc-table-title">Cycle-by-Cycle Monthly Collections</h3>
-                <span className="mc-table-subtitle">
-                  Monthly installments, auction discounts, dividends, and subscriber remittances for {currentGroup?.name || 'selected chit'}
-                </span>
-              </div>
-
-              <div className="mc-table-header-right">
-                <div className="mc-filter-pills" role="group" aria-label="Filter by collection status">
-                  {[
-                    { id: 'all', label: 'All' },
-                    { id: 'FULLY_COLLECTED', label: 'Fully Paid' },
-                    { id: 'PARTIAL', label: 'Partial' },
-                    { id: 'PENDING', label: 'Due' }
-                  ].map(pill => (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      className={`mc-filter-pill ${statusFilter === pill.id ? 'active' : ''}`}
-                      onClick={() => setStatusFilter(pill.id)}
-                    >
-                      {pill.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="mc-table-counter">
-                  {loadingData ? 'Loading...' : `${filteredRespectiveMonths.length} Cycles`}
-                </div>
-              </div>
-            </div>
-
-            <div className="mc-table-container">
-              <table className="mc-table">
-                <thead>
+          <div className="mc-table-container">
+            <table className="mc-table">
+              <thead>
+                <tr>
+                  <th>Collection Period</th>
+                  <th className="num">Base Due</th>
+                  <th className="num">Discount</th>
+                  <th className="num">Commission</th>
+                  <th className="num">Dividend</th>
+                  <th className="num">Net Payable</th>
+                  <th className="num">Realized</th>
+                  <th className="num">Pending</th>
+                  <th>Rate</th>
+                  <th>Subscribers</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loadingData ? (
+                  <TableSkeletonRows columns={12} rows={5} />
+                ) : filteredRespectiveMonths.length === 0 ? (
                   <tr>
-                    <th>Collection Period</th>
-                    <th className="num">Base Due</th>
-                    <th className="num">Discount</th>
-                    <th className="num">Commission</th>
-                    <th className="num">Dividend</th>
-                    <th className="num">Net Payable</th>
-                    <th className="num">Realized</th>
-                    <th className="num">Pending</th>
-                    <th>Rate</th>
-                    <th>Subscribers</th>
-                    <th>Status</th>
-                    <th>Actions</th>
+                    <td colSpan="12" className="mc-empty-td">
+                      <Coins size={32} color="#94a3b8" />
+                      <p>No collection cycles match the selected group or filter criteria.</p>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {loadingData ? (
-                    <TableSkeletonRows columns={12} rows={5} />
-                  ) : filteredRespectiveMonths.length === 0 ? (
-                    <tr>
-                      <td colSpan="12" className="mc-empty-td">
-                        <Coins size={32} color="#94a3b8" />
-                        <p>No collection cycles match the selected group or filter criteria.</p>
+                ) : (
+                  filteredRespectiveMonths.map((m) => (
+                    <tr key={m.period}>
+                      <td>
+                        <div className="mc-cell-period">
+                          <Calendar size={13} color="#2E7D32" />
+                          <strong>{m.monthName} {m.year}</strong>
+                        </div>
+                        {m.winner?.name && (
+                          <div className="mc-cell-winner">
+                            <Award size={11} style={{ verticalAlign: 'middle', marginRight: 4, color: '#d97706' }} />
+                            Won by {m.winner.name}
+                          </div>
+                        )}
                       </td>
-                    </tr>
-                  ) : (
-                    filteredRespectiveMonths.map((m) => (
-                      <tr key={m.period} className={m.pendingCount > 0 ? 'row-pending' : 'row-paid'}>
-                        <td>
-                          <div className="mc-cell-period">
-                            <Calendar size={13} color="#2E7D32" />
-                            <strong>{m.monthName} {m.year}</strong>
+                      <td className="num">{formatCurrency(m.baseInstallment)}</td>
+                      <td className="num text-amber">
+                        {m.discountAmount > 0 ? `-${formatCurrency(m.discountAmount)}` : '₹0'}
+                      </td>
+                      <td className="num text-purple">{formatCurrency(m.commissionAmount)}</td>
+                      <td className="num text-emerald">
+                        {m.dividendPerMember > 0 ? `+${formatCurrency(m.dividendPerMember)}` : '₹0'}
+                      </td>
+                      <td className="num">
+                        <strong className="mc-net-payable">{formatCurrency(m.netPayablePerMember)}</strong>
+                      </td>
+                      <td className="num">
+                        <span className="mc-collected-val">{formatCurrency(m.collectedInflow)}</span>
+                      </td>
+                      <td className="num">
+                        {m.pendingInflow > 0 ? (
+                          <span className="mc-pending-val">{formatCurrency(m.pendingInflow)}</span>
+                        ) : (
+                          <span className="mc-zero-val">₹0</span>
+                        )}
+                      </td>
+                      <td>
+                        <div className="mc-progress-col">
+                          <div className="mc-progress-track">
+                            <div
+                              className="mc-progress-bar"
+                              style={{
+                                width: `${Math.min(100, m.efficiency)}%`,
+                                backgroundColor: m.efficiency >= 80 ? '#10b981' : m.efficiency >= 50 ? '#f59e0b' : '#ef4444'
+                              }}
+                            />
                           </div>
-                          {m.winner?.name && (
-                            <div className="mc-cell-winner">
-                              <Award size={11} style={{ verticalAlign: 'middle', marginRight: 4, color: '#d97706' }} />
-                              Won by {m.winner.name}
-                            </div>
-                          )}
-                        </td>
-                        <td className="num">{formatCurrency(m.baseInstallment)}</td>
-                        <td className="num text-amber">
-                          {m.discountAmount > 0 ? `-${formatCurrency(m.discountAmount)}` : '₹0'}
-                        </td>
-                        <td className="num text-purple">{formatCurrency(m.commissionAmount)}</td>
-                        <td className="num text-emerald">
-                          {m.dividendPerMember > 0 ? `+${formatCurrency(m.dividendPerMember)}` : '₹0'}
-                        </td>
-                        <td className="num">
-                          <strong className="mc-net-payable">{formatCurrency(m.netPayablePerMember)}</strong>
-                        </td>
-                        <td className="num">
-                          <span className="mc-collected-val">{formatCurrency(m.collectedInflow)}</span>
-                        </td>
-                        <td className="num">
-                          {m.pendingInflow > 0 ? (
-                            <span className="mc-pending-val">{formatCurrency(m.pendingInflow)}</span>
-                          ) : (
-                            <span className="mc-zero-val">₹0</span>
-                          )}
-                        </td>
-                        <td>
-                          <div className="mc-progress-col">
-                            <div className="mc-progress-track">
-                              <div
-                                className="mc-progress-bar"
-                                style={{
-                                  width: `${Math.min(100, m.efficiency)}%`,
-                                  backgroundColor: m.efficiency >= 80 ? '#10b981' : m.efficiency >= 50 ? '#f59e0b' : '#ef4444'
-                                }}
-                              />
-                            </div>
-                            <span className="mc-progress-text">{m.efficiency}%</span>
-                          </div>
-                        </td>
-                        <td>
-                          <span className="mc-sub-count">
-                            <strong className="text-emerald">{m.paidCount}</strong> / {m.paidCount + m.pendingCount}
+                          <span className="mc-progress-text">{m.efficiency}%</span>
+                        </div>
+                      </td>
+                      <td>
+                        <span className="mc-sub-count">
+                          <strong className="text-emerald">{m.paidCount}</strong> / {m.paidCount + m.pendingCount}
+                        </span>
+                      </td>
+                      <td>
+                        {m.status === 'FULLY_COLLECTED' ? (
+                          <span className="mc-badge-status paid">
+                            <CheckCircle2 size={11} /> Fully Paid
                           </span>
-                        </td>
-                        <td>
-                          {m.status === 'FULLY_COLLECTED' ? (
-                            <span className="mc-badge-status paid">
-                              <CheckCircle2 size={11} /> Fully Paid
-                            </span>
-                          ) : m.status === 'PARTIAL' ? (
-                            <span className="mc-badge-status partial">
-                              <Clock size={11} /> Partial
-                            </span>
-                          ) : (
-                            <span className="mc-badge-status pending">
-                              <AlertTriangle size={11} /> Due
-                            </span>
-                          )}
-                        </td>
-                        <td>
-                          <button
-                            type="button"
-                            className="mc-btn-subscribers"
-                            onClick={() => openSubscriberModal(m)}
-                            title="Inspect subscriber payments for this cycle"
-                          >
-                            <Eye size={12} />
-                            <span>Subscribers</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-                {!loadingData && filteredRespectiveMonths.length > 0 && (
-                  <tfoot>
-                    <tr className="mc-tfoot-row">
-                      <td>Total ({filteredRespectiveMonths.length} Cycles)</td>
-                      <td className="num">—</td>
-                      <td className="num text-amber">{formatCurrency(respectiveTotals.discount)}</td>
-                      <td className="num text-purple">{formatCurrency(respectiveTotals.commission)}</td>
-                      <td className="num">—</td>
-                      <td className="num">—</td>
-                      <td className="num text-emerald">{formatCurrency(respectiveTotals.collected)}</td>
-                      <td className="num text-amber">{formatCurrency(respectiveTotals.pending)}</td>
-                      <td>
-                        {respectiveTotals.expected > 0
-                          ? `${Math.round((respectiveTotals.collected / respectiveTotals.expected) * 1000) / 10}%`
-                          : '0%'}
+                        ) : m.status === 'PARTIAL' ? (
+                          <span className="mc-badge-status partial">
+                            <Clock size={11} /> Partial
+                          </span>
+                        ) : (
+                          <span className="mc-badge-status pending">
+                            <AlertTriangle size={11} /> Due
+                          </span>
+                        )}
                       </td>
                       <td>
-                        {respectiveTotals.paidCount} / {respectiveTotals.paidCount + respectiveTotals.pendingCount}
+                        <button
+                          type="button"
+                          className="mc-btn-subscribers"
+                          onClick={() => openSubscriberModal(m)}
+                          title="Inspect subscriber payments for this cycle"
+                        >
+                          <Eye size={12} />
+                          <span>Subscribers</span>
+                        </button>
                       </td>
-                      <td colSpan="2" />
                     </tr>
-                  </tfoot>
+                  ))
                 )}
-              </table>
-            </div>
+              </tbody>
+              {!loadingData && filteredRespectiveMonths.length > 0 && (
+                <tfoot>
+                  <tr className="mc-tfoot-row">
+                    <td>Total ({filteredRespectiveMonths.length} Cycles)</td>
+                    <td className="num">—</td>
+                    <td className="num text-amber">{formatCurrency(respectiveTotals.discount)}</td>
+                    <td className="num text-purple">{formatCurrency(respectiveTotals.commission)}</td>
+                    <td className="num">—</td>
+                    <td className="num">—</td>
+                    <td className="num text-emerald">{formatCurrency(respectiveTotals.collected)}</td>
+                    <td className="num text-amber">{formatCurrency(respectiveTotals.pending)}</td>
+                    <td>
+                      {respectiveTotals.expected > 0
+                        ? `${Math.round((respectiveTotals.collected / respectiveTotals.expected) * 1000) / 10}%`
+                        : '0%'}
+                    </td>
+                    <td>
+                      {respectiveTotals.paidCount} / {respectiveTotals.paidCount + respectiveTotals.pendingCount}
+                    </td>
+                    <td colSpan="2" />
+                  </tr>
+                </tfoot>
+              )}
+            </table>
           </div>
         </div>
       )}
 
-      {/* ── 5. TAB 2: CUMULATIVE OVERALL CHIT TURNOVER ── */}
+      {/* ── 4. TAB 2: CUMULATIVE OVERALL CHIT TURNOVER ── */}
       {activeTab === 'cumulative' && (
-        <div className="mc-tab-content">
-          <div className="mc-card-table-wrap">
-            <div className="mc-table-header">
-              <div>
-                <h3 className="mc-table-title">Cumulative Corporate Chit Cashflow</h3>
-                <span className="mc-table-subtitle">
-                  Aggregated multi-chit monthly inflows, dividends, and commission yields. Click any month row to inspect per-group contribution.
-                </span>
-              </div>
-              <div className="mc-table-counter">
-                {loadingData ? 'Loading...' : `${filteredCumulativeMonths.length} Months Aggregated`}
-              </div>
+        <div className="mc-table-card">
+          <div className="mc-table-title-bar">
+            <div>
+              <h3 className="mc-table-title">Cumulative Corporate Chit Cashflow</h3>
+              <span className="mc-table-subtitle">
+                Multi-chit monthly inflows, dividends, and commission yields. Click any month to inspect per-group details.
+              </span>
             </div>
+            <span className="mc-table-counter">
+              {loadingData ? 'Loading...' : `${filteredCumulativeMonths.length} Months`}
+            </span>
+          </div>
 
-            <div className="mc-table-container">
-              <table className="mc-table">
-                <thead>
+          <div className="mc-table-container">
+            <table className="mc-table">
+              <thead>
+                <tr>
+                  <th>Month & Year</th>
+                  <th>Pools</th>
+                  <th className="num">Expected Inflow</th>
+                  <th className="num">Dividends</th>
+                  <th className="num">Realized Inflow</th>
+                  <th className="num">Pending</th>
+                  <th>Rate</th>
+                  <th>Receipts</th>
+                  <th className="num">Commission</th>
+                  <th>Health</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loadingData ? (
+                  <TableSkeletonRows columns={10} rows={5} />
+                ) : filteredCumulativeMonths.length === 0 ? (
                   <tr>
-                    <th>Month & Year</th>
-                    <th>Pools</th>
-                    <th className="num">Expected Inflow</th>
-                    <th className="num">Dividends</th>
-                    <th className="num">Realized Inflow</th>
-                    <th className="num">Pending</th>
-                    <th>Rate</th>
-                    <th>Receipts</th>
-                    <th className="num">Commission</th>
-                    <th>Health</th>
+                    <td colSpan="10" className="mc-empty-td">
+                      <BarChart3 size={32} color="#94a3b8" />
+                      <p>No cumulative records match the selected year or search filter.</p>
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {loadingData ? (
-                    <TableSkeletonRows columns={10} rows={5} />
-                  ) : filteredCumulativeMonths.length === 0 ? (
-                    <tr>
-                      <td colSpan="10" className="mc-empty-td">
-                        <BarChart3 size={32} color="#94a3b8" />
-                        <p>No cumulative records match the selected year or search filter.</p>
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredCumulativeMonths.map((m) => {
-                      const isExpanded = expandedCumPeriod === m.period;
-                      return (
-                        <React.Fragment key={m.period}>
-                          <tr
-                            className={`mc-cum-row clickable ${isExpanded ? 'expanded' : ''}`}
-                            onClick={() => setExpandedCumPeriod(isExpanded ? null : m.period)}
-                            title="Click to inspect group breakdown for this month"
-                          >
-                            <td>
-                              <div className="mc-cell-period">
-                                {isExpanded ? (
-                                  <ChevronDown size={14} color="#2E7D32" />
-                                ) : (
-                                  <ChevronRight size={14} color="#64748b" />
-                                )}
-                                <strong>{m.monthName} {m.year}</strong>
-                              </div>
-                            </td>
-                            <td>
-                              <span className="mc-pools-count">{m.activeGroupsCount} Pools</span>
-                            </td>
-                            <td className="num">
-                              <strong>{formatCurrency(m.expectedAmount)}</strong>
-                            </td>
-                            <td className="num text-emerald">
-                              {formatCurrency(m.totalDiscount)}
-                            </td>
-                            <td className="num">
-                              <span className="mc-collected-val">{formatCurrency(m.collectedAmount)}</span>
-                            </td>
-                            <td className="num">
-                              {m.pendingAmount > 0 ? (
-                                <span className="mc-pending-val">{formatCurrency(m.pendingAmount)}</span>
+                ) : (
+                  filteredCumulativeMonths.map((m) => {
+                    const isExpanded = expandedCumPeriod === m.period;
+                    return (
+                      <React.Fragment key={m.period}>
+                        <tr
+                          className={`mc-cum-row clickable ${isExpanded ? 'expanded' : ''}`}
+                          onClick={() => setExpandedCumPeriod(isExpanded ? null : m.period)}
+                          title="Click to inspect group breakdown for this month"
+                        >
+                          <td>
+                            <div className="mc-cell-period">
+                              {isExpanded ? (
+                                <ChevronDown size={14} color="#2E7D32" />
                               ) : (
-                                <span className="mc-zero-val">₹0</span>
+                                <ChevronRight size={14} color="#64748b" />
                               )}
-                            </td>
-                            <td>
-                              <div className="mc-progress-col">
-                                <div className="mc-progress-track">
-                                  <div
-                                    className="mc-progress-bar"
-                                    style={{
-                                      width: `${Math.min(100, m.collectionRate)}%`,
-                                      backgroundColor: m.collectionRate >= 80 ? '#10b981' : m.collectionRate >= 50 ? '#f59e0b' : '#ef4444'
-                                    }}
-                                  />
-                                </div>
-                                <span className="mc-progress-text">{m.collectionRate}%</span>
+                              <strong>{m.monthName} {m.year}</strong>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="mc-pools-count">{m.activeGroupsCount} Pools</span>
+                          </td>
+                          <td className="num">
+                            <strong>{formatCurrency(m.expectedAmount)}</strong>
+                          </td>
+                          <td className="num text-emerald">
+                            {formatCurrency(m.totalDiscount)}
+                          </td>
+                          <td className="num">
+                            <span className="mc-collected-val">{formatCurrency(m.collectedAmount)}</span>
+                          </td>
+                          <td className="num">
+                            {m.pendingAmount > 0 ? (
+                              <span className="mc-pending-val">{formatCurrency(m.pendingAmount)}</span>
+                            ) : (
+                              <span className="mc-zero-val">₹0</span>
+                            )}
+                          </td>
+                          <td>
+                            <div className="mc-progress-col">
+                              <div className="mc-progress-track">
+                                <div
+                                  className="mc-progress-bar"
+                                  style={{
+                                    width: `${Math.min(100, m.collectionRate)}%`,
+                                    backgroundColor: m.collectionRate >= 80 ? '#10b981' : m.collectionRate >= 50 ? '#f59e0b' : '#ef4444'
+                                  }}
+                                />
                               </div>
-                            </td>
-                            <td>
-                              <span className="mc-sub-count">
-                                <strong className="text-emerald">{m.paidCount} Paid</strong> • {m.pendingCount} Due
+                              <span className="mc-progress-text">{m.collectionRate}%</span>
+                            </div>
+                          </td>
+                          <td>
+                            <span className="mc-sub-count">
+                              <strong className="text-emerald">{m.paidCount} Paid</strong> • {m.pendingCount} Due
+                            </span>
+                          </td>
+                          <td className="num text-purple">
+                            <strong>{formatCurrency(m.totalCommission)}</strong>
+                          </td>
+                          <td>
+                            {m.collectionRate >= 90 ? (
+                              <span className="mc-badge-status paid">
+                                <CheckCircle2 size={11} /> Optimal
                               </span>
-                            </td>
-                            <td className="num text-purple">
-                              <strong>{formatCurrency(m.totalCommission)}</strong>
-                            </td>
-                            <td>
-                              {m.collectionRate >= 90 ? (
-                                <span className="mc-badge-status paid">
-                                  <CheckCircle2 size={11} /> Optimal
-                                </span>
-                              ) : m.collectionRate >= 60 ? (
-                                <span className="mc-badge-status partial">
-                                  <Clock size={11} /> Fair
-                                </span>
+                            ) : m.collectionRate >= 60 ? (
+                              <span className="mc-badge-status partial">
+                                <Clock size={11} /> Fair
+                              </span>
+                            ) : (
+                              <span className="mc-badge-status pending">
+                                <AlertTriangle size={11} /> Deficit
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+
+                        {isExpanded && (
+                          <tr className="mc-cum-breakdown-row">
+                            <td colSpan="10">
+                              {(m.groups || []).length === 0 ? (
+                                <span className="mc-stat-sub">No per-group breakdown available for this month.</span>
                               ) : (
-                                <span className="mc-badge-status pending">
-                                  <AlertTriangle size={11} /> Deficit
-                                </span>
+                                <div className="mc-cum-group-grid">
+                                  {m.groups.map(gb => (
+                                    <div key={gb.groupId} className="mc-cum-group-card">
+                                      <div className="mc-cum-gc-top">
+                                        <strong>{gb.groupName} ({formatCurrency(gb.groupAmount)})</strong>
+                                        <button
+                                          type="button"
+                                          className="mc-cum-gc-link"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            setLoadingData(true);
+                                            setSelectedGroupId(gb.groupId);
+                                            setStatusFilter('all');
+                                            setActiveTab('respective');
+                                          }}
+                                        >
+                                          <span>View Ledger</span>
+                                          <ArrowRight size={11} />
+                                        </button>
+                                      </div>
+                                      <div className="mc-cum-gc-metrics">
+                                        <span>Realized: <strong className="text-emerald">{formatCurrency(gb.collectedAmount)}</strong></span>
+                                        <span>Pending: <strong className={gb.pendingAmount > 0 ? 'text-amber' : ''}>{formatCurrency(gb.pendingAmount)}</strong></span>
+                                        <span>Rate: <strong>{gb.collectionRate}%</strong></span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
                               )}
                             </td>
                           </tr>
-
-                          {isExpanded && (
-                            <tr className="mc-cum-breakdown-row">
-                              <td colSpan="10">
-                                {(m.groups || []).length === 0 ? (
-                                  <span className="mc-kpi-subtext">No per-group breakdown available for this month.</span>
-                                ) : (
-                                  <div className="mc-cum-group-grid">
-                                    {m.groups.map(gb => (
-                                      <div key={gb.groupId} className="mc-cum-group-card">
-                                        <div className="mc-cum-gc-top">
-                                          <strong>{gb.groupName} ({formatCurrency(gb.groupAmount)})</strong>
-                                          <button
-                                            type="button"
-                                            className="mc-cum-gc-link"
-                                            onClick={(e) => {
-                                              e.stopPropagation();
-                                              setLoadingData(true);
-                                              setSelectedGroupId(gb.groupId);
-                                              setStatusFilter('all');
-                                              setActiveTab('respective');
-                                            }}
-                                          >
-                                            <span>View Ledger</span>
-                                            <ArrowRight size={11} />
-                                          </button>
-                                        </div>
-                                        <div className="mc-cum-gc-metrics">
-                                          <span>Realized: <strong className="text-emerald">{formatCurrency(gb.collectedAmount)}</strong></span>
-                                          <span>Pending: <strong className={gb.pendingAmount > 0 ? 'text-amber' : ''}>{formatCurrency(gb.pendingAmount)}</strong></span>
-                                          <span>Rate: <strong>{gb.collectionRate}%</strong></span>
-                                        </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                )}
-                              </td>
-                            </tr>
-                          )}
-                        </React.Fragment>
-                      );
-                    })
-                  )}
-                </tbody>
-                {!loadingData && filteredCumulativeMonths.length > 0 && (
-                  <tfoot>
-                    <tr className="mc-tfoot-row">
-                      <td>Total ({filteredCumulativeMonths.length} Months)</td>
-                      <td>—</td>
-                      <td className="num">{formatCurrency(cumulativeTotals.expected)}</td>
-                      <td className="num text-emerald">{formatCurrency(cumulativeTotals.dividends)}</td>
-                      <td className="num text-emerald">{formatCurrency(cumulativeTotals.collected)}</td>
-                      <td className="num text-amber">{formatCurrency(cumulativeTotals.pending)}</td>
-                      <td>
-                        {cumulativeTotals.expected > 0
-                          ? `${Math.round((cumulativeTotals.collected / cumulativeTotals.expected) * 1000) / 10}%`
-                          : '0%'}
-                      </td>
-                      <td>{cumulativeTotals.paidCount} Paid • {cumulativeTotals.pendingCount} Due</td>
-                      <td className="num text-purple">{formatCurrency(cumulativeTotals.commission)}</td>
-                      <td />
-                    </tr>
-                  </tfoot>
+                        )}
+                      </React.Fragment>
+                    );
+                  })
                 )}
-              </table>
-            </div>
+              </tbody>
+              {!loadingData && filteredCumulativeMonths.length > 0 && (
+                <tfoot>
+                  <tr className="mc-tfoot-row">
+                    <td>Total ({filteredCumulativeMonths.length} Months)</td>
+                    <td>—</td>
+                    <td className="num">{formatCurrency(cumulativeTotals.expected)}</td>
+                    <td className="num text-emerald">{formatCurrency(cumulativeTotals.dividends)}</td>
+                    <td className="num text-emerald">{formatCurrency(cumulativeTotals.collected)}</td>
+                    <td className="num text-amber">{formatCurrency(cumulativeTotals.pending)}</td>
+                    <td>
+                      {cumulativeTotals.expected > 0
+                        ? `${Math.round((cumulativeTotals.collected / cumulativeTotals.expected) * 1000) / 10}%`
+                        : '0%'}
+                    </td>
+                    <td>{cumulativeTotals.paidCount} Paid • {cumulativeTotals.pendingCount} Due</td>
+                    <td className="num text-purple">{formatCurrency(cumulativeTotals.commission)}</td>
+                    <td />
+                  </tr>
+                </tfoot>
+              )}
+            </table>
           </div>
         </div>
       )}
 
-      {/* ── 6. TAB 3: CHIT REVENUE & INFLOW CALCULATOR ── */}
+      {/* ── 5. TAB 3: CHIT REVENUE & INFLOW CALCULATOR ── */}
       {activeTab === 'calculator' && (
-        <div className="mc-tab-content">
-          <div className="mc-presets-card">
+        <>
+          <div className="mc-presets-bar">
             <div className="mc-presets-left">
-              <div className="mc-presets-title">
-                <Percent size={15} color="#2E7D32" />
-                <span>Scheme Presets:</span>
-              </div>
+              <span className="mc-selector-label">
+                <Percent size={14} color="#2E7D32" />
+                <span>Presets:</span>
+              </span>
               <div className="mc-presets-buttons">
                 {PRESETS.map((p, i) => {
                   const isMatch =
@@ -1340,38 +1274,36 @@ const MonthlyCollections = () => {
             </div>
 
             {groupsList.length > 0 && (
-              <div className="mc-presets-left">
-                <select
-                  aria-label="Load an active group into calculator"
-                  className="mc-select"
-                  value=""
-                  onChange={(e) => {
-                    const g = groupsList.find(item => item.id === Number(e.target.value));
-                    if (g) populateFromGroup(g);
-                  }}
-                >
-                  <option value="">Load Live Group...</option>
-                  {groupsList.map(g => (
-                    <option key={g.id} value={g.id}>
-                      {g.name} ({formatCurrency(g.amount)} • {g.duration}M)
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <select
+                aria-label="Load an active group into calculator"
+                className="mc-select"
+                value=""
+                onChange={(e) => {
+                  const g = groupsList.find(item => item.id === Number(e.target.value));
+                  if (g) populateFromGroup(g);
+                }}
+              >
+                <option value="">Load Live Group...</option>
+                {groupsList.map(g => (
+                  <option key={g.id} value={g.id}>
+                    {g.name} ({formatCurrency(g.amount)} • {g.duration}M)
+                  </option>
+                ))}
+              </select>
             )}
           </div>
 
           <div className="mc-calc-grid">
             {/* Left Column: Parameter Inputs & Sliders */}
-            <div className="mc-calc-card inputs">
+            <div className="mc-calc-card">
               <div className="mc-card-heading">
                 <div className="mc-card-heading-left">
-                  <Sliders size={17} color="#2E7D32" />
+                  <Sliders size={16} color="#2E7D32" />
                   <h4>Auction & Inflow Parameters</h4>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   {calcSourceLabel && (
-                    <span className="mc-kpi-tag green">{calcSourceLabel}</span>
+                    <span className="mc-tag-pill">{calcSourceLabel}</span>
                   )}
                   <button
                     type="button"
@@ -1542,7 +1474,7 @@ const MonthlyCollections = () => {
                   <PieChart size={17} color="#2E7D32" />
                   <h4>Financial Model & Cashflow Realization</h4>
                 </div>
-                <span className="mc-kpi-tag emerald">{calcResult.savingsPercent}% Subscriber Savings</span>
+                <span className="mc-tag-pill">{calcResult.savingsPercent}% Subscriber Savings</span>
               </div>
 
               <div className="mc-hero-result-box">
@@ -1622,7 +1554,7 @@ const MonthlyCollections = () => {
               </div>
             </div>
           </div>
-        </div>
+        </>
       )}
 
       {/* ── 7. SUBSCRIBER PAYMENTS DRILLDOWN MODAL ── */}
