@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { makeRequest, safeJson } from '../../../../api/apiClient.js';
 import { formatCurrency, formatDate } from '../../../../utils/formatters.js';
 import {
@@ -880,6 +880,32 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
   const [updatingRowKey, setUpdatingRowKey] = useState(null);
   const [lastUpdatedRowKey, setLastUpdatedRowKey] = useState(null);
   const [notice, setNotice] = useState(null);
+  const noticeTimerRef = useRef(null);
+
+  const showNotice = useCallback((text, success = true) => {
+    if (noticeTimerRef.current) {
+      clearTimeout(noticeTimerRef.current);
+    }
+    setNotice({ text, success, key: Date.now() });
+    noticeTimerRef.current = setTimeout(() => {
+      setNotice(null);
+      noticeTimerRef.current = null;
+    }, 3500);
+  }, []);
+
+  const dismissNotice = useCallback(() => {
+    if (noticeTimerRef.current) {
+      clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = null;
+    }
+    setNotice(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    };
+  }, []);
 
   // Fetch real-time members and payments for this group and selected month
   const loadGroupMembers = useCallback(async (m = selMonth, y = selYear) => {
@@ -977,7 +1003,6 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
     setIsSaving(true);
     setUpdatingMemberId(memberId);
     setUpdatingRowKey(`${memberId}-${targetMonth}-${targetYear}`);
-    setNotice(null);
 
     try {
       const resolvedAmount = customAmount !== undefined && customAmount !== null ? Number(customAmount) : monthlyAmt;
@@ -1077,17 +1102,17 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
       setLastUpdatedRowKey(key);
       setTimeout(() => setLastUpdatedRowKey((curr) => (curr === key ? null : curr)), 2500);
 
-      setNotice({
-        text: extra.viaOtp
+      showNotice(
+        extra.viaOtp
           ? `OTP verified & payment marked as PAID (${MONTHS[targetMonth]} ${targetYear})`
           : `Payment status updated to ${newStatus.toUpperCase()} (${MONTHS[targetMonth]} ${targetYear})`,
-        success: true,
-      });
+        true
+      );
 
       if (onRefreshParent) onRefreshParent();
       return true;
     } catch (err) {
-      setNotice({ text: err.message || 'Error updating payment status', success: false });
+      showNotice(err.message || 'Error updating payment status', false);
       return false;
     } finally {
       setIsSaving(false);
@@ -1244,9 +1269,15 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
       </div>
 
       {notice && (
-        <div style={{ margin: '14px 0 0', padding: '10px 16px', borderRadius: 8, background: notice.success ? '#E8F5E9' : '#FFEBEE', color: notice.success ? '#1B3322' : '#D32F2F', fontWeight: 600, fontSize: 13, display: 'flex', alignItems: 'center', gap: 8, border: `1px solid ${notice.success ? '#C8E6C9' : '#FFCDD2'}` }}>
-          {notice.success ? <RiCheckLine size={16} /> : <RiAlertLine size={16} />}
-          {notice.text}
+        <div key={notice.key} className={`rp-toast ${notice.success ? 'success' : 'error'}`} role="status" aria-live="polite">
+          <div className="rp-toast-icon">
+            {notice.success ? <RiCheckCircleLine size={18} /> : <RiAlertLine size={18} />}
+          </div>
+          <span className="rp-toast-text">{notice.text}</span>
+          <button type="button" className="rp-toast-close" onClick={dismissNotice} title="Dismiss">
+            <RiCloseLine size={15} />
+          </button>
+          <span className="rp-toast-progress" />
         </div>
       )}
 
@@ -1332,13 +1363,13 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
           <table className="rp-table">
             <thead>
               <tr>
-                <th style={{ width: 45, textAlign: 'center' }}>#</th>
+                <th style={{ width: 36, textAlign: 'center' }}>#</th>
                 <th>Member</th>
                 <th>Auction Status</th>
                 <th>Monthly Due</th>
                 <th>Status</th>
                 <th>Collection Record</th>
-                <th style={{ textAlign: 'right', minWidth: 290 }}>Actions</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -1471,52 +1502,40 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                         )}
                       </td>
                       <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <div className="rp-actions-group">
                           {!isPaid ? (
                             <>
                               <button
                                 type="button"
-                                className="rp-act-otp-btn"
+                                className="rp-act-otp-btn rp-act-compact"
                                 disabled={isUpdating}
                                 onClick={() => openOtpModal(m, payment)}
                                 title="Send OTP to user and verify to accept payment"
                               >
-                                <KeyRound size={13} />
+                                <KeyRound size={12} />
                                 <span>Verify OTP</span>
                               </button>
 
                               <button
                                 type="button"
-                                className="rp-act-direct-btn"
+                                className="rp-act-direct-btn rp-act-compact"
                                 disabled={isUpdating}
                                 onClick={() => handleQuickAccept(m, payment)}
                                 title="Direct Accept & Confirm Payment without OTP"
                               >
-                                {isUpdating ? <RiLoader4Line size={13} className="spin-anim" /> : <RiCheckLine size={13} />}
+                                {isUpdating ? <RiLoader4Line size={12} className="spin-anim" /> : <RiCheckLine size={12} />}
                                 <span>Direct Accept</span>
                               </button>
                             </>
                           ) : (
-                            <span style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              background: '#E8F5E9',
-                              color: '#2E7D32',
-                              border: '1px solid #C8E6C9',
-                              padding: '4px 10px',
-                              borderRadius: 6,
-                              fontSize: 11.5,
-                              fontWeight: 700,
-                            }}>
-                              <RiCheckCircleLine size={13} /> Accepted
+                            <span className="rp-accepted-pill">
+                              <RiCheckCircleLine size={12} /> Accepted
                             </span>
                           )}
 
                           <button
                             type="button"
-                            className="reports-refresh-btn"
-                            style={{ height: 32, padding: '4px 10px', fontSize: 12 }}
+                            className="reports-refresh-btn rp-act-compact"
                             onClick={() => { setEditTarget(m); setEditPayment(payment); }}
                             title="Edit Status & Payment Details"
                           >
@@ -1525,8 +1544,7 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
 
                           <button
                             type="button"
-                            className="reports-refresh-btn"
-                            style={{ height: 32, padding: '4px 10px', fontSize: 12 }}
+                            className="reports-refresh-btn rp-act-compact"
                             onClick={() => setChitCardMember(m)}
                             title="View Full Ledger History & Chit Card"
                           >

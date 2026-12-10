@@ -10,5 +10,8 @@
     "**/node_modules": true
   },
   "java.autobuild.enabled": false,
-  "java.import.gradle.enabled": false
+  "java.import.gradle.enabled": false,
+  "java.gradle.buildServer.enabled": "off",
+  "gradle.autoDetect": "off",
+  "gradle.nestedProjects": false
 }
