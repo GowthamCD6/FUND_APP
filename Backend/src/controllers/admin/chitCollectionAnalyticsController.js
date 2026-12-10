@@ -1,73 +1,412 @@
 const db = require('../../config/db');
 
-/**
- * Format month name helper
- */
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
 ];
 
+function formatPeriodLabel(periodStr) {
+  const [yStr, mStr] = String(periodStr).split('-');
+  const year = Number(yStr);
+  const month = Number(mStr);
+  const monthName = MONTH_NAMES[month - 1] || `Month ${month}`;
+  return { year, month, monthName };
+}
+
+function getCurrentMonthStartStr() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
+}
+
+/**
+ * Shared ledger aggregator across non-deleted groups, enrolled members,
+ * recorded payments, and monthly cycle configurations.
+ * Ensures Overview KPIs, Respective Ledger, and Cumulative Pool always match exactly.
+ */
+async function buildLedgerData({ groupId = null } = {}) {
+  const groupParams = [];
+  let groupWhere = 'WHERE g.deleted_at IS NULL';
+  if (groupId) {
+    groupWhere += ' AND g.id = ?';
+    groupParams.push(groupId);
+  }
+
+  const conn = await db.promise().getConnection();
+  let groups, enrolledRows, mcRows, gmdRows, winnerRows;
+  try {
+    [groups] = await conn.query(`
+      SELECT 
+        g.id, g.group_name, g.group_code, g.group_amount, g.duration,
+        g.total_members, g.current_members, g.status,
+        DATE_FORMAT(g.start_date, '%Y-%m-%d') AS start_date,
+        DATE_FORMAT(g.end_date, '%Y-%m-%d') AS end_date
+      FROM \`groups\` g
+      ${groupWhere}
+      ORDER BY g.status ASC, g.group_name ASC
+    `, groupParams);
+
+    [enrolledRows] = await conn.query(`
+      SELECT 
+        ug.group_id, u.id AS user_id, u.name, u.phone
+      FROM user_grouping ug
+      JOIN users u ON u.id = ug.user_id
+      JOIN \`groups\` g ON g.id = ug.group_id AND g.deleted_at IS NULL
+      ${groupId ? 'WHERE ug.group_id = ?' : ''}
+      ORDER BY u.name ASC
+    `, groupParams);
+
+    [mcRows] = await conn.query(`
+      SELECT 
+        mc.id, mc.group_id, mc.user_id,
+        DATE_FORMAT(mc.collection_period, '%Y-%m-01') AS period,
+        u.name AS user_name, u.phone AS user_phone,
+        mc.amount, mc.status, mc.payment_method,
+        DATE_FORMAT(mc.due_date, '%Y-%m-%d') AS due_date,
+        DATE_FORMAT(mc.paid_date, '%Y-%m-%d %H:%i:%s') AS paid_date,
+        mc.receipt_number
+      FROM monthly_collections mc
+      JOIN \`groups\` g ON g.id = mc.group_id AND g.deleted_at IS NULL
+      JOIN users u ON u.id = mc.user_id
+      WHERE mc.deleted_at IS NULL ${groupId ? 'AND mc.group_id = ?' : ''}
+      ORDER BY mc.collection_period DESC, u.name ASC
+    `, groupParams);
+
+    [gmdRows] = await conn.query(`
+      SELECT 
+        gmd.group_id,
+        DATE_FORMAT(gmd.collection_period, '%Y-%m-01') AS period,
+        MAX(gmd.monthly_amount) AS monthly_amount,
+        SUM(COALESCE(gmd.discount_amount, 0)) AS discount_amount,
+        SUM(COALESCE(gmd.commission_amount, 0)) AS commission_amount
+      FROM group_monthly_details gmd
+      JOIN \`groups\` g ON g.id = gmd.group_id AND g.deleted_at IS NULL
+      WHERE gmd.deleted_at IS NULL ${groupId ? 'AND gmd.group_id = ?' : ''}
+      GROUP BY gmd.group_id, DATE_FORMAT(gmd.collection_period, '%Y-%m-01')
+    `, groupParams);
+
+    [winnerRows] = await conn.query(`
+      SELECT 
+        gaw.group_id,
+        DATE_FORMAT(gaw.collection_period, '%Y-%m-01') AS period,
+        gaw.winner_name, gaw.winner_member_phone, gaw.amount_taken,
+        DATE_FORMAT(gaw.auction_date, '%Y-%m-%d') AS auction_date
+      FROM group_auction_winners gaw
+      JOIN \`groups\` g ON g.id = gaw.group_id AND g.deleted_at IS NULL
+      WHERE gaw.deleted_at IS NULL ${groupId ? 'AND gaw.group_id = ?' : ''}
+    `, groupParams);
+  } finally {
+    conn.release();
+  }
+
+  const membersByGroup = new Map();
+  enrolledRows.forEach(r => {
+    if (!membersByGroup.has(r.group_id)) membersByGroup.set(r.group_id, []);
+    membersByGroup.get(r.group_id).push({
+      userId: r.user_id,
+      name: r.name,
+      phone: r.phone || '—'
+    });
+  });
+
+  const gmdByGroupPeriod = new Map();
+  const periodsByGroup = new Map();
+  const ensurePeriod = (gid, period) => {
+    if (!periodsByGroup.has(gid)) periodsByGroup.set(gid, new Set());
+    periodsByGroup.get(gid).add(period);
+  };
+
+  gmdRows.forEach(d => {
+    const key = `${d.group_id}:${d.period}`;
+    gmdByGroupPeriod.set(key, {
+      monthlyAmount: parseFloat(d.monthly_amount || 0),
+      discountAmount: parseFloat(d.discount_amount || 0),
+      commissionAmount: parseFloat(d.commission_amount || 0)
+    });
+    ensurePeriod(d.group_id, d.period);
+  });
+
+  const mcByGroupPeriod = new Map();
+  mcRows.forEach(mc => {
+    const key = `${mc.group_id}:${mc.period}`;
+    if (!mcByGroupPeriod.has(key)) mcByGroupPeriod.set(key, []);
+    mcByGroupPeriod.get(key).push(mc);
+    ensurePeriod(mc.group_id, mc.period);
+  });
+
+  const winnerByGroupPeriod = new Map();
+  winnerRows.forEach(w => {
+    winnerByGroupPeriod.set(`${w.group_id}:${w.period}`, {
+      name: w.winner_name,
+      phone: w.winner_member_phone,
+      amountTaken: parseFloat(w.amount_taken || 0),
+      auctionDate: w.auction_date
+    });
+  });
+
+  const currentMonthStart = getCurrentMonthStartStr();
+
+  const groupLedgers = groups.map(g => {
+    const duration = Number(g.duration) || 20;
+    const groupAmount = parseFloat(g.group_amount || 0);
+    const totalMembers = Number(g.total_members) || duration;
+    const enrolled = membersByGroup.get(g.id) || [];
+    const currentMembers = enrolled.length > 0 ? enrolled.length : Number(g.current_members || 0);
+    const baseInstallment = duration > 0 ? Math.round(groupAmount / duration) : 0;
+
+    // Generate elapsed chit cycle periods from start_date up to current month, merged with recorded MC/GMD periods
+    const candidatePeriods = new Set(periodsByGroup.get(g.id) || []);
+    if (g.start_date) {
+      const [sy, sm] = String(g.start_date).split('-').map(Number);
+      if (sy && sm) {
+        for (let idx = 0; idx < duration; idx++) {
+          const cycleDate = new Date(sy, (sm - 1) + idx, 1);
+          const pStr = `${cycleDate.getFullYear()}-${String(cycleDate.getMonth() + 1).padStart(2, '0')}-01`;
+          if (pStr > currentMonthStart) break;
+          candidatePeriods.add(pStr);
+        }
+      }
+    }
+
+    const periodList = Array.from(candidatePeriods)
+      .filter(p => p <= currentMonthStart || mcByGroupPeriod.has(`${g.id}:${p}`))
+      .sort((a, b) => (a < b ? 1 : -1));
+
+    let groupCollected = 0;
+    let groupPending = 0;
+    let groupExpected = 0;
+    let groupDividends = 0;
+    let groupCommissions = 0;
+
+    const months = [];
+
+    for (const period of periodList) {
+      const key = `${g.id}:${period}`;
+      const gmd = gmdByGroupPeriod.get(key) || { monthlyAmount: 0, discountAmount: 0, commissionAmount: 0 };
+      const periodMcRows = mcByGroupPeriod.get(key) || [];
+      const mcByUser = new Map(periodMcRows.map(r => [Number(r.user_id), r]));
+
+      const cycleBase = gmd.monthlyAmount > 0 ? gmd.monthlyAmount : baseInstallment;
+      const dividendPool = Math.max(0, gmd.discountAmount - gmd.commissionAmount);
+      const dividendPerMember = totalMembers > 0 ? Math.round(dividendPool / totalMembers) : 0;
+      const defaultNetDue = gmd.monthlyAmount > 0
+        ? gmd.monthlyAmount
+        : Math.max(0, baseInstallment - dividendPerMember);
+
+      const subscribers = [];
+      const seenUserIds = new Set();
+
+      // Build subscriber rows for every enrolled group member
+      for (const m of enrolled) {
+        seenUserIds.add(Number(m.userId));
+        const rec = mcByUser.get(Number(m.userId));
+        if (rec) {
+          const amt = parseFloat(rec.amount || defaultNetDue);
+          const isPaid = String(rec.status || '').toLowerCase() === 'paid';
+          const status = isPaid ? 'paid' : (String(rec.status || '').toLowerCase() === 'overdue' || period < currentMonthStart ? 'overdue' : 'pending');
+          subscribers.push({
+            id: rec.id,
+            userId: m.userId,
+            name: m.name,
+            phone: m.phone,
+            dueAmount: amt,
+            paidAmount: isPaid ? amt : 0,
+            balanceAmount: isPaid ? 0 : amt,
+            amount: amt,
+            status,
+            paymentMethod: rec.payment_method || (isPaid ? 'Cash/UPI' : '—'),
+            dueDate: rec.due_date,
+            paidDate: rec.paid_date || null,
+            receiptNumber: rec.receipt_number || '—'
+          });
+        } else {
+          const status = period < currentMonthStart ? 'overdue' : 'pending';
+          subscribers.push({
+            id: `pending-${g.id}-${period}-${m.userId}`,
+            userId: m.userId,
+            name: m.name,
+            phone: m.phone,
+            dueAmount: defaultNetDue,
+            paidAmount: 0,
+            balanceAmount: defaultNetDue,
+            amount: defaultNetDue,
+            status,
+            paymentMethod: '—',
+            dueDate: null,
+            paidDate: null,
+            receiptNumber: '—'
+          });
+        }
+      }
+
+      // Include any extra payment record whose user isn't currently in user_grouping
+      for (const rec of periodMcRows) {
+        if (seenUserIds.has(Number(rec.user_id))) continue;
+        const amt = parseFloat(rec.amount || defaultNetDue);
+        const isPaid = String(rec.status || '').toLowerCase() === 'paid';
+        subscribers.push({
+          id: rec.id,
+          userId: rec.user_id,
+          name: rec.user_name,
+          phone: rec.user_phone || '—',
+          dueAmount: amt,
+          paidAmount: isPaid ? amt : 0,
+          balanceAmount: isPaid ? 0 : amt,
+          amount: amt,
+          status: isPaid ? 'paid' : (String(rec.status || '').toLowerCase() === 'overdue' ? 'overdue' : 'pending'),
+          paymentMethod: rec.payment_method || '—',
+          dueDate: rec.due_date,
+          paidDate: rec.paid_date || null,
+          receiptNumber: rec.receipt_number || '—'
+        });
+      }
+
+      const expectedInflow = subscribers.reduce((sum, s) => sum + s.dueAmount, 0);
+      const collectedInflow = subscribers.reduce((sum, s) => sum + s.paidAmount, 0);
+      const pendingInflow = subscribers.reduce((sum, s) => sum + s.balanceAmount, 0);
+      const paidCount = subscribers.filter(s => s.status === 'paid').length;
+      const pendingCount = subscribers.length - paidCount;
+
+      // Drop genuinely empty cycles (e.g. 0 enrolled members and 0 payment records)
+      if (subscribers.length === 0 || (expectedInflow === 0 && collectedInflow === 0)) {
+        continue;
+      }
+
+      const efficiency = expectedInflow > 0 ? Math.round((collectedInflow / expectedInflow) * 1000) / 10 : 0;
+      const { year: pYear, month: pMonth, monthName } = formatPeriodLabel(period);
+
+      groupCollected += collectedInflow;
+      groupPending += pendingInflow;
+      groupExpected += expectedInflow;
+      groupDividends += dividendPool;
+      groupCommissions += gmd.commissionAmount;
+
+      months.push({
+        period,
+        year: pYear,
+        month: pMonth,
+        monthName,
+        baseInstallment: cycleBase,
+        discountAmount: gmd.discountAmount,
+        commissionAmount: gmd.commissionAmount,
+        dividendPool,
+        dividendPerMember,
+        netPayablePerMember: defaultNetDue,
+        expectedInflow,
+        collectedInflow,
+        pendingInflow,
+        paidCount,
+        pendingCount,
+        totalSubscribers: subscribers.length,
+        efficiency,
+        status: pendingCount === 0 && paidCount > 0 ? 'FULLY_COLLECTED' : (paidCount > 0 ? 'PARTIAL' : 'PENDING'),
+        winner: winnerByGroupPeriod.get(key) || null,
+        subscribers
+      });
+    }
+
+    return {
+      group: {
+        id: g.id,
+        name: g.group_name,
+        code: g.group_code,
+        groupAmount,
+        amount: groupAmount,
+        duration,
+        totalMembers,
+        currentMembers,
+        baseInstallment,
+        status: g.status,
+        startDate: g.start_date,
+        endDate: g.end_date
+      },
+      summary: {
+        totalCollected: groupCollected,
+        totalPending: groupPending,
+        totalExpected: groupExpected,
+        collectionEfficiency: groupExpected > 0 ? Math.round((groupCollected / groupExpected) * 1000) / 10 : 0,
+        totalDiscountsDistributed: groupDividends,
+        totalCommissionEarned: groupCommissions
+      },
+      months
+    };
+  });
+
+  return groupLedgers;
+}
+
+function filterMonthsByYearMonth(months, parsedYear, parsedMonth) {
+  return months.filter(m => {
+    if (parsedYear && m.year !== parsedYear) return false;
+    if (parsedMonth && m.month !== parsedMonth) return false;
+    return true;
+  });
+}
+
 /**
  * 1. GET /api/admin/collections/analytics/overview
- * Returns executive high-level figures across all chit pools
+ * Returns executive high-level figures across all chit pools (optionally filtered by year & month)
  */
 exports.getAnalyticsOverview = async (req, res) => {
   try {
-    const [
-      [groupRows],
-      [collectionRows],
-      [subscriberRows],
-      [detailRows],
-      [yearRows]
-    ] = await Promise.all([
-      db.promise().query(`
-        SELECT 
-          COUNT(*) AS total_groups,
-          COUNT(CASE WHEN LOWER(status) IN ('ongoing', 'active') THEN 1 END) AS active_groups,
-          COUNT(CASE WHEN LOWER(status) = 'completed' THEN 1 END) AS completed_groups,
-          COALESCE(SUM(group_amount), 0) AS total_pool_value
-        FROM \`groups\`
-        WHERE deleted_at IS NULL
-      `),
-      db.promise().query(`
-        SELECT 
-          COALESCE(SUM(CASE WHEN mc.status = 'paid' THEN mc.amount ELSE 0 END), 0) AS total_collected,
-          COALESCE(SUM(CASE WHEN mc.status != 'paid' THEN mc.amount ELSE 0 END), 0) AS total_pending
-        FROM monthly_collections mc
-        JOIN \`groups\` g ON mc.group_id = g.id AND g.deleted_at IS NULL
-        WHERE mc.deleted_at IS NULL
-      `),
+    const { year, month } = req.query;
+    const parsedYear = year && Number.isInteger(Number(year)) ? Number(year) : null;
+    const parsedMonth = month && Number.isInteger(Number(month)) && Number(month) >= 1 && Number(month) <= 12 ? Number(month) : null;
+
+    const [groupLedgers, [subRows]] = await Promise.all([
+      buildLedgerData(),
       db.promise().query(`
         SELECT COUNT(DISTINCT ug.user_id) AS total_subscribers
         FROM user_grouping ug
-        JOIN \`groups\` g ON ug.group_id = g.id AND g.deleted_at IS NULL
-      `),
-      db.promise().query(`
-        SELECT 
-          COALESCE(SUM(COALESCE(gmd.commission_amount, 0)), 0) AS total_commission_earned,
-          COALESCE(SUM(COALESCE(gmd.discount_amount, 0)), 0) AS total_discounts_recorded,
-          COALESCE(SUM(GREATEST(0, COALESCE(gmd.discount_amount, 0) - COALESCE(gmd.commission_amount, 0))), 0) AS total_dividends_distributed
-        FROM group_monthly_details gmd
-        JOIN \`groups\` g ON gmd.group_id = g.id AND g.deleted_at IS NULL
-        WHERE gmd.deleted_at IS NULL
-      `),
-      db.promise().query(`
-        SELECT DISTINCT YEAR(mc.collection_period) AS yr
-        FROM monthly_collections mc
-        JOIN \`groups\` g ON mc.group_id = g.id AND g.deleted_at IS NULL
-        WHERE mc.deleted_at IS NULL AND mc.collection_period IS NOT NULL
-        ORDER BY yr DESC
+        JOIN \`groups\` g ON g.id = ug.group_id AND g.deleted_at IS NULL
       `)
     ]);
 
-    const gData = groupRows[0] || {};
-    const cData = collectionRows[0] || {};
-    const sData = subscriberRows[0] || {};
-    const dData = detailRows[0] || {};
+    let totalPoolValue = 0;
+    let activeGroups = 0;
+    let completedGroups = 0;
+    let totalCollected = 0;
+    let totalPending = 0;
+    let totalCommissionEarned = 0;
+    let totalDividendsDistributed = 0;
+    const yearSet = new Set();
 
-    const totalCollected = parseFloat(cData.total_collected || 0);
-    const totalPending = parseFloat(cData.total_pending || 0);
+    // Aggregate per period to get latest/selected month collectible figure
+    const periodMap = new Map();
+
+    groupLedgers.forEach(gl => {
+      const g = gl.group;
+      const st = String(g.status || '').toLowerCase();
+      totalPoolValue += g.groupAmount;
+      if (st === 'ongoing' || st === 'active') activeGroups += 1;
+      if (st === 'completed') completedGroups += 1;
+
+      gl.months.forEach(m => yearSet.add(m.year));
+
+      const filteredMonths = filterMonthsByYearMonth(gl.months, parsedYear, parsedMonth);
+      filteredMonths.forEach(m => {
+        totalCollected += m.collectedInflow;
+        totalPending += m.pendingInflow;
+        totalCommissionEarned += m.commissionAmount;
+        totalDividendsDistributed += m.dividendPool;
+
+        if (!periodMap.has(m.period)) {
+          periodMap.set(m.period, {
+            period: m.period,
+            label: `${m.monthName} ${m.year}`,
+            toCollect: 0,
+            collected: 0,
+            pending: 0
+          });
+        }
+        const agg = periodMap.get(m.period);
+        agg.toCollect += m.expectedInflow;
+        agg.collected += m.collectedInflow;
+        agg.pending += m.pendingInflow;
+      });
+    });
+
+    const sortedPeriods = Array.from(periodMap.values()).sort((a, b) => (a.period < b.period ? 1 : -1));
+    const latestPeriod = sortedPeriods[0] || null;
     const totalInflowExpected = totalCollected + totalPending;
     const efficiencyRate = totalInflowExpected > 0
       ? Math.round((totalCollected / totalInflowExpected) * 1000) / 10
@@ -76,19 +415,22 @@ exports.getAnalyticsOverview = async (req, res) => {
     return res.status(200).json({
       success: true,
       data: {
-        totalGroups: Number(gData.total_groups || 0),
-        activeGroups: Number(gData.active_groups || 0),
-        completedGroups: Number(gData.completed_groups || 0),
-        totalPoolValue: parseFloat(gData.total_pool_value || 0),
+        totalGroups: groupLedgers.length,
+        activeGroups,
+        completedGroups,
+        totalPoolValue,
         totalCollected,
         totalPending,
         totalInflowExpected,
         efficiencyRate,
-        totalSubscribers: Number(sData.total_subscribers || 0),
-        totalCommissionEarned: parseFloat(dData.total_commission_earned || 0),
-        totalDiscountsRecorded: parseFloat(dData.total_discounts_recorded || 0),
-        totalDividendsDistributed: parseFloat(dData.total_dividends_distributed || 0),
-        availableYears: yearRows.map(r => Number(r.yr)).filter(Boolean),
+        currentMonthToCollect: latestPeriod ? latestPeriod.toCollect : 0,
+        currentMonthCollected: latestPeriod ? latestPeriod.collected : 0,
+        currentMonthPending: latestPeriod ? latestPeriod.pending : 0,
+        currentMonthLabel: latestPeriod ? latestPeriod.label : 'No Active Cycle',
+        totalSubscribers: Number(subRows[0]?.total_subscribers || 0),
+        totalCommissionEarned,
+        totalDividendsDistributed,
+        availableYears: Array.from(yearSet).sort((a, b) => b - a)
       }
     });
   } catch (error) {
@@ -103,124 +445,68 @@ exports.getAnalyticsOverview = async (req, res) => {
  */
 exports.getCumulativeMonthlyCollections = async (req, res) => {
   try {
-    const { year } = req.query;
-    let yearFilterMc = '';
-    let yearFilterGmd = '';
-    const params = [];
+    const { year, month } = req.query;
+    const parsedYear = year && Number.isInteger(Number(year)) ? Number(year) : null;
+    const parsedMonth = month && Number.isInteger(Number(month)) && Number(month) >= 1 && Number(month) <= 12 ? Number(month) : null;
+    const groupLedgers = await buildLedgerData();
 
-    if (year && Number.isInteger(Number(year))) {
-      yearFilterMc = 'AND YEAR(mc.collection_period) = ?';
-      yearFilterGmd = 'AND YEAR(gmd.collection_period) = ?';
-      params.push(Number(year));
-    }
+    const periodMap = new Map();
 
-    const [[monthlyRows], [periodDetails], [groupBreakdowns]] = await Promise.all([
-      db.promise().query(`
-        SELECT 
-          DATE_FORMAT(mc.collection_period, '%Y-%m-01') AS period,
-          YEAR(mc.collection_period) AS year,
-          MONTH(mc.collection_period) AS month,
-          COUNT(DISTINCT mc.group_id) AS active_groups_count,
-          COUNT(mc.id) AS total_records,
-          SUM(CASE WHEN mc.status = 'paid' THEN mc.amount ELSE 0 END) AS collected_amount,
-          SUM(CASE WHEN mc.status != 'paid' THEN mc.amount ELSE 0 END) AS pending_amount,
-          SUM(mc.amount) AS expected_amount,
-          COUNT(CASE WHEN mc.status = 'paid' THEN 1 END) AS paid_count,
-          COUNT(CASE WHEN mc.status != 'paid' THEN 1 END) AS pending_count
-        FROM monthly_collections mc
-        JOIN \`groups\` g ON mc.group_id = g.id AND g.deleted_at IS NULL
-        WHERE mc.deleted_at IS NULL ${yearFilterMc}
-        GROUP BY period, year, month
-        ORDER BY period DESC
-      `, params),
-      db.promise().query(`
-        SELECT 
-          DATE_FORMAT(gmd.collection_period, '%Y-%m-01') AS period,
-          SUM(COALESCE(gmd.discount_amount, 0)) AS total_discount,
-          SUM(COALESCE(gmd.commission_amount, 0)) AS total_commission,
-          SUM(GREATEST(0, COALESCE(gmd.discount_amount, 0) - COALESCE(gmd.commission_amount, 0))) AS total_dividends
-        FROM group_monthly_details gmd
-        JOIN \`groups\` g ON gmd.group_id = g.id AND g.deleted_at IS NULL
-        WHERE gmd.deleted_at IS NULL ${yearFilterGmd}
-        GROUP BY period
-      `, params),
-      db.promise().query(`
-        SELECT 
-          DATE_FORMAT(mc.collection_period, '%Y-%m-01') AS period,
-          g.id AS group_id,
-          g.group_name,
-          g.group_amount,
-          SUM(CASE WHEN mc.status = 'paid' THEN mc.amount ELSE 0 END) AS collected_amount,
-          SUM(CASE WHEN mc.status != 'paid' THEN mc.amount ELSE 0 END) AS pending_amount,
-          SUM(mc.amount) AS expected_amount,
-          COUNT(CASE WHEN mc.status = 'paid' THEN 1 END) AS paid_count,
-          COUNT(CASE WHEN mc.status != 'paid' THEN 1 END) AS pending_count
-        FROM monthly_collections mc
-        JOIN \`groups\` g ON mc.group_id = g.id AND g.deleted_at IS NULL
-        WHERE mc.deleted_at IS NULL ${yearFilterMc}
-        GROUP BY period, g.id, g.group_name, g.group_amount
-        ORDER BY period DESC, g.group_name ASC
-      `, params)
-    ]);
-
-    const detailsMap = new Map();
-    periodDetails.forEach(d => {
-      detailsMap.set(d.period, {
-        discount: parseFloat(d.total_discount || 0),
-        commission: parseFloat(d.total_commission || 0),
-        dividends: parseFloat(d.total_dividends || 0)
+    groupLedgers.forEach(gl => {
+      const g = gl.group;
+      const filteredMonths = filterMonthsByYearMonth(gl.months, parsedYear, parsedMonth);
+      filteredMonths.forEach(m => {
+        if (!periodMap.has(m.period)) {
+          periodMap.set(m.period, {
+            period: m.period,
+            year: m.year,
+            month: m.month,
+            monthName: m.monthName,
+            activeGroupsCount: 0,
+            collectedAmount: 0,
+            pendingAmount: 0,
+            expectedAmount: 0,
+            paidCount: 0,
+            pendingCount: 0,
+            totalDiscount: 0,
+            totalCommission: 0,
+            groups: []
+          });
+        }
+        const entry = periodMap.get(m.period);
+        entry.activeGroupsCount += 1;
+        entry.collectedAmount += m.collectedInflow;
+        entry.pendingAmount += m.pendingInflow;
+        entry.expectedAmount += m.expectedInflow;
+        entry.paidCount += m.paidCount;
+        entry.pendingCount += m.pendingCount;
+        entry.totalDiscount += m.dividendPool;
+        entry.totalCommission += m.commissionAmount;
+        entry.groups.push({
+          groupId: g.id,
+          groupName: g.name,
+          groupAmount: g.groupAmount,
+          memberCount: m.totalSubscribers,
+          perMemberDue: m.netPayablePerMember,
+          collectedAmount: m.collectedInflow,
+          pendingAmount: m.pendingInflow,
+          expectedAmount: m.expectedInflow,
+          paidCount: m.paidCount,
+          pendingCount: m.pendingCount,
+          collectionRate: m.efficiency
+        });
       });
     });
 
-    const groupsByPeriod = new Map();
-    groupBreakdowns.forEach(gb => {
-      if (!groupsByPeriod.has(gb.period)) {
-        groupsByPeriod.set(gb.period, []);
-      }
-      const collected = parseFloat(gb.collected_amount || 0);
-      const pending = parseFloat(gb.pending_amount || 0);
-      const expected = parseFloat(gb.expected_amount || 0);
-      const rate = expected > 0 ? Math.round((collected / expected) * 1000) / 10 : 0;
-      groupsByPeriod.get(gb.period).push({
-        groupId: gb.group_id,
-        groupName: gb.group_name,
-        groupAmount: parseFloat(gb.group_amount || 0),
-        collectedAmount: collected,
-        pendingAmount: pending,
-        expectedAmount: expected,
-        paidCount: Number(gb.paid_count || 0),
-        pendingCount: Number(gb.pending_count || 0),
-        collectionRate: rate
-      });
-    });
-
-    const formattedData = monthlyRows.map(row => {
-      const monthIdx = Number(row.month) - 1;
-      const collected = parseFloat(row.collected_amount || 0);
-      const pending = parseFloat(row.pending_amount || 0);
-      const expected = parseFloat(row.expected_amount || 0);
-      const rate = expected > 0 ? Math.round((collected / expected) * 1000) / 10 : 0;
-      const details = detailsMap.get(row.period) || { discount: 0, commission: 0, dividends: 0 };
-
-      return {
-        period: row.period,
-        year: Number(row.year),
-        month: Number(row.month),
-        monthName: MONTH_NAMES[monthIdx] || `Month ${row.month}`,
-        activeGroupsCount: Number(row.active_groups_count || 0),
-        totalRecords: Number(row.total_records || 0),
-        collectedAmount: collected,
-        pendingAmount: pending,
-        expectedAmount: expected,
-        paidCount: Number(row.paid_count || 0),
-        pendingCount: Number(row.pending_count || 0),
-        collectionRate: rate,
-        totalDiscount: details.dividends,
-        totalAuctionDiscount: details.discount,
-        totalCommission: details.commission,
-        groups: groupsByPeriod.get(row.period) || []
-      };
-    });
+    const formattedData = Array.from(periodMap.values())
+      .filter(entry => entry.expectedAmount > 0 || entry.collectedAmount > 0)
+      .map(entry => ({
+        ...entry,
+        collectionRate: entry.expectedAmount > 0
+          ? Math.round((entry.collectedAmount / entry.expectedAmount) * 1000) / 10
+          : 0
+      }))
+      .sort((a, b) => (a.period < b.period ? 1 : -1));
 
     return res.status(200).json({
       success: true,
@@ -234,219 +520,51 @@ exports.getCumulativeMonthlyCollections = async (req, res) => {
 
 /**
  * 3. GET /api/admin/collections/analytics/group-monthly
- * Returns detailed monthly breakdown for a single respective chit group
+ * Returns detailed monthly & subscriber breakdown for a single respective chit group
  */
 exports.getGroupMonthlyCollections = async (req, res) => {
   try {
     const groupId = Number(req.query.groupId);
-    const { year } = req.query;
+    const { year, month } = req.query;
 
     if (!groupId || !Number.isInteger(groupId)) {
       return res.status(400).json({ success: false, message: 'Valid groupId is required' });
     }
 
-    // 1. Fetch group metadata
-    const [[group]] = await db.promise().query(`
-      SELECT 
-        id, group_name, group_code, group_amount, duration, total_members, current_members,
-        DATE_FORMAT(start_date, '%Y-%m-%d') AS start_date,
-        DATE_FORMAT(end_date, '%Y-%m-%d') AS end_date,
-        status
-      FROM \`groups\`
-      WHERE id = ? AND deleted_at IS NULL
-      LIMIT 1
-    `, [groupId]);
+    const parsedYear = year && Number.isInteger(Number(year)) ? Number(year) : null;
+    const parsedMonth = month && Number.isInteger(Number(month)) && Number(month) >= 1 && Number(month) <= 12 ? Number(month) : null;
+    const ledgers = await buildLedgerData({ groupId });
 
-    if (!group) {
+    if (ledgers.length === 0) {
       return res.status(404).json({ success: false, message: 'Chit group not found' });
     }
 
-    const duration = Number(group.duration) || 20;
-    const groupAmount = parseFloat(group.group_amount || 0);
-    const totalMembers = Number(group.total_members) || duration;
-    const baseInstallment = duration > 0 ? Math.round(groupAmount / duration) : 0;
-
-    // 2. Fetch monthly collections, subscriber drilldown, and auction winners in parallel
-    let yearFilter = '';
-    const params = [groupId];
-    if (year && Number.isInteger(Number(year))) {
-      yearFilter = 'AND YEAR(mc.collection_period) = ?';
-      params.push(Number(year));
-    }
-
-    const [[monthlyCollections], [subscriberRecords], [winnerRows]] = await Promise.all([
-      db.promise().query(`
-        SELECT 
-          DATE_FORMAT(mc.collection_period, '%Y-%m-01') AS period,
-          YEAR(mc.collection_period) AS year,
-          MONTH(mc.collection_period) AS month,
-          SUM(CASE WHEN mc.status = 'paid' THEN mc.amount ELSE 0 END) AS collected_amount,
-          SUM(CASE WHEN mc.status != 'paid' THEN mc.amount ELSE 0 END) AS pending_amount,
-          SUM(mc.amount) AS total_amount,
-          COUNT(CASE WHEN mc.status = 'paid' THEN 1 END) AS paid_count,
-          COUNT(CASE WHEN mc.status != 'paid' THEN 1 END) AS pending_count,
-          COUNT(CASE WHEN mc.status = 'overdue' THEN 1 END) AS overdue_count,
-          COUNT(mc.id) AS total_subscribers,
-          COALESCE(gmd.monthly_amount, 0) AS configured_monthly_amount,
-          COALESCE(gmd.discount_amount, 0) AS discount_amount,
-          COALESCE(gmd.commission_amount, 0) AS commission_amount
-        FROM monthly_collections mc
-        LEFT JOIN (
-          SELECT 
-            group_id,
-            DATE_FORMAT(collection_period, '%Y-%m-01') AS gmd_period,
-            MAX(monthly_amount) AS monthly_amount,
-            SUM(COALESCE(discount_amount, 0)) AS discount_amount,
-            SUM(COALESCE(commission_amount, 0)) AS commission_amount
-          FROM group_monthly_details
-          WHERE group_id = ? AND deleted_at IS NULL
-          GROUP BY group_id, DATE_FORMAT(collection_period, '%Y-%m-01')
-        ) gmd ON gmd.group_id = mc.group_id AND gmd.gmd_period = DATE_FORMAT(mc.collection_period, '%Y-%m-01')
-        WHERE mc.group_id = ? AND mc.deleted_at IS NULL ${yearFilter}
-        GROUP BY period, year, month, gmd.monthly_amount, gmd.discount_amount, gmd.commission_amount
-        ORDER BY period DESC
-      `, [groupId, ...params]),
-      db.promise().query(`
-        SELECT 
-          mc.id,
-          mc.user_id,
-          DATE_FORMAT(mc.collection_period, '%Y-%m-01') AS period,
-          u.name AS user_name,
-          u.phone AS user_phone,
-          mc.amount,
-          mc.status,
-          mc.payment_method,
-          DATE_FORMAT(mc.due_date, '%Y-%m-%d') AS due_date,
-          DATE_FORMAT(mc.paid_date, '%Y-%m-%d %H:%i:%s') AS paid_date,
-          mc.receipt_number
-        FROM monthly_collections mc
-        JOIN users u ON mc.user_id = u.id
-        WHERE mc.group_id = ? AND mc.deleted_at IS NULL ${yearFilter}
-        ORDER BY mc.collection_period DESC, u.name ASC
-      `, params),
-      db.promise().query(`
-        SELECT 
-          DATE_FORMAT(collection_period, '%Y-%m-01') AS period,
-          winner_name,
-          winner_member_phone,
-          amount_taken,
-          DATE_FORMAT(auction_date, '%Y-%m-%d') AS auction_date
-        FROM group_auction_winners
-        WHERE group_id = ? AND deleted_at IS NULL
-      `, [groupId])
-    ]);
-
-    const winnerByPeriod = new Map();
-    winnerRows.forEach(w => {
-      winnerByPeriod.set(w.period, {
-        name: w.winner_name,
-        phone: w.winner_member_phone,
-        amountTaken: parseFloat(w.amount_taken || 0),
-        auctionDate: w.auction_date
-      });
-    });
-
-    // Group subscriber records by period
-    const subscribersByPeriod = new Map();
-    subscriberRecords.forEach(s => {
-      if (!subscribersByPeriod.has(s.period)) {
-        subscribersByPeriod.set(s.period, []);
-      }
-      subscribersByPeriod.get(s.period).push({
-        id: s.id,
-        userId: s.user_id,
-        name: s.user_name,
-        phone: s.user_phone,
-        amount: parseFloat(s.amount || 0),
-        status: (s.status || 'pending').toLowerCase(),
-        paymentMethod: s.payment_method || 'N/A',
-        dueDate: s.due_date,
-        paidDate: s.paid_date,
-        receiptNumber: s.receipt_number || 'N/A'
-      });
-    });
-
-    let overallGroupCollected = 0;
-    let overallGroupPending = 0;
-    let overallDiscounts = 0;
-    let overallCommissions = 0;
-
-    const formattedMonths = monthlyCollections.map(row => {
-      const monthIdx = Number(row.month) - 1;
-      const collected = parseFloat(row.collected_amount || 0);
-      const pending = parseFloat(row.pending_amount || 0);
-      const totalAmount = parseFloat(row.total_amount || 0);
-      const discount = parseFloat(row.discount_amount || 0);
-      const commission = parseFloat(row.commission_amount || 0);
-      const paidCount = Number(row.paid_count || 0);
-      const pendingCount = Number(row.pending_count || 0);
-      const overdueCount = Number(row.overdue_count || 0);
-
-      overallGroupCollected += collected;
-      overallGroupPending += pending;
-      overallDiscounts += discount;
-      overallCommissions += commission;
-
-      const efficiency = totalAmount > 0 ? Math.round((collected / totalAmount) * 1000) / 10 : 0;
-      const dividendPool = Math.max(0, discount - commission);
-      const dividendPerMember = totalMembers > 0 ? Math.round(dividendPool / totalMembers) : 0;
-      const cycleBase = Number(row.configured_monthly_amount) > 0 ? Number(row.configured_monthly_amount) : baseInstallment;
-      const netPayablePerMember = Math.max(0, cycleBase - dividendPerMember);
-
-      return {
-        period: row.period,
-        year: Number(row.year),
-        month: Number(row.month),
-        monthName: MONTH_NAMES[monthIdx] || `Month ${row.month}`,
-        baseInstallment: cycleBase,
-        discountAmount: discount,
-        commissionAmount: commission,
-        dividendPool,
-        dividendPerMember,
-        netPayablePerMember,
-        expectedInflow: totalAmount,
-        collectedInflow: collected,
-        pendingInflow: pending,
-        paidCount,
-        pendingCount,
-        overdueCount,
-        efficiency,
-        status: pendingCount === 0 && paidCount > 0 ? 'FULLY_COLLECTED' : (paidCount > 0 ? 'PARTIAL' : 'PENDING'),
-        winner: winnerByPeriod.get(row.period) || null,
-        subscribers: subscribersByPeriod.get(row.period) || []
-      };
-    });
-
-    const totalGroupInflowExpected = overallGroupCollected + overallGroupPending;
-    const groupEfficiency = totalGroupInflowExpected > 0
-      ? Math.round((overallGroupCollected / totalGroupInflowExpected) * 1000) / 10
-      : 0;
+    const fullPayload = ledgers[0];
+    const availablePeriods = fullPayload.months.map(m => ({
+      period: m.period,
+      year: m.year,
+      month: m.month,
+      monthName: m.monthName
+    }));
+    const months = filterMonthsByYearMonth(fullPayload.months, parsedYear, parsedMonth);
+    const totalCollected = months.reduce((s, m) => s + m.collectedInflow, 0);
+    const totalPending = months.reduce((s, m) => s + m.pendingInflow, 0);
+    const totalExpected = totalCollected + totalPending;
 
     return res.status(200).json({
       success: true,
       data: {
-        group: {
-          id: group.id,
-          name: group.group_name,
-          code: group.group_code,
-          groupAmount,
-          duration,
-          totalMembers,
-          currentMembers: Number(group.current_members || totalMembers),
-          baseInstallment,
-          status: group.status,
-          startDate: group.start_date,
-          endDate: group.end_date
-        },
+        group: fullPayload.group,
         summary: {
-          totalCollected: overallGroupCollected,
-          totalPending: overallGroupPending,
-          totalExpected: totalGroupInflowExpected,
-          collectionEfficiency: groupEfficiency,
-          totalDiscountsDistributed: Math.max(0, overallDiscounts - overallCommissions),
-          totalCommissionEarned: overallCommissions
+          totalCollected,
+          totalPending,
+          totalExpected,
+          collectionEfficiency: totalExpected > 0 ? Math.round((totalCollected / totalExpected) * 1000) / 10 : 0,
+          totalDiscountsDistributed: months.reduce((s, m) => s + m.dividendPool, 0),
+          totalCommissionEarned: months.reduce((s, m) => s + m.commissionAmount, 0)
         },
-        months: formattedMonths
+        availablePeriods,
+        months
       }
     });
   } catch (error) {
@@ -457,49 +575,26 @@ exports.getGroupMonthlyCollections = async (req, res) => {
 
 /**
  * 4. GET /api/admin/collections/analytics/groups-list
- * Returns list of available chit groups for dropdown selection
+ * Returns list of available chit groups for selection
  */
 exports.getChitGroupsList = async (req, res) => {
   try {
-    const [groups] = await db.promise().query(`
-      SELECT 
-        g.id,
-        g.group_name,
-        g.group_code,
-        g.group_amount,
-        g.duration,
-        g.total_members,
-        g.current_members,
-        g.status,
-        COALESCE(SUM(CASE WHEN mc.status = 'paid' THEN mc.amount ELSE 0 END), 0) AS total_collected,
-        COALESCE(SUM(CASE WHEN mc.status != 'paid' THEN mc.amount ELSE 0 END), 0) AS total_pending
-      FROM \`groups\` g
-      LEFT JOIN monthly_collections mc ON g.id = mc.group_id AND mc.deleted_at IS NULL
-      WHERE g.deleted_at IS NULL
-      GROUP BY g.id, g.group_name, g.group_code, g.group_amount, g.duration, g.total_members, g.current_members, g.status
-      ORDER BY g.status ASC, g.group_name ASC
-    `);
-
+    const groupLedgers = await buildLedgerData();
     return res.status(200).json({
       success: true,
-      data: groups.map(g => {
-        const totalCollected = parseFloat(g.total_collected || 0);
-        const totalPending = parseFloat(g.total_pending || 0);
-        const totalExpected = totalCollected + totalPending;
-        return {
-          id: g.id,
-          name: g.group_name,
-          code: g.group_code,
-          amount: parseFloat(g.group_amount || 0),
-          duration: Number(g.duration || 20),
-          totalMembers: Number(g.total_members || 20),
-          currentMembers: Number(g.current_members || g.total_members || 20),
-          status: g.status,
-          totalCollected,
-          totalPending,
-          efficiencyRate: totalExpected > 0 ? Math.round((totalCollected / totalExpected) * 1000) / 10 : 0
-        };
-      })
+      data: groupLedgers.map(gl => ({
+        id: gl.group.id,
+        name: gl.group.name,
+        code: gl.group.code,
+        amount: gl.group.groupAmount,
+        duration: gl.group.duration,
+        totalMembers: gl.group.totalMembers,
+        currentMembers: gl.group.currentMembers,
+        status: gl.group.status,
+        totalCollected: gl.summary.totalCollected,
+        totalPending: gl.summary.totalPending,
+        efficiencyRate: gl.summary.collectionEfficiency
+      }))
     });
   } catch (error) {
     console.error('getChitGroupsList error:', error);
@@ -518,44 +613,27 @@ exports.calculateChitCollection = async (req, res) => {
       duration = 20,
       totalMembers = 20,
       auctionDiscount = 20000,
-      commissionRate = 5, // 5% default standard in Chit Funds Act 1982
-      expectedCollectionRate = 100 // percentage
+      commissionRate = 5,
+      expectedCollectionRate = 100
     } = req.body;
 
     const gAmount = Math.max(1000, parseFloat(groupAmount) || 100000);
-    const dur = Math.max(1, parseInt(duration) || 20);
-    const members = Math.max(1, parseInt(totalMembers) || dur);
-    const disc = Math.max(0, Math.min(gAmount * 0.4, parseFloat(auctionDiscount) || 0)); // max 40% cap
+    const dur = Math.max(1, parseInt(duration, 10) || 20);
+    const members = Math.max(1, parseInt(totalMembers, 10) || dur);
+    const disc = Math.max(0, Math.min(gAmount * 0.4, parseFloat(auctionDiscount) || 0));
     const commRate = Math.max(0, Math.min(10, parseFloat(commissionRate) || 5));
     const realization = Math.max(1, Math.min(100, parseFloat(expectedCollectionRate) || 100));
 
-    // Base installment per member
     const baseInstallment = Math.round(gAmount / dur);
-
-    // Company commission (5% of chit pool value)
     const foremanCommission = Math.round(gAmount * (commRate / 100));
-
-    // Dividend pool to be distributed to subscribers
     const dividendPool = Math.max(0, disc - foremanCommission);
-
-    // Dividend per subscriber
     const dividendPerMember = members > 0 ? Math.round(dividendPool / members) : 0;
-
-    // Actual Net installment payable per subscriber
     const netInstallmentPerMember = Math.max(0, baseInstallment - dividendPerMember);
-
-    // Total gross and net collection expected from all members
     const grossTotalCollection = baseInstallment * members;
     const netTotalExpectedCollection = netInstallmentPerMember * members;
-
-    // Projected realization based on expected collection rate
     const projectedCollectionInflow = Math.round(netTotalExpectedCollection * (realization / 100));
     const projectedShortfall = Math.max(0, netTotalExpectedCollection - projectedCollectionInflow);
-
-    // Prize money paid to winning bidder
     const prizeMoneyDisbursed = gAmount - disc;
-
-    // Net Foreman cashflow / yield
     const foremanNetYield = foremanCommission;
 
     return res.status(200).json({
