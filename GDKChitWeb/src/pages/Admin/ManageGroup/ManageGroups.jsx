@@ -73,6 +73,21 @@ const ManageGroups = () => {
   const [isAuctionSaving, setIsAuctionSaving] = useState(false);
   const [activatingGroupId, setActivatingGroupId] = useState(null);
 
+  const closeDrawer = useCallback(() => {
+    setSelectedGroup(null);
+    setViewMode(null);
+    setNotice(null);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedGroup || !viewMode) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeDrawer();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedGroup, viewMode, closeDrawer]);
+
   // ── Month offset calculation helpers ───────────────────────
   const getPeriodFromOffset = useCallback((offset) => {
     const now = new Date();
@@ -821,52 +836,35 @@ const ManageGroups = () => {
 
       {/* ── Side Panel ───────────────────────────────────── */}
       {selectedGroup && viewMode && (
-        <div className="mg2-panel-overlay" onClick={() => { setSelectedGroup(null); setViewMode(null); setNotice(''); }}>
+        <div className="mg2-panel-overlay" onClick={closeDrawer}>
           <div className="mg2-panel" role="dialog" aria-modal="true" aria-labelledby="mg2-panel-title" onClick={e => e.stopPropagation()}>
             {/* Panel Header */}
             <div className="mg2-panel-head">
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <h3 id="mg2-panel-title" style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#030712' }}>{selectedGroup.name}</h3>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div className="mg2-drawer-title-row">
+                  <h3 id="mg2-panel-title" className="mg2-drawer-title">{selectedGroup.name}</h3>
                   {selectedGroup.groupCode && (
-                    <span className="mg-code-chip">#{selectedGroup.groupCode}</span>
+                    <span className="mg2-drawer-code-chip">#{selectedGroup.groupCode}</span>
                   )}
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
-                  <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>
+                <div className="mg2-drawer-meta-row">
+                  <span className="mg2-drawer-meta-text">
                     {formatCurrency(selectedGroup.monthlyAmount || Math.round((selectedGroup.groupAmount || 0) / (selectedGroup.duration || 20)))}/mo · {selectedGroup.currentMembers || 0}/{selectedGroup.totalMembers} enrolled
-                  </p>
-                  <span style={{ 
-                    display: 'inline-flex', 
-                    alignItems: 'center', 
-                    gap: 4, 
-                    background: '#eff6ff', 
-                    color: '#1d4ed8', 
-                    border: '1px solid #bfdbfe', 
-                    padding: '2px 8px', 
-                    borderRadius: 100, 
-                    fontSize: 11, 
-                    fontWeight: 700 
-                  }}>
-                    <RiCalendarLine size={11} /> {selectedGroup.currentMonthDisplay || `${selectedGroup.duration || 20} Months`}
+                  </span>
+                  <span className="mg2-drawer-cycle-chip">
+                    <RiCalendarLine size={11} />
+                    <span>{selectedGroup.currentMonthDisplay || `${selectedGroup.duration || 20} Months`}</span>
                   </span>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                {/* Next Chit In Badge (matching mobile header rightComponent) */}
-                <div style={{ 
-                  backgroundColor: '#ECFDF5', 
-                  padding: '4px 12px', 
-                  borderRadius: 8, 
-                  border: '1px solid #D1FAE5',
-                  textAlign: 'center',
-                }}>
-                  <div style={{ fontSize: 9, color: '#047857', marginBottom: 1, textTransform: 'uppercase', fontWeight: '800', letterSpacing: '0.4px' }}>Next Chit In</div>
-                  <div style={{ color: '#059669', fontWeight: '900', fontSize: 13 }}>{calculateDaysToNextChit(selectedGroup)} Days</div>
+              <div className="mg2-drawer-head-right">
+                <div className="mg2-next-chit-box">
+                  <div className="mg2-next-chit-lbl">Next Chit In</div>
+                  <div className="mg2-next-chit-val">{calculateDaysToNextChit(selectedGroup)} Days</div>
                 </div>
-                <button className="rp-close" onClick={() => { setSelectedGroup(null); setViewMode(null); setNotice(''); }}>
-                  <RiCloseLine size={16} />
+                <button type="button" className="mg2-drawer-close" onClick={closeDrawer} title="Close drawer (Esc)">
+                  <RiCloseLine size={17} />
                 </button>
               </div>
             </div>
@@ -874,186 +872,186 @@ const ManageGroups = () => {
             {/* Panel Tabs */}
             <div className="mg2-panel-tabs">
               <button
+                type="button"
                 className={`mg2-panel-tab ${viewMode === 'details' ? 'active' : ''}`}
                 onClick={() => setViewMode('details')}
               >
                 <RiInformationLine size={14} /> Details
               </button>
               <button
+                type="button"
                 className={`mg2-panel-tab ${viewMode === 'groups' ? 'active' : ''}`}
                 onClick={() => setViewMode('groups')}
               >
-                <RiGroupLine size={14} /> Members
+                <RiGroupLine size={14} /> Members ({selectedGroup.currentMembers || 0})
               </button>
             </div>
 
             {notice && (
-              <div style={{ background: notice.success ? '#d1fae5' : '#fee2e2', color: notice.success ? '#065f46' : '#991b1b', padding: '10px 14px', borderRadius: '6px', fontSize: 13, fontWeight: 600, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div className={`mg2-drawer-alert ${notice.success ? 'success' : 'error'}`}>
                 {notice.success ? <RiCheckLine size={15} /> : <RiAlertLine size={15} />}
-                {notice.text}
+                <span>{notice.text}</span>
               </div>
             )}
 
             {/* Details View */}
             {viewMode === 'details' && (
               <div className="mg2-details-container">
-                {/* ── Group Info Section ── */}
+                {/* ── Group Overview Section ── */}
                 <div className="mg2-section-card">
                   <div className="mg2-card-header">
-                    <h4 className="mg2-card-title"><RiGroupLine size={16} /> Group Info</h4>
+                    <h4 className="mg2-card-title"><RiGroupLine size={15} /> Group Overview</h4>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       {(selectedGroup.status === 'Not Started' || selectedGroup.status === 'not-started') && (
                         <button
-                          className="mg2-icon-edit-btn"
-                          style={{ borderColor: '#86efac', background: '#f0fdf4', color: '#15803d', fontWeight: 700 }}
+                          type="button"
+                          className="mg2-icon-edit-btn activate"
                           onClick={() => handleActivateGroup(selectedGroup)}
                           disabled={activatingGroupId === selectedGroup.id}
                           title="Activate this chit group"
                         >
                           <RiPlayCircleLine size={14} />
-                          <span>{activatingGroupId === selectedGroup.id ? 'Starting...' : 'Activate Group'}</span>
+                          <span>{activatingGroupId === selectedGroup.id ? 'Starting...' : 'Activate'}</span>
                         </button>
                       )}
-                      <button className="mg2-icon-edit-btn" onClick={() => setShowEditModal(true)} title="Edit Group Info">
-                        <RiPencilLine size={14} />
+                      <button type="button" className="mg2-icon-edit-btn" onClick={() => setShowEditModal(true)} title="Edit Group Info">
+                        <RiPencilLine size={13} />
                         <span>Edit</span>
                       </button>
-                      <button className="mg2-icon-edit-btn" style={{ borderColor: '#fca5a5', color: '#ef4444' }} onClick={() => confirmDelete(selectedGroup)} title="Delete Group">
-                        <RiDeleteBinLine size={14} />
+                      <button type="button" className="mg2-icon-edit-btn danger" onClick={() => confirmDelete(selectedGroup)} title="Delete Group">
+                        <RiDeleteBinLine size={13} />
                         <span>Delete</span>
                       </button>
                     </div>
                   </div>
-                  <div className="mg2-card-body">
-                    <div className="rn-detail-row">
-                      <span>Group Name</span>
-                      <strong>{selectedGroup.name}</strong>
-                    </div>
-                    <div className="rn-detail-row">
-                      <span>Status</span>
-                      <strong style={{ color: scOf(selectedGroup.status), fontWeight: 700 }}>
-                        {selectedGroup.status.toUpperCase()}
-                      </strong>
-                    </div>
-                    <div className="rn-detail-row">
-                      <span>Enrolled Members</span>
-                      <strong>{selectedGroup.currentMembers || 0} / {selectedGroup.totalMembers || '--'} Members</strong>
-                    </div>
-                    <div className="rn-detail-row">
-                      <span>Monthly Amount</span>
-                      <strong>{formatCurrency(selectedGroup.monthlyAmount || Math.round((selectedGroup.groupAmount || 0) / (selectedGroup.duration || 20)))} / month</strong>
-                    </div>
-                    <div className="rn-detail-row">
-                      <span>Total Fund Pool</span>
-                      <strong>{formatCurrency(selectedGroup.groupAmount)}</strong>
-                    </div>
-                    <div className="rn-detail-row">
-                      <span>Duration</span>
-                      <strong>{selectedGroup.duration || selectedGroup.totalMembers || '--'} months</strong>
-                    </div>
-                    <div className="rn-detail-row">
-                      <span>Current Month Cycle</span>
-                      <strong style={{ color: '#1d4ed8', fontWeight: 800 }}>
-                        {selectedGroup.currentMonthDisplay || `1st Month of ${selectedGroup.duration || 20}`}
-                      </strong>
-                    </div>
-                    <div className="rn-detail-row">
-                      <span>Start Date</span>
-                      <strong>{formatDate(selectedGroup.startDate)}</strong>
-                    </div>
-                    {selectedGroup.endDate && (
-                      <div className="rn-detail-row">
-                        <span>End Date</span>
-                        <strong>{formatDate(selectedGroup.endDate)}</strong>
+                  <div className="mg2-overview-body">
+                    <div className="mg2-kpi-grid">
+                      <div className="mg2-kpi-cell">
+                        <span className="mg2-kpi-lbl">Total Fund Pool</span>
+                        <strong className="mg2-kpi-val">{formatCurrency(selectedGroup.groupAmount)}</strong>
                       </div>
-                    )}
-                    <div className="rn-detail-row">
-                      <span>Group Code</span>
-                      <strong>{selectedGroup.groupCode || '--'}</strong>
+                      <div className="mg2-kpi-cell">
+                        <span className="mg2-kpi-lbl">Monthly Share</span>
+                        <strong className="mg2-kpi-val">
+                          {formatCurrency(selectedGroup.monthlyAmount || Math.round((selectedGroup.groupAmount || 0) / (selectedGroup.duration || 20)))}
+                          <small>/mo</small>
+                        </strong>
+                      </div>
+                      <div className="mg2-kpi-cell">
+                        <span className="mg2-kpi-lbl">Enrolled Members</span>
+                        <strong className="mg2-kpi-val">
+                          {selectedGroup.currentMembers || 0} / {selectedGroup.totalMembers || '--'}
+                        </strong>
+                      </div>
+                      <div className="mg2-kpi-cell">
+                        <span className="mg2-kpi-lbl">Current Cycle</span>
+                        <strong className="mg2-kpi-val accent">
+                          {selectedGroup.currentMonthDisplay || `1st Month of ${selectedGroup.duration || 20}`}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div className="mg2-meta-grid">
+                      <div className="mg2-meta-item">
+                        <span>Status</span>
+                        <strong style={{ color: scOf(selectedGroup.status) }}>
+                          {selectedGroup.status.toUpperCase()}
+                        </strong>
+                      </div>
+                      <div className="mg2-meta-item">
+                        <span>Duration</span>
+                        <strong>{selectedGroup.duration || selectedGroup.totalMembers || '--'} months</strong>
+                      </div>
+                      <div className="mg2-meta-item">
+                        <span>Start Date</span>
+                        <strong>{formatDate(selectedGroup.startDate)}</strong>
+                      </div>
+                      <div className="mg2-meta-item">
+                        <span>End Date</span>
+                        <strong>{selectedGroup.endDate ? formatDate(selectedGroup.endDate) : '--'}</strong>
+                      </div>
+                      <div className="mg2-meta-item">
+                        <span>Group Code</span>
+                        <strong>{selectedGroup.groupCode || '--'}</strong>
+                      </div>
+                      <div className="mg2-meta-item">
+                        <span>Group Name</span>
+                        <strong>{selectedGroup.name}</strong>
+                      </div>
                     </div>
                   </div>
                 </div>
 
-                {/* ── Month Indicator & Quick Month Pills ── */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, background: '#ede9fe', padding: '4px 10px', borderRadius: 8, border: '1px solid #ddd6fe' }}>
-                    <RiCalendarLine size={14} color="#6b46c1" />
-                    <span style={{ fontSize: 12, fontWeight: 800, color: '#6b46c1', letterSpacing: '0.4px' }}>
-                      MONTH {viewingCycleMonth} OF {totalGroupDuration}
-                    </span>
+                {/* ── Unified Cycle Timeline & Navigator Card ── */}
+                <div className="mg2-section-card">
+                  <div className="mg2-card-header">
+                    <div className="mg2-cycle-pill-tag">
+                      <RiCalendarLine size={13} />
+                      <span>MONTH {viewingCycleMonth} OF {totalGroupDuration}</span>
+                    </div>
+                    {viewingCycleMonth === maxElapsedCycle && (
+                      <span className="mg2-cycle-active-tag">
+                        Current Active Cycle
+                      </span>
+                    )}
                   </div>
-                  {viewingCycleMonth === maxElapsedCycle && (
-                    <span style={{ fontSize: 11, fontWeight: 700, color: '#059669', background: '#ecfdf5', padding: '3px 8px', borderRadius: 6, border: '1px solid #a7f3d0' }}>
-                      Current Active Cycle
-                    </span>
-                  )}
-                </div>
 
-                {/* Quick Month Pills Bar (1, 2, 3...) */}
-                <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 8, marginBottom: 12 }}>
-                  {Array.from({ length: totalGroupDuration }, (_, i) => i + 1).map(cycleNum => {
-                    const isSelected = viewingCycleMonth === cycleNum;
-                    const isPastOrCurrent = cycleNum <= maxElapsedCycle;
-                    return (
+                  <div className="mg2-cycle-card-body">
+                    <div className="mg2-cycle-pills-scroll">
+                      {Array.from({ length: totalGroupDuration }, (_, i) => i + 1).map(cycleNum => {
+                        const isSelected = viewingCycleMonth === cycleNum;
+                        const isPastOrCurrent = cycleNum <= maxElapsedCycle;
+                        return (
+                          <button
+                            key={cycleNum}
+                            type="button"
+                            onClick={() => selectCycleMonth(cycleNum)}
+                            disabled={snapshotLoading}
+                            className={`mg2-cycle-pill-btn ${isSelected ? 'active' : isPastOrCurrent ? 'elapsed' : ''}`}
+                          >
+                            Month {cycleNum}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="mg2-month-nav">
                       <button
-                        key={cycleNum}
                         type="button"
-                        onClick={() => selectCycleMonth(cycleNum)}
-                        disabled={snapshotLoading}
-                        style={{
-                          padding: '6px 12px',
-                          borderRadius: 8,
-                          fontSize: 12,
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          whiteSpace: 'nowrap',
-                          transition: 'all 0.2s ease',
-                          border: isSelected ? '1px solid #5b21b6' : '1px solid #e2e8f0',
-                          background: isSelected ? '#6b46c1' : (isPastOrCurrent ? '#ffffff' : '#f8fafc'),
-                          color: isSelected ? '#ffffff' : (isPastOrCurrent ? '#334155' : '#94a3b8'),
-                          boxShadow: isSelected ? '0 2px 4px rgba(107, 70, 193, 0.2)' : 'none'
-                        }}
+                        className="mg2-month-nav-btn"
+                        onClick={() => setCurrentMonth(prev => prev - 1)}
+                        disabled={isStartMonth || snapshotLoading}
+                        title="Previous Month"
                       >
-                        Month {cycleNum}
+                        <RiChevronLeftLine size={15} />
+                        <span>Prev</span>
                       </button>
-                    );
-                  })}
-                </div>
 
-                {/* ── Month Navigation Section ── */}
-                <div className="mg2-month-nav">
-                  <button
-                    className="mg2-month-nav-btn"
-                    onClick={() => setCurrentMonth(prev => prev - 1)}
-                    disabled={isStartMonth || snapshotLoading}
-                    title="Previous Month"
-                  >
-                    <RiChevronLeftLine size={16} />
-                    <span>Prev</span>
-                  </button>
-                  
-                  <div className="mg2-month-display">
-                    <span className="mg2-month-label">
-                      {snapshotLoading ? 'Updating Month...' : `Viewing Month ${viewingCycleMonth} of ${totalGroupDuration}`}
-                    </span>
-                    <strong className="mg2-month-value" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      {getMonthLabel(currentMonth)}
-                      {snapshotLoading && (
-                        <RiLoader4Line size={14} className="spin-anim" color="var(--primary)" />
-                      )}
-                    </strong>
-                    {currentMonth === 0 && <span className="mg2-current-badge">Current</span>}
+                      <div className="mg2-month-display">
+                        <span className="mg2-month-label">
+                          {snapshotLoading ? 'Updating Month...' : `Viewing Month ${viewingCycleMonth} of ${totalGroupDuration}`}
+                        </span>
+                        <strong className="mg2-month-value" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          {getMonthLabel(currentMonth)}
+                          {snapshotLoading && (
+                            <RiLoader4Line size={14} className="spin-anim" color="#1B3322" />
+                          )}
+                        </strong>
+                        {currentMonth === 0 && <span className="mg2-current-badge">Current</span>}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="mg2-month-nav-btn"
+                        onClick={() => setCurrentMonth(prev => prev + 1)}
+                        disabled={viewingCycleMonth >= totalGroupDuration || snapshotLoading}
+                        title="Next Month"
+                      >
+                        <span>Next</span>
+                        <RiChevronRightLine size={15} />
+                      </button>
+                    </div>
                   </div>
-
-                  <button
-                    className="mg2-month-nav-btn"
-                    onClick={() => setCurrentMonth(prev => prev + 1)}
-                    disabled={viewingCycleMonth >= totalGroupDuration || snapshotLoading}
-                    title="Next Month"
-                  >
-                    <span>Next</span>
-                    <RiChevronRightLine size={16} />
-                  </button>
                 </div>
 
                 {snapshotLoading ? (
@@ -1186,7 +1184,7 @@ const ManageGroups = () => {
                           <>
                             <div className="rn-detail-row">
                               <span>Winner Name</span>
-                              <strong style={{ color: '#b45309' }}>{monthlySnapshot.winner.chitWinnerName}</strong>
+                              <strong style={{ color: '#1B3322', fontWeight: 700 }}>{monthlySnapshot.winner.chitWinnerName}</strong>
                             </div>
                             <div className="rn-detail-row">
                               <span>Winner Phone</span>

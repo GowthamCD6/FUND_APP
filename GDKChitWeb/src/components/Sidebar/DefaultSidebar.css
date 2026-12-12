@@ -354,9 +354,9 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #1e293b;
-  color: #f8fafc;
-  border: 1px solid #334155;
+  background: #1B3322;
+  color: #ffffff;
+  border: 1px solid #2E7D32;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -364,7 +364,7 @@
   font-size: 14.5px;
   flex-shrink: 0;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 1px 3px rgba(27, 51, 34, 0.18);
 }
 
 .sidebar-user-details {
@@ -849,9 +849,9 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #1e293b;
-  color: #f8fafc;
-  border: 1px solid #334155;
+  background: #1B3322;
+  color: #ffffff;
+  border: 1px solid #2E7D32;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useLanguage } from '../../../context/LanguageContext.jsx';
 import { makeRequest } from '../../../api/apiClient.js';
+import Lottie from 'lottie-react';
 
 import {
   Bell, Landmark, Gavel, Coins, Users, ArrowRight,
@@ -24,6 +25,39 @@ import biometricImgRaw from '../../../assets/UserHomePage/Biometric.png';
 import onlineImgRaw from '../../../assets/UserHomePage/OnlineTransation.png';
 import languageImgRaw from '../../../assets/UserHomePage/DuelLanguage.png';
 import bankLockerImgRaw from '../../../assets/UserHomePage/banklocker.png';
+
+const LottieComponent = Lottie.default || Lottie;
+const PLAN_ANIMATION_LOADERS = {
+  1: () => import('../../../animation/UserHome/1LAkhLotte.json'),
+  2: () => import('../../../animation/UserHome/2LakhLotte.json'),
+  3: () => import('../../../animation/UserHome/3LakhLotte.json'),
+  4: () => import('../../../animation/UserHome/5LakhLotte.json'),
+  5: () => import('../../../animation/UserHome/5LakhLotte.json'),
+};
+
+const SchemeAnimation = ({ planId }) => {
+  const [animationData, setAnimationData] = useState(null);
+
+  useEffect(() => {
+    let isCurrent = true;
+    PLAN_ANIMATION_LOADERS[planId]()
+      .then(module => {
+        if (isCurrent) setAnimationData(module.default);
+      })
+      .catch(error => console.error(`Unable to load scheme animation ${planId}:`, error));
+    return () => { isCurrent = false; };
+  }, [planId]);
+
+  if (!animationData) return null;
+  return (
+    <LottieComponent
+      className="uh-scheme-animation"
+      animationData={animationData}
+      loop
+      aria-hidden="true"
+    />
+  );
+};
 
 // Cloudinary-optimized illustrative assets with local fallback
 const activeMembersImg = getCloudinaryAsset('ActiveMembers.png', activeMembersImgRaw);
@@ -209,9 +243,6 @@ const UserHome = () => {
   const [securitySavedToast, setSecuritySavedToast] = useState(false);
 
   // Language state
-  const [currentLang, setCurrentLang] = useState(
-    localStorage.getItem('app_language') || 'en'
-  );
   const [langToast, setLangToast] = useState(false);
 
   const displayName = user?.name || user?.username || 'Member';
@@ -335,7 +366,9 @@ const UserHome = () => {
               <Users size={18} />
             </div>
           </div>
-          <div className="uh-metric-value">{activeCount} {t('active')}</div>
+          <div className="uh-metric-value" aria-busy={loading}>
+            {loading ? <span className="uh-metric-loading" /> : <>{activeCount} {t('active')}</>}
+          </div>
           <p className="uh-metric-subtext">
             <span>{t('Total Groups')}: {portfolio.length}</span>
             <ChevronRight size={14} style={{ marginLeft: 'auto' }} />
@@ -350,7 +383,7 @@ const UserHome = () => {
             </div>
           </div>
           <div className="uh-metric-value" style={{ color: '#059669' }}>
-            {formatINR(totalPaid)}
+            {loading ? <span className="uh-metric-loading" /> : formatINR(totalPaid)}
           </div>
           <p className="uh-metric-subtext">
             <CheckCircle2 size={13} color="#059669" />
@@ -365,7 +398,9 @@ const UserHome = () => {
               <Clock size={18} />
             </div>
           </div>
-          <div className="uh-metric-value">{nextDue}</div>
+          <div className="uh-metric-value" aria-busy={loading}>
+            {loading ? <span className="uh-metric-loading" /> : nextDue}
+          </div>
           <p className="uh-metric-subtext">
             {primaryGroup ? primaryGroup.groupName || t('Primary Group') : t('All accounts settled')}
           </p>
@@ -532,70 +567,86 @@ const UserHome = () => {
           </div>
         </div>
 
-        {/* Schemes Grid */}
-        <div className="uh-schemes-grid">
-          {filteredSchemes.map((plan) => (
-            <div key={plan.id} className="uh-scheme-card">
-              <div>
-                <div
-                  className="uh-scheme-card-badge"
-                  style={{
-                    backgroundColor: `${plan.badgeColor}15`,
-                    color: plan.badgeColor,
-                    border: `1px solid ${plan.badgeColor}30`
-                  }}
-                >
-                  <Sparkles size={11} />
-                  <span>{plan.badge}</span>
-                </div>
+        {/* Animated scheme carousel */}
+        <div className="uh-schemes-carousel" aria-label="Available chit schemes">
+          <div className="uh-schemes-track">
+            {[false, true].map((isDuplicate) => (
+              <div
+                key={isDuplicate ? 'duplicate' : 'primary'}
+                className="uh-schemes-track-group"
+                aria-hidden={isDuplicate}
+                inert={isDuplicate}
+              >
+                {filteredSchemes.map((plan) => (
+                  <article
+                    key={plan.id}
+                    className="uh-scheme-card"
+                    style={{ '--scheme-accent': plan.badgeColor }}
+                  >
+                    <SchemeAnimation planId={plan.id} />
+                    <div className="uh-scheme-content">
+                      <div
+                        className="uh-scheme-card-badge"
+                        style={{
+                          backgroundColor: `${plan.badgeColor}15`,
+                          color: plan.badgeColor,
+                          border: `1px solid ${plan.badgeColor}30`
+                        }}
+                      >
+                        <Sparkles size={11} />
+                        <span>{plan.badge}</span>
+                      </div>
 
-                <h3 className="uh-scheme-name">{plan.name}</h3>
-                <p className="uh-scheme-desc">{plan.description}</p>
+                      <h3 className="uh-scheme-name">{plan.name}</h3>
+                      <p className="uh-scheme-desc">{plan.description}</p>
 
-                <div className="uh-scheme-financials">
-                  <div>
-                    <div className="uh-scheme-fin-lbl">Total Chit Pool</div>
-                    <div className="uh-scheme-fin-val" style={{ color: 'var(--primary)' }}>
-                      {plan.amount}
+                      <div className="uh-scheme-financials">
+                        <div>
+                          <div className="uh-scheme-fin-lbl">Total Chit Pool</div>
+                          <div className="uh-scheme-fin-val" style={{ color: 'var(--primary)' }}>
+                            {plan.amount}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="uh-scheme-fin-lbl">Monthly Deposit</div>
+                          <div className="uh-scheme-fin-val">
+                            {plan.monthly} <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--muted)' }}>/mo</span>
+                          </div>
+                        </div>
+                        <div>
+                          <div className="uh-scheme-fin-lbl">Duration</div>
+                          <div className="uh-scheme-fin-val">{plan.duration}</div>
+                        </div>
+                        <div>
+                          <div className="uh-scheme-fin-lbl">Est. Payout</div>
+                          <div className="uh-scheme-fin-val" style={{ color: '#059669' }}>
+                            {plan.returnAmt}
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                  <div>
-                    <div className="uh-scheme-fin-lbl">Monthly Deposit</div>
-                    <div className="uh-scheme-fin-val">
-                      {plan.monthly} <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--muted)' }}>/mo</span>
+
+                    <div className="uh-scheme-actions">
+                      <button
+                        className="uh-scheme-btn-details"
+                        onClick={() => setSelectedSchemeDetail(plan)}
+                      >
+                        <Info size={14} />
+                        <span>View Breakdown</span>
+                      </button>
+                      <button
+                        className="uh-scheme-btn-join"
+                        onClick={() => navigate('/user/join-group')}
+                      >
+                        <span>Enroll</span>
+                        <ArrowRight size={14} />
+                      </button>
                     </div>
-                  </div>
-                  <div>
-                    <div className="uh-scheme-fin-lbl">Duration</div>
-                    <div className="uh-scheme-fin-val">{plan.duration}</div>
-                  </div>
-                  <div>
-                    <div className="uh-scheme-fin-lbl">Est. Payout</div>
-                    <div className="uh-scheme-fin-val" style={{ color: '#059669' }}>
-                      {plan.returnAmt}
-                    </div>
-                  </div>
-                </div>
+                  </article>
+                ))}
               </div>
-
-              <div className="uh-scheme-actions">
-                <button
-                  className="uh-scheme-btn-details"
-                  onClick={() => setSelectedSchemeDetail(plan)}
-                >
-                  <Info size={14} />
-                  <span>View Breakdown</span>
-                </button>
-                <button
-                  className="uh-scheme-btn-join"
-                  onClick={() => navigate('/user/join-group')}
-                >
-                  <span>Enroll</span>
-                  <ArrowRight size={14} />
-                </button>
-              </div>
+            ))}
             </div>
-          ))}
         </div>
       </div>
 

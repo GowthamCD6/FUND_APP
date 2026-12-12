@@ -431,15 +431,15 @@
 }
 
 .mu-avatar-shell.user {
-  background: #1e293b;
-  color: #f8fafc;
-  border: 1px solid #334155;
+  background: #EBF3ED;
+  color: #1B3322;
+  border: 1px solid #C8DEC9;
 }
 
 .mu-avatar-shell.admin {
-  background: #0f172a;
+  background: #1B3322;
   color: #ffffff;
-  border: 1px solid #0f172a;
+  border: 1px solid #1B3322;
 }
 
 .mu-avatar-shell.blocked {
@@ -818,9 +818,9 @@
 }
 
 .mu-drawer-role-pill.admin {
-  background: #1e293b;
-  color: #f8fafc;
-  border-color: #1e293b;
+  background: #1B3322;
+  color: #ffffff;
+  border-color: #1B3322;
 }
 
 .mu-table-status.compact {
@@ -880,10 +880,10 @@
 }
 
 .mu-drawer-tab.active {
-  background: #0f172a;
+  background: #1B3322;
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+  box-shadow: 0 2px 6px rgba(27, 51, 34, 0.2);
 }
 
 .mu-drawer-tab.danger.active {
@@ -1061,14 +1061,14 @@
 
 .mu-action-tile:hover {
   background: #ffffff;
-  border-color: #94a3b8;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  border-color: #86efac;
+  box-shadow: 0 2px 6px rgba(27, 51, 34, 0.06);
 }
 
 .mu-action-tile.selected {
-  background: #ffffff;
-  border-color: #0f172a;
-  box-shadow: 0 0 0 1px #0f172a;
+  background: #f0fdf4;
+  border-color: #1B3322;
+  box-shadow: 0 0 0 1px #1B3322;
 }
 
 .mu-action-tile.danger-hover:hover {
@@ -1080,9 +1080,9 @@
   width: 32px;
   height: 32px;
   border-radius: 7px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #334155;
+  background: #EBF3ED;
+  border: 1px solid #C8DEC9;
+  color: #1B3322;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1091,8 +1091,8 @@
 }
 
 .mu-action-tile:hover .mu-action-tile-icon {
-  background: #0f172a;
-  border-color: #0f172a;
+  background: #1B3322;
+  border-color: #1B3322;
   color: #ffffff;
 }
 
@@ -1199,13 +1199,14 @@
 }
 
 .mu-inline-btn.primary {
-  background: #0f172a;
-  border: 1px solid #0f172a;
+  background: #15803d;
+  border: 1px solid #15803d;
   color: #ffffff;
 }
 
 .mu-inline-btn.primary:hover:not(:disabled) {
-  background: #1e293b;
+  background: #1B3322;
+  border-color: #1B3322;
 }
 
 .mu-inline-btn.danger {
@@ -1289,7 +1290,7 @@
   padding: 0 14px;
   border-radius: 7px;
   border: none;
-  background: #0f172a;
+  background: #1B3322;
   color: #ffffff;
   font-weight: 700;
   font-size: 12px;
@@ -1299,7 +1300,7 @@
 }
 
 .mu-assign-btn:hover:not(:disabled) {
-  background: #1e293b;
+  background: #2E7D32;
 }
 
 .mu-assign-btn:disabled {
@@ -1415,7 +1416,7 @@
 .mu-btn-primary-dark {
   flex: 1;
   height: 40px;
-  background: #0f172a;
+  background: #1B3322;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -1431,7 +1432,7 @@
 }
 
 .mu-btn-primary-dark:hover:not(:disabled) {
-  background: #1e293b;
+  background: #2E7D32;
 }
 
 .mu-btn-primary-dark:disabled {
@@ -1443,9 +1444,9 @@
   width: 100%;
   height: 38px;
   border-radius: 8px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #0f172a;
+  border: 1px solid #C8DEC9;
+  background: #EBF3ED;
+  color: #1B3322;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -1457,8 +1458,8 @@
 }
 
 .mu-btn-outline-dark:hover:not(:disabled) {
-  background: #ffffff;
-  border-color: #0f172a;
+  background: #dcfce7;
+  border-color: #2E7D32;
 }
 
 .mu-drawer-helper-text {
@@ -1590,13 +1591,13 @@
 
 .mu-form-input:focus, .mu-form-select:focus {
   outline: none;
-  border-color: #0f172a;
-  box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+  border-color: #2E7D32;
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.12);
 }
 
 .mu-btn-edit {
   width: 100%;
-  background: #0f172a;
+  background: #1B3322;
   color: #ffffff;
   border: none;
   border-radius: 8px;
@@ -1612,7 +1613,7 @@
 }
 
 .mu-btn-edit:hover:not(:disabled) {
-  background: #1e293b;
+  background: #2E7D32;
 }
 
 .mu-btn-edit:disabled {
@@ -1706,9 +1707,9 @@
 }
 
 .mu-group-card:hover .mu-group-arrow-btn {
-  background: #0f172a;
+  background: #1B3322;
   color: #ffffff;
-  border-color: #0f172a;
+  border-color: #1B3322;
   transform: translateX(2px);
 }
 
@@ -1742,7 +1743,7 @@
   justify-content: center;
   gap: 8px;
   padding: 8px 14px;
-  background: #0f172a;
+  background: #1B3322;
   color: #ffffff;
   font-size: 12px;
   font-weight: 600;

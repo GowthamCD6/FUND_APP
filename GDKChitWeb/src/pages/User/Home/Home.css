@@ -226,6 +226,21 @@
   line-height: 1.15;
 }
 
+.uh-metric-loading {
+  display: inline-block;
+  width: min(170px, 72%);
+  height: 1em;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #edf1ed 25%, #f7f9f7 50%, #edf1ed 75%);
+  background-size: 200% 100%;
+  animation: uhMetricShimmer 1.4s ease-in-out infinite;
+  vertical-align: middle;
+}
+
+@keyframes uhMetricShimmer {
+  to { background-position: -200% 0; }
+}
+
 .uh-metric-subtext {
   font-size: 12.5px;
   font-weight: 500;
@@ -1120,5 +1135,321 @@
 
   .uh-metric-value {
     font-size: 20px;
+  }
+}
+
+/* Refined member dashboard surfaces */
+.uh-page {
+  gap: clamp(24px, 3vw, 36px);
+  max-width: 1480px;
+  padding: 4px 0 56px;
+}
+
+.uh-header {
+  position: relative;
+  overflow: hidden;
+  align-items: center;
+  gap: 24px;
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid rgba(201, 168, 93, 0.28);
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 82% 0%, rgba(196, 160, 83, 0.2), transparent 35%),
+    linear-gradient(118deg, #123222 0%, #1b422e 56%, #28563b 100%);
+  box-shadow: 0 16px 36px rgba(18, 50, 34, 0.13);
+}
+
+.uh-header::after {
+  position: absolute;
+  top: -110px;
+  right: 24%;
+  width: 280px;
+  height: 280px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+}
+
+.uh-header-left,
+.uh-header-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.uh-welcome-pill {
+  color: #f4e4b7;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(244, 228, 183, 0.25);
+}
+
+.uh-name {
+  color: #ffffff;
+  font-size: clamp(25px, 3vw, 34px);
+  letter-spacing: -0.035em;
+}
+
+.uh-subtitle {
+  color: rgba(235, 243, 237, 0.76);
+}
+
+.uh-portfolio-pill {
+  min-width: 220px;
+  background: rgba(255, 255, 255, 0.96);
+  border-color: rgba(255, 255, 255, 0.72);
+}
+
+.uh-portfolio-pill:hover {
+  background: #ffffff;
+}
+
+.uh-notif-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.23);
+  color: #ffffff;
+  box-shadow: none;
+}
+
+.uh-notif-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+}
+
+.uh-metric-card,
+.uh-action-card,
+.uh-explore-card,
+.uh-milestone-card,
+.uh-comm-card {
+  border-color: #e3e9e5;
+  box-shadow: 0 3px 12px rgba(23, 45, 31, 0.035);
+}
+
+.uh-metric-card {
+  min-height: 152px;
+  border-radius: 17px;
+}
+
+.uh-action-card,
+.uh-explore-card {
+  border-radius: 17px;
+}
+
+.uh-section-title {
+  font-size: clamp(18px, 2vw, 21px);
+  letter-spacing: -0.025em;
+}
+
+.uh-schemes-section {
+  overflow: hidden;
+  gap: 20px;
+  padding: clamp(20px, 2.5vw, 30px);
+  border: 1px solid #e6ebe7;
+  border-radius: 22px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(224, 190, 117, 0.11), transparent 30%),
+    #f9fbf9;
+}
+
+.uh-schemes-header-row {
+  align-items: center;
+}
+
+.uh-schemes-header-row > div:first-child > p {
+  line-height: 1.55;
+}
+
+.uh-schemes-tabs {
+  max-width: 100%;
+}
+
+.uh-schemes-carousel {
+  width: 100%;
+  overflow: hidden;
+  padding: 4px 2px 12px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2%, #000 98%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 2%, #000 98%, transparent);
+}
+
+.uh-schemes-track {
+  display: flex;
+  width: max-content;
+  gap: 0;
+  animation: uhSchemeMarquee 44s linear infinite;
+  will-change: transform;
+}
+
+.uh-schemes-carousel:hover .uh-schemes-track,
+.uh-schemes-carousel:focus-within .uh-schemes-track {
+  animation-play-state: paused;
+}
+
+.uh-schemes-track-group {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  gap: 18px;
+  padding-right: 18px;
+}
+
+.uh-scheme-card {
+  flex: 0 0 348px;
+  min-height: 390px;
+  padding: 22px;
+  border-color: #e3e9e5;
+  border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.045);
+}
+
+.uh-scheme-card::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--scheme-accent);
+  content: "";
+}
+
+.uh-scheme-animation {
+  position: absolute;
+  top: 4px;
+  right: 7px;
+  z-index: 0;
+  width: 126px;
+  height: 126px;
+  pointer-events: none;
+  opacity: 0.94;
+}
+
+.uh-scheme-content {
+  position: relative;
+  z-index: 1;
+}
+
+.uh-scheme-name {
+  max-width: 72%;
+  margin-top: 13px;
+  font-size: 20px;
+}
+
+.uh-scheme-desc {
+  max-width: 92%;
+  min-height: 58px;
+  margin-bottom: 18px;
+}
+
+.uh-scheme-financials {
+  gap: 14px 12px;
+  min-height: 112px;
+  align-content: center;
+  background: #f7f9f7;
+  border-color: #edf1ed;
+}
+
+.uh-scheme-actions {
+  position: relative;
+  z-index: 1;
+  margin-top: 2px;
+}
+
+.uh-scheme-btn-details,
+.uh-scheme-btn-join {
+  min-height: 42px;
+  border-radius: 10px;
+}
+
+@keyframes uhSchemeMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (max-width: 1080px) {
+  .uh-schemes-header-row {
+    align-items: flex-start;
+  }
+
+  .uh-schemes-track {
+    animation-duration: 38s;
+  }
+}
+
+@media (max-width: 640px) {
+  .uh-page {
+    gap: 24px;
+    padding-bottom: 36px;
+  }
+
+  .uh-header {
+    padding: 22px 18px;
+    border-radius: 18px;
+  }
+
+  .uh-header-left {
+    gap: 8px;
+  }
+
+  .uh-header-actions {
+    align-self: stretch;
+  }
+
+  .uh-schemes-section {
+    gap: 16px;
+    padding: 18px 14px;
+    border-radius: 18px;
+  }
+
+  .uh-schemes-carousel {
+    overflow: hidden;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .uh-schemes-track {
+    width: max-content;
+    animation-duration: 44s;
+  }
+
+  .uh-schemes-track-group {
+    gap: 12px;
+    padding-right: 12px;
+  }
+
+  .uh-schemes-track-group[aria-hidden="true"] {
+    display: none;
+  }
+
+  .uh-scheme-card {
+    flex-basis: min(84vw, 340px);
+    min-height: 378px;
+    padding: 20px 17px;
+  }
+
+  .uh-scheme-animation {
+    width: 110px;
+    height: 110px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uh-schemes-track {
+    animation: none;
+  }
+
+  .uh-schemes-track-group[aria-hidden="true"] {
+    display: none;
+  }
+
+  .uh-schemes-carousel {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .uh-scheme-card {
+    scroll-snap-align: start;
   }
 }

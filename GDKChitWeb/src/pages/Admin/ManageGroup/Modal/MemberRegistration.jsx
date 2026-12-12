@@ -12,8 +12,40 @@ import {
   Trophy as RiTrophyLine,
   CheckCircle2 as RiCheckCircleLine
 } from 'lucide-react';
-import { makeRequest, safeJson } from '../../../../api/apiClient.js';
+import { makeRequest, safeJson, resolveMediaUrl } from '../../../../api/apiClient.js';
 import { formatCurrency } from '../../../../utils/formatters.js';
+
+const getGroupMemberInitials = (name) => {
+  const raw = String(name || '?').trim();
+  const parts = raw.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase();
+  }
+  return raw.slice(0, 2).toUpperCase() || '?';
+};
+
+const GroupMemberAvatar = ({ member }) => {
+  const [failedSrc, setFailedSrc] = useState('');
+  const rawSrc = member?.profile_image || member?.avatar;
+  const imgSrc = rawSrc ? resolveMediaUrl(rawSrc) : '';
+  const imgFailed = Boolean(imgSrc) && failedSrc === imgSrc;
+  const displayName = member?.name || member?.nickname || '?';
+
+  return (
+    <div className="mg2-mem-avatar">
+      {imgSrc && !imgFailed ? (
+        <img
+          src={imgSrc}
+          alt={displayName}
+          className="mg2-mem-avatar-img"
+          onError={() => setFailedSrc(imgSrc)}
+        />
+      ) : (
+        <span>{getGroupMemberInitials(displayName)}</span>
+      )}
+    </div>
+  );
+};
 
 const MAX_MEMBERS = 20;
 
@@ -290,14 +322,14 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
       <div className="mg2-stats-container">
         <div className="mg2-stat-card total-members">
           <div className="mg2-stat-content">
-            <RiGroupLine size={18} color="#10B981" />
+            <RiGroupLine size={17} color="#15803d" />
             <span className="mg2-stat-count">{groupMembers.length}</span>
           </div>
           <span className="mg2-stat-label">Total Members</span>
         </div>
         <div className="mg2-stat-card available-slots">
           <div className="mg2-stat-content">
-            <RiUserAddLine size={18} color="#F59E0B" />
+            <RiUserAddLine size={17} color="#1B3322" />
             <span className="mg2-stat-count">{Math.max(0, memberLimit - groupMembers.length)}</span>
           </div>
           <span className="mg2-stat-label">Available Slots</span>
@@ -305,7 +337,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
       </div>
 
       {/* Members list */}
-      <div style={{ overflowY: 'auto', flex: 1, paddingRight: 4, marginBottom: 16 }}>
+      <div className="mg2-members-list-card">
         {membersLoading ? (
           <div style={{ textAlign: 'center', padding: '32px 0', color: '#64748b' }}>
             <RiLoader4Line size={28} className="spin-anim" />
@@ -326,38 +358,16 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
         ) : (
           groupMembers.map(m => (
             <div key={m.userId || m.id} className="mg2-mem-row" style={{ alignItems: 'flex-start', padding: '12px 14px' }}>
-              <div className="mg2-mem-avatar">{String(m.name || m.nickname || '?').charAt(0).toUpperCase()}</div>
+              <GroupMemberAvatar member={m} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <p className="mg2-mem-name" style={{ margin: 0 }}>{m.name || m.nickname || 'Unnamed'}</p>
                   {m.hasWonAuction ? (
-                    <span style={{ 
-                      display: 'inline-flex', 
-                      alignItems: 'center', 
-                      gap: 4, 
-                      background: '#fef3c7', 
-                      color: '#b45309', 
-                      border: '1px solid #fde68a', 
-                      padding: '2px 8px', 
-                      borderRadius: 100, 
-                      fontSize: 11, 
-                      fontWeight: 700 
-                    }}>
-                      <RiTrophyLine size={12} color="#d97706" /> Prize Received: {formatCurrency(m.amountTaken || group?.groupAmount || 0)}
+                    <span className="mg2-prize-badge claimed">
+                      <RiTrophyLine size={11} /> Prize Received: {formatCurrency(m.amountTaken || group?.groupAmount || 0)}
                     </span>
                   ) : (
-                    <span style={{ 
-                      display: 'inline-flex', 
-                      alignItems: 'center', 
-                      gap: 4, 
-                      background: '#f1f5f9', 
-                      color: '#475569', 
-                      border: '1px solid #e2e8f0', 
-                      padding: '2px 8px', 
-                      borderRadius: 100, 
-                      fontSize: 11, 
-                      fontWeight: 600 
-                    }}>
+                    <span className="mg2-prize-badge eligible">
                       Eligible for Auction
                     </span>
                   )}
@@ -375,32 +385,19 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
                   type="button"
                   onClick={() => handleToggleAuctionPrize(m)}
                   disabled={updatingPrizeUserId === (m.userId || m.id)}
-                  style={{
-                    padding: '5px 10px',
-                    borderRadius: 6,
-                    border: m.hasWonAuction ? '1px solid #fde68a' : '1px solid #cbd5e1',
-                    background: m.hasWonAuction ? '#fffbeb' : '#ffffff',
-                    color: m.hasWonAuction ? '#b45309' : '#0f172a',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                    transition: 'all 0.15s ease',
-                  }}
+                  className={`mg2-prize-toggle-btn ${m.hasWonAuction ? 'claimed' : ''}`}
                   title={m.hasWonAuction ? 'Click to revoke prize flag' : 'Mark that this user received auction prize'}
                 >
                   {updatingPrizeUserId === (m.userId || m.id) ? (
                     <RiLoader4Line size={12} className="spin-anim" />
                   ) : m.hasWonAuction ? (
                     <>
-                      <RiCheckCircleLine size={12} color="#10b981" />
+                      <RiCheckCircleLine size={12} color="#15803d" />
                       <span>Prize Claimed</span>
                     </>
                   ) : (
                     <>
-                      <RiTrophyLine size={12} color="#64748b" />
+                      <RiTrophyLine size={12} color="#475569" />
                       <span>Set Prize Taken</span>
                     </>
                   )}
@@ -573,7 +570,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
 
   if (inline) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+      <div className="mg2-inline-members-wrap">
         {innerContent}
       </div>
     );
