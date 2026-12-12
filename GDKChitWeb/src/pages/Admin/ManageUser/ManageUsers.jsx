@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { makeRequest, safeJson } from '../../../api/apiClient.js';
+import { makeRequest, safeJson, resolveMediaUrl } from '../../../api/apiClient.js';
 import { formatDate } from '../../../utils/formatters.js';
 import {
   Search as RiSearchLine, User as RiUserLine, ShieldCheck as RiShieldUserLine,
@@ -10,9 +10,58 @@ import {
   Clock as RiTimeLine, ChevronRight as RiArrowRightSLine, RefreshCw as RiRefreshLine,
   Copy as RiCopyLine, Key as RiKeyLine, Ban as RiBanLine, UserCheck as RiUserCheckLine,
   MessageSquare as RiMessageLine, ExternalLink as RiExternalLinkLine, ShieldAlert,
-  UserPlus, Lock as RiLockLine, Eye as RiEyeLine, EyeOff as RiEyeOffLine, MapPin as RiMapPinLine
+  UserPlus, Lock as RiLockLine, Eye as RiEyeLine, EyeOff as RiEyeOffLine, MapPin as RiMapPinLine,
+  ArrowUpDown, ArrowUp, ArrowDown
 } from 'lucide-react';
 import './ManageUsers.css';
+
+const getInitials = (u) => {
+  const raw = String(u?.name || u?.nickname || '?').trim();
+  const parts = raw.split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0].charAt(0)}${parts[1].charAt(0)}`.toUpperCase();
+  }
+  return raw.slice(0, 2).toUpperCase() || '?';
+};
+
+const MemberAvatar = ({ user, size = 36, showStatusDot = false }) => {
+  const [failedSrc, setFailedSrc] = useState('');
+  const rawSrc = user?.profile_image || user?.avatar;
+  const imgSrc = rawSrc ? resolveMediaUrl(rawSrc) : '';
+  const imgFailed = Boolean(imgSrc) && failedSrc === imgSrc;
+
+  const isAdmin = String(user?.type || '').toLowerCase() === 'admin';
+  const isBlocked = Number(user?.isActive) === 0;
+  const variant = isBlocked ? 'blocked' : isAdmin ? 'admin' : 'user';
+
+  return (
+    <div
+      className={`mu-avatar-shell ${variant}`}
+      style={{
+        width: size,
+        height: size,
+        fontSize: Math.max(11, Math.round(size * 0.34)),
+      }}
+    >
+      {imgSrc && !imgFailed ? (
+        <img
+          src={imgSrc}
+          alt={user?.name || 'Member'}
+          className="mu-avatar-img"
+          onError={() => setFailedSrc(imgSrc)}
+        />
+      ) : (
+        <span className="mu-avatar-initials">{getInitials(user)}</span>
+      )}
+      {showStatusDot && (
+        <span
+          className={`mu-avatar-status-dot ${isBlocked ? 'blocked' : 'active'}`}
+          title={isBlocked ? 'Account Blocked' : 'Active Account'}
+        />
+      )}
+    </div>
+  );
+};
 
 // Safe date of birth formatter without UTC day-shift
 const formatDOB = (dobStr) => {
@@ -59,37 +108,52 @@ const formatDOB = (dobStr) => {
 
 const UserTableSkeleton = () => (
   <div className="mu-table-container skeleton-pulse">
+    <div className="mu-table-topbar">
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ width: 150, height: 16, background: '#e2e8f0', borderRadius: 4 }} />
+        <div style={{ width: 70, height: 20, background: '#f1f5f9', borderRadius: 999 }} />
+      </div>
+      <div style={{ width: 92, height: 32, background: '#f1f5f9', borderRadius: 8 }} />
+    </div>
     <div className="mu-table-wrapper">
       <table className="mu-table">
         <thead>
           <tr>
+            <th style={{ width: 48 }}>#</th>
             <th>Member</th>
-            <th>Phone</th>
-            <th>Role & Status</th>
+            <th>Contact</th>
+            <th>Role</th>
+            <th>Status</th>
             <th>Date of Birth</th>
-            <th>Joined Date</th>
-            <th>Groups</th>
-            <th style={{ width: 60 }}></th>
+            <th>Joined</th>
+            <th style={{ width: 132, textAlign: 'right' }}>Actions</th>
           </tr>
         </thead>
         <tbody>
-          {Array.from({ length: 5 }).map((_, i) => (
+          {Array.from({ length: 6 }).map((_, i) => (
             <tr key={i} style={{ pointerEvents: 'none' }}>
+              <td><div style={{ width: 18, height: 12, background: '#e2e8f0', borderRadius: 4 }} /></td>
               <td>
                 <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <div style={{ width: 34, height: 34, background: '#e2e8f0', borderRadius: '50%' }} />
+                  <div style={{ width: 36, height: 36, background: '#e2e8f0', borderRadius: '50%' }} />
                   <div>
-                    <div style={{ width: 120, height: 14, background: '#e2e8f0', borderRadius: 4, marginBottom: 6 }} />
-                    <div style={{ width: 60, height: 10, background: '#e2e8f0', borderRadius: 4 }} />
+                    <div style={{ width: 128, height: 14, background: '#e2e8f0', borderRadius: 4, marginBottom: 6 }} />
+                    <div style={{ width: 76, height: 10, background: '#f1f5f9', borderRadius: 4 }} />
                   </div>
                 </div>
               </td>
-              <td><div style={{ width: 100, height: 12, background: '#e2e8f0', borderRadius: 4 }} /></td>
-              <td><div style={{ width: 60, height: 16, background: '#e2e8f0', borderRadius: 100 }} /></td>
-              <td><div style={{ width: 80, height: 12, background: '#e2e8f0', borderRadius: 4 }} /></td>
-              <td><div style={{ width: 90, height: 12, background: '#e2e8f0', borderRadius: 4 }} /></td>
-              <td><div style={{ width: 50, height: 12, background: '#e2e8f0', borderRadius: 4 }} /></td>
-              <td><div style={{ width: 32, height: 32, background: '#e2e8f0', borderRadius: 6 }} /></td>
+              <td><div style={{ width: 102, height: 12, background: '#e2e8f0', borderRadius: 4 }} /></td>
+              <td><div style={{ width: 68, height: 22, background: '#e2e8f0', borderRadius: 999 }} /></td>
+              <td><div style={{ width: 72, height: 22, background: '#e2e8f0', borderRadius: 999 }} /></td>
+              <td><div style={{ width: 84, height: 12, background: '#e2e8f0', borderRadius: 4 }} /></td>
+              <td><div style={{ width: 84, height: 12, background: '#e2e8f0', borderRadius: 4 }} /></td>
+              <td>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
+                  <div style={{ width: 30, height: 30, background: '#e2e8f0', borderRadius: 6 }} />
+                  <div style={{ width: 30, height: 30, background: '#e2e8f0', borderRadius: 6 }} />
+                  <div style={{ width: 58, height: 30, background: '#e2e8f0', borderRadius: 6 }} />
+                </div>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -139,8 +203,13 @@ const ManageUsers = () => {
   const [assigningGroup, setAssigningGroup] = useState(false);
   const [groupsLoading, setGroupsLoading] = useState(false);
 
-  // Pagination (10 rows is standard and clean for tabular display)
+  // Pagination & Sorting (10 rows is standard and clean for tabular display)
   const [currentPage, setCurrentPage] = useState(1);
+  const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
+  const [copiedPhoneId, setCopiedPhoneId] = useState(null);
+  const [inlineConfirm, setInlineConfirm] = useState(null); // 'block' | 'unblock' | 'resetPassword' | null
+  const [blockReasonInput, setBlockReasonInput] = useState('Administrative block');
+  const [confirmRemoveGroupId, setConfirmRemoveGroupId] = useState(null);
   const itemsPerPage = 10;
 
   // ── Load users from API ──────────────────────────────────
@@ -173,6 +242,21 @@ const ManageUsers = () => {
     return list.length;
   }, [getUserGroupsList]);
 
+  const syncFormFromUser = useCallback((user) => {
+    if (!user) return;
+    setEditName(user.name || user.nickname || '');
+    setEditPhone(user.phone || '');
+    setEditEmail(user.email || user.mail || '');
+    setEditRole(String(user.type || 'user').toLowerCase());
+    setEditNickname(user.nickname || '');
+    const rawDob = user.dateOfBirth && user.dateOfBirth !== 'N/A' ? String(user.dateOfBirth).split('T')[0] : '';
+    const rawYob = user.yearOfBirth && user.yearOfBirth !== 'N/A'
+      ? String(user.yearOfBirth)
+      : (rawDob.length >= 4 ? rawDob.substring(0, 4) : '');
+    setEditDob(rawDob);
+    setEditYear(rawYob);
+  }, []);
+
   // Open user panel with their real enrolled groups
   const openUser = useCallback((user, mode = 'view') => {
     setSelectedUser(user);
@@ -180,24 +264,17 @@ const ManageUsers = () => {
     setNotice(null);
     setNewPassword('');
     setConfirmPassword('');
+    setInlineConfirm(null);
+    setBlockReasonInput('Administrative block');
+    setConfirmRemoveGroupId(null);
     if (mode === 'edit' || mode === 'view' || mode === 'password') {
-      setEditName(user.name || user.nickname || '');
-      setEditPhone(user.phone || '');
-      setEditEmail(user.email || user.mail || '');
-      setEditRole(String(user.type || 'user').toLowerCase());
-      setEditNickname(user.nickname || '');
-      const rawDob = user.dateOfBirth && user.dateOfBirth !== 'N/A' ? String(user.dateOfBirth).split('T')[0] : '';
-      const rawYob = user.yearOfBirth && user.yearOfBirth !== 'N/A'
-        ? String(user.yearOfBirth)
-        : (rawDob.length >= 4 ? rawDob.substring(0, 4) : '');
-      setEditDob(rawDob);
-      setEditYear(rawYob);
+      syncFormFromUser(user);
     }
     if (mode === 'view') {
       setAssignGroupId('');
       loadUserGroups(user);
     }
-  }, []);
+  }, [syncFormFromUser]);
 
   const loadUserGroups = async (user) => {
     setGroupsLoading(true);
@@ -259,7 +336,6 @@ const ManageUsers = () => {
   const handleRemoveUserFromGroup = async (group) => {
     if (!selectedUser || !group?.id) return;
     const gName = group.name || group.group_name || 'this group';
-    if (!window.confirm(`Remove ${selectedUser.name || 'this user'} from ${gName}?`)) return;
     setAssigningGroup(true);
     setNotice(null);
     try {
@@ -275,6 +351,7 @@ const ManageUsers = () => {
         setSelectedUser(updatedUser);
         setUsers(prev => prev.map(u => (u.id === selectedUser.id ? updatedUser : u)));
         setUserGroups(prev => prev.filter(g => String(g.id) !== String(group.id)));
+        setConfirmRemoveGroupId(null);
         setNotice({ text: `Removed from ${gName}`, success: true });
       } else {
         setNotice({ text: data?.message || 'Failed to remove user from group', success: false });
@@ -286,7 +363,32 @@ const ManageUsers = () => {
     }
   };
 
-  const closePanel = () => { setSelectedUser(null); setViewMode(null); setNotice(null); };
+  const closePanel = useCallback(() => {
+    setSelectedUser(null);
+    setViewMode(null);
+    setNotice(null);
+    setInlineConfirm(null);
+    setConfirmRemoveGroupId(null);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedUser || !viewMode) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closePanel();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedUser, viewMode, closePanel]);
+
+  const switchDrawerTab = (nextMode) => {
+    setNotice(null);
+    setInlineConfirm(null);
+    setConfirmRemoveGroupId(null);
+    if (nextMode === 'edit' && selectedUser) {
+      syncFormFromUser(selectedUser);
+    }
+    setViewMode(nextMode);
+  };
 
   // ── Save edit with Real API ──────────────────────────────
   const saveEdit = async () => {
@@ -294,10 +396,25 @@ const ManageUsers = () => {
       setNotice({ text: 'Please enter a valid user name', success: false });
       return;
     }
+    const cleanPhone = editPhone.replace(/\s+/g, '').trim();
+    if (cleanPhone && !/^[0-9]{10}$/.test(cleanPhone)) {
+      setNotice({ text: 'Phone number must be a valid 10-digit mobile number', success: false });
+      return;
+    }
+    const cleanEmail = editEmail.trim();
+    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setNotice({ text: 'Please enter a valid email address', success: false });
+      return;
+    }
+    const finalYob = editYear ? editYear.trim() : (editDob ? editDob.substring(0, 4) : '');
+    if (finalYob && !/^(19|20)\d{2}$/.test(finalYob)) {
+      setNotice({ text: 'Year of Birth must be a valid 4-digit year', success: false });
+      return;
+    }
+
     setEditLoading(true);
     setNotice(null);
     try {
-      const finalYob = editYear ? editYear.trim() : (editDob ? editDob.substring(0, 4) : '');
       const finalDob = editDob || (finalYob ? `${finalYob}-01-01` : null);
 
       const res = await makeRequest('/admin/users/updateUser', {
@@ -305,8 +422,8 @@ const ManageUsers = () => {
         body: JSON.stringify({
           userId: selectedUser.id,
           name: editName.trim(),
-          phone: editPhone.trim(),
-          email: editEmail.trim(),
+          phone: cleanPhone,
+          email: cleanEmail,
           type: editRole,
           nickname: editNickname.trim(),
           yearOfBirth: finalYob,
@@ -315,35 +432,21 @@ const ManageUsers = () => {
       });
       const data = await safeJson(res);
       if (res.ok && data?.success) {
-        setUsers(prev => prev.map(u =>
-          u.id === selectedUser.id
-            ? { 
-                ...u, 
-                name: editName.trim(), 
-                phone: editPhone.trim(),
-                email: editEmail.trim(),
-                type: editRole, 
-                nickname: editNickname.trim(), 
-                yearOfBirth: finalYob,
-                dateOfBirth: finalDob
-              }
-            : u
-        ));
-        setSelectedUser(prev => ({ 
-          ...prev, 
-          name: editName.trim(), 
-          phone: editPhone.trim(),
-          email: editEmail.trim(),
-          type: editRole, 
-          nickname: editNickname.trim(), 
+        const updatedFields = {
+          name: editName.trim(),
+          phone: cleanPhone,
+          email: cleanEmail,
+          type: editRole,
+          nickname: editNickname.trim(),
           yearOfBirth: finalYob,
-          dateOfBirth: finalDob
-        }));
-        setNotice({ text: 'User details updated successfully!', success: true });
-        setTimeout(() => { 
-          setViewMode('view');
-          if (selectedUser) loadUserGroups(selectedUser);
-        }, 1000);
+          dateOfBirth: finalDob,
+        };
+        const updatedUser = { ...selectedUser, ...updatedFields };
+        setUsers(prev => prev.map(u => (u.id === selectedUser.id ? { ...u, ...updatedFields } : u)));
+        setSelectedUser(updatedUser);
+        setNotice({ text: 'Member details updated successfully.', success: true });
+        setViewMode('view');
+        loadUserGroups(updatedUser);
       } else {
         setNotice({ text: data?.message || 'Failed to update user', success: false });
       }
@@ -463,12 +566,11 @@ const ManageUsers = () => {
 
   // ── Block / Unblock Shortcut ─────────────────────────────
   const [blockLoading, setBlockLoading] = useState(false);
-  const handleToggleBlock = async () => {
+  const executeToggleBlock = async () => {
     if (!selectedUser) return;
     const isCurrentlyBlocked = Number(selectedUser.isActive) === 0;
-    
+
     if (isCurrentlyBlocked) {
-      if (!window.confirm(`Unblock ${selectedUser.name || 'this user'}?`)) return;
       setBlockLoading(true);
       try {
         const res = await makeRequest('/admin/users/unblock', {
@@ -477,9 +579,10 @@ const ManageUsers = () => {
         });
         const data = await safeJson(res);
         if (res.ok && data?.success) {
-          setUsers(prev => prev.map(u => u.id === selectedUser.id ? { ...u, isActive: 1, blockReason: null } : u));
+          setUsers(prev => prev.map(u => (u.id === selectedUser.id ? { ...u, isActive: 1, blockReason: null } : u)));
           setSelectedUser(prev => ({ ...prev, isActive: 1, blockReason: null }));
-          setNotice({ text: 'User unblocked successfully!', success: true });
+          setInlineConfirm(null);
+          setNotice({ text: 'Member account unblocked and access restored.', success: true });
         } else {
           setNotice({ text: data?.message || 'Failed to unblock user', success: false });
         }
@@ -489,19 +592,23 @@ const ManageUsers = () => {
         setBlockLoading(false);
       }
     } else {
-      const reason = window.prompt(`Enter reason for blocking ${selectedUser.name || 'this user'}:`, 'Administrative block');
-      if (!reason || !reason.trim()) return;
+      const reason = blockReasonInput.trim();
+      if (!reason) {
+        setNotice({ text: 'Please enter a reason for blocking this account.', success: false });
+        return;
+      }
       setBlockLoading(true);
       try {
         const res = await makeRequest('/admin/users/block', {
           method: 'POST',
-          body: JSON.stringify({ userId: selectedUser.id, reason: reason.trim() }),
+          body: JSON.stringify({ userId: selectedUser.id, reason }),
         });
         const data = await safeJson(res);
         if (res.ok && data?.success) {
-          setUsers(prev => prev.map(u => u.id === selectedUser.id ? { ...u, isActive: 0, blockReason: reason } : u));
+          setUsers(prev => prev.map(u => (u.id === selectedUser.id ? { ...u, isActive: 0, blockReason: reason } : u)));
           setSelectedUser(prev => ({ ...prev, isActive: 0, blockReason: reason }));
-          setNotice({ text: 'User has been blocked.', success: true });
+          setInlineConfirm(null);
+          setNotice({ text: 'Member account has been blocked.', success: true });
         } else {
           setNotice({ text: data?.message || 'Failed to block user', success: false });
         }
@@ -515,9 +622,8 @@ const ManageUsers = () => {
 
   // ── Reset Password Shortcut ──────────────────────────────
   const [resetLoading, setResetLoading] = useState(false);
-  const handleResetPassword = async () => {
+  const executeResetPassword = async () => {
     if (!selectedUser) return;
-    if (!window.confirm(`Reset password for ${selectedUser.name || 'this user'} to default (Year of Birth)?`)) return;
     setResetLoading(true);
     try {
       const res = await makeRequest('/admin/users/resetPassword', {
@@ -526,9 +632,10 @@ const ManageUsers = () => {
       });
       const data = await safeJson(res);
       if (res.ok && data?.success) {
-        setNotice({ 
-          text: `Password reset successfully! Default password: ${data.defaultPassword || selectedUser.yearOfBirth || 'YOB'}`, 
-          success: true 
+        setInlineConfirm(null);
+        setNotice({
+          text: `Password reset to default birth year: ${data.defaultPassword || selectedUser.yearOfBirth || 'YOB'}`,
+          success: true,
         });
       } else {
         setNotice({ text: data?.message || 'Failed to reset password', success: false });
@@ -569,21 +676,75 @@ const ManageUsers = () => {
       }
     }
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(u => 
-      String(u.name || u.nickname || '').toLowerCase().includes(q) || 
-      String(u.phone || '').includes(q)
-    );
-  }, [users, searchQuery, activeFilter]);
+    if (q) {
+      list = list.filter(u =>
+        String(u.name || u.nickname || '').toLowerCase().includes(q) ||
+        String(u.phone || '').includes(q) ||
+        String(u.nickname || '').toLowerCase().includes(q) ||
+        String(u.contributedGroups || '').toLowerCase().includes(q)
+      );
+    }
+
+    if (!sortConfig.key) return list;
+
+    const dir = sortConfig.direction === 'asc' ? 1 : -1;
+    return [...list].sort((a, b) => {
+      switch (sortConfig.key) {
+        case 'name': {
+          const av = String(a.name || a.nickname || '').toLowerCase();
+          const bv = String(b.name || b.nickname || '').toLowerCase();
+          return av.localeCompare(bv) * dir;
+        }
+        case 'role': {
+          const av = String(a.type || 'user').toLowerCase();
+          const bv = String(b.type || 'user').toLowerCase();
+          return av.localeCompare(bv) * dir;
+        }
+        case 'status': {
+          const av = Number(a.isActive) === 0 ? 1 : 0;
+          const bv = Number(b.isActive) === 0 ? 1 : 0;
+          return (av - bv) * dir;
+        }
+        case 'joined': {
+          const at = a.created_at ? new Date(a.created_at).getTime() : 0;
+          const bt = b.created_at ? new Date(b.created_at).getTime() : 0;
+          return (at - bt) * dir;
+        }
+        default:
+          return 0;
+      }
+    });
+  }, [users, searchQuery, activeFilter, sortConfig]);
 
   // Pagination logic
   const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
   const currentUsers = filteredUsers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
-  const initials = (u) => String(u?.name || u?.nickname || '?').charAt(0).toUpperCase();
+  const handleSort = (key) => {
+    setCurrentPage(1);
+    setSortConfig(prev => {
+      if (prev.key !== key) return { key, direction: 'asc' };
+      if (prev.direction === 'asc') return { key, direction: 'desc' };
+      return { key: null, direction: 'asc' };
+    });
+  };
 
-  // Helper for stable mock group counts
-  const getGroupCount = (userId) => (Number(userId || 0) % 3) + 1;
+  const renderSortIcon = (key) => {
+    if (sortConfig.key !== key) return <ArrowUpDown size={12} className="mu-sort-icon muted" />;
+    return sortConfig.direction === 'asc'
+      ? <ArrowUp size={12} className="mu-sort-icon active" />
+      : <ArrowDown size={12} className="mu-sort-icon active" />;
+  };
+
+  const handleCopyPhone = (e, user) => {
+    e.stopPropagation();
+    if (!user?.phone) return;
+    copyToClipboard(user.phone, 'phone number');
+    setCopiedPhoneId(user.id);
+    setTimeout(() => {
+      setCopiedPhoneId(prev => (prev === user.id ? null : prev));
+    }, 1800);
+  };
 
   return (
     <div className="rn-page">
@@ -702,90 +863,171 @@ const ManageUsers = () => {
       ) : (
         <>
           <div className="mu-table-container">
+            <div className="mu-table-topbar">
+              <div className="mu-table-topbar-left">
+                <h3 className="mu-table-title">Subscriber Directory</h3>
+                <span className="mu-table-count-pill">
+                  {filteredUsers.length} {filteredUsers.length === 1 ? 'Member' : 'Members'}
+                </span>
+                {sortConfig.key && (
+                  <button
+                    type="button"
+                    className="mu-sort-reset-btn"
+                    onClick={() => setSortConfig({ key: null, direction: 'asc' })}
+                    title="Clear table sorting"
+                  >
+                    Sorted by {sortConfig.key} ({sortConfig.direction}) <RiCloseLine size={12} />
+                  </button>
+                )}
+              </div>
+              <div className="mu-table-topbar-right">
+                {copyNotice && !selectedUser && (
+                  <span className="mu-inline-copy-pill">
+                    <RiCheckLine size={12} /> Copied {copyNotice}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="mu-table-refresh-btn"
+                  onClick={loadUsers}
+                  title="Refresh subscriber directory"
+                >
+                  <RiRefreshLine size={14} />
+                  <span>Refresh</span>
+                </button>
+              </div>
+            </div>
+
             <div className="mu-table-wrapper">
               <table className="mu-table">
                 <thead>
                   <tr>
-                    <th>Member</th>
-                    <th>Phone</th>
-                    <th>Role & Status</th>
+                    <th className="mu-col-index">#</th>
+                    <th>
+                      <button type="button" className="mu-th-sort-btn" onClick={() => handleSort('name')}>
+                        <span>Member</span>
+                        {renderSortIcon('name')}
+                      </button>
+                    </th>
+                    <th>Contact</th>
+                    <th>
+                      <button type="button" className="mu-th-sort-btn" onClick={() => handleSort('role')}>
+                        <span>Role</span>
+                        {renderSortIcon('role')}
+                      </button>
+                    </th>
+                    <th>
+                      <button type="button" className="mu-th-sort-btn" onClick={() => handleSort('status')}>
+                        <span>Status</span>
+                        {renderSortIcon('status')}
+                      </button>
+                    </th>
                     <th>Date of Birth</th>
-                    <th>Joined Date</th>
-                    <th>Groups</th>
-                    <th style={{ width: 60 }}></th>
+                    <th>
+                      <button type="button" className="mu-th-sort-btn" onClick={() => handleSort('joined')}>
+                        <span>Joined</span>
+                        {renderSortIcon('joined')}
+                      </button>
+                    </th>
+                    <th className="mu-col-actions">Actions</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {currentUsers.map(user => {
+                  {currentUsers.map((user, idx) => {
                     const isAdmin = String(user.type || '').toLowerCase() === 'admin';
                     const isBlocked = Number(user.isActive) === 0;
+                    const rowIndex = (currentPage - 1) * itemsPerPage + idx + 1;
+                    const isPhoneCopied = copiedPhoneId === user.id;
+
                     return (
-                      <tr key={user.id} onClick={() => openUser(user, 'view')}>
+                      <tr
+                        key={user.id}
+                        className={`mu-table-row ${isBlocked ? 'is-blocked' : ''}`}
+                        onClick={() => openUser(user, 'view')}
+                      >
+                        <td className="mu-cell-index">
+                          {String(rowIndex).padStart(2, '0')}
+                        </td>
                         <td>
                           <div className="mu-cell-member">
-                            <div 
-                              className="mu-cell-avatar" 
-                              style={{ 
-                                background: isBlocked ? '#fee2e2' : (isAdmin ? 'var(--primary-light)' : 'var(--success-bg)'), 
-                                color: isBlocked ? '#b91c1c' : (isAdmin ? 'var(--primary)' : 'var(--success)'),
-                                border: `1px solid ${isBlocked ? '#fca5a5' : (isAdmin ? 'rgba(40, 66, 196, 0.15)' : 'rgba(16, 185, 129, 0.15)')}`
-                              }}
-                            >
-                              {initials(user)}
-                            </div>
+                            <MemberAvatar user={user} size={36} />
                             <div className="mu-cell-name-info">
-                              <span className="mu-cell-name" style={{ color: isBlocked ? '#991b1b' : undefined }}>{user.name || 'Unnamed'}</span>
-                              <span className="mu-cell-sub">{user.nickname ? `@${user.nickname}` : '--'}</span>
+                              <span className={`mu-cell-name ${isBlocked ? 'blocked' : ''}`}>
+                                {user.name || 'Unnamed Member'}
+                              </span>
+                              <span className="mu-cell-sub">
+                                ID #{user.id}{user.nickname ? ` · @${user.nickname}` : ''}
+                              </span>
                             </div>
                           </div>
                         </td>
                         <td>
-                          <span className="mu-cell-phone">
-                            <RiPhoneLine size={13} color="var(--muted)" />
-                            {user.phone || '--'}
-                          </span>
-                        </td>
-                        <td>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <span className={`mu-role-badge ${isAdmin ? 'admin' : 'user'}`}>
-                              {isAdmin ? <RiShieldUserLine size={10} /> : <RiUserLine size={10} />}
-                              {isAdmin ? 'Admin' : 'User'}
+                          <div className="mu-cell-contact-wrap">
+                            <span className="mu-cell-phone">
+                              <RiPhoneLine size={13} className="mu-cell-phone-icon" />
+                              <span>{user.phone || '--'}</span>
                             </span>
-                            {isBlocked && (
-                              <span style={{ 
-                                fontSize: 10, 
-                                fontWeight: 800, 
-                                color: '#b91c1c', 
-                                background: '#fee2e2', 
-                                border: '1px solid #fca5a5', 
-                                borderRadius: 4, 
-                                padding: '1px 6px' 
-                              }}>
-                                BLOCKED
-                              </span>
+                            {user.phone && (
+                              <button
+                                type="button"
+                                className={`mu-inline-copy-btn ${isPhoneCopied ? 'copied' : ''}`}
+                                onClick={(e) => handleCopyPhone(e, user)}
+                                title={isPhoneCopied ? 'Copied!' : 'Copy phone number'}
+                              >
+                                {isPhoneCopied ? <RiCheckLine size={12} /> : <RiCopyLine size={12} />}
+                              </button>
                             )}
                           </div>
                         </td>
                         <td>
-                          <span style={{ color: '#334155', fontSize: 13, fontWeight: 500 }}>
-                            {formatDOB(user.dateOfBirth)}
+                          <span className={`mu-role-badge ${isAdmin ? 'admin' : 'user'}`}>
+                            {isAdmin ? <RiShieldUserLine size={11} /> : <RiUserLine size={11} />}
+                            {isAdmin ? 'Admin' : 'Member'}
                           </span>
                         </td>
                         <td>
-                          <span style={{ color: 'var(--muted)', fontSize: 13 }}>
-                            {formatDate(user.created_at || new Date())}
+                          <span
+                            className={`mu-table-status ${isBlocked ? 'blocked' : 'active'}`}
+                            title={isBlocked && user.blockReason ? `Blocked: ${user.blockReason}` : (isBlocked ? 'Blocked' : 'Active account')}
+                          >
+                            <span className="mu-status-dot" />
+                            {isBlocked ? 'Blocked' : 'Active'}
                           </span>
                         </td>
-                        <td>
-                          <span className="mu-cell-groups">
-                            <RiGroupLine size={13} color="var(--muted)" />
-                            {getRealGroupCount(user)} {getRealGroupCount(user) === 1 ? 'Group' : 'Groups'}
-                          </span>
+                        <td className="mu-cell-date">
+                          {formatDOB(user.dateOfBirth)}
                         </td>
-                        <td style={{ textAlign: 'center', width: '56px' }}>
-                          <button className="mu-action-btn" title="View Profile" type="button">
-                            <RiArrowRightSLine size={16} />
-                          </button>
+                        <td className="mu-cell-date muted">
+                          {user.created_at ? formatDate(user.created_at) : (user.joinedDate || '--')}
+                        </td>
+                        <td className="mu-cell-actions" onClick={(e) => e.stopPropagation()}>
+                          <div className="mu-row-actions">
+                            <button
+                              type="button"
+                              className="mu-row-icon-btn"
+                              onClick={() => openUser(user, 'edit')}
+                              title="Edit Member"
+                            >
+                              <RiEditLine size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="mu-row-icon-btn"
+                              onClick={() => openUser(user, 'password')}
+                              title="Manage Password"
+                            >
+                              <RiKeyLine size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="mu-row-view-btn"
+                              onClick={() => openUser(user, 'view')}
+                              title="View Full Profile"
+                            >
+                              <span>Manage</span>
+                              <RiArrowRightSLine size={14} />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
@@ -793,489 +1035,668 @@ const ManageUsers = () => {
                 </tbody>
               </table>
             </div>
-          </div>
 
-          {/* Pagination Controls */}
-          {totalPages > 1 && (
-            <div className="mu-pagination-row">
+            {/* Integrated Table Footer / Pagination */}
+            <div className="mu-table-footer">
               <span className="mu-pag-text">
-                Showing {(currentPage - 1) * itemsPerPage + 1}-{Math.min(currentPage * itemsPerPage, filteredUsers.length)} of {filteredUsers.length} members
+                Showing <strong>{(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, filteredUsers.length)}</strong> of <strong>{filteredUsers.length}</strong> {filteredUsers.length === 1 ? 'member' : 'members'}
               </span>
-              <div className="mu-pag-controls">
-                <button 
-                  className="mu-pag-btn" 
-                  disabled={currentPage === 1} 
-                  onClick={() => setCurrentPage(p => p - 1)}
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+
+              {totalPages > 1 && (
+                <div className="mu-pag-controls">
                   <button
-                    key={page}
-                    className={`mu-pag-btn ${currentPage === page ? 'active' : ''}`}
-                    onClick={() => setCurrentPage(page)}
+                    type="button"
+                    className="mu-pag-btn"
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage(p => p - 1)}
+                    title="Previous page"
                   >
-                    {page}
+                    <ChevronLeft size={15} />
                   </button>
-                ))}
-                <button 
-                  className="mu-pag-btn" 
-                  disabled={currentPage === totalPages} 
-                  onClick={() => setCurrentPage(p => p + 1)}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+                    <button
+                      type="button"
+                      key={page}
+                      className={`mu-pag-btn ${currentPage === page ? 'active' : ''}`}
+                      onClick={() => setCurrentPage(page)}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="mu-pag-btn"
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage(p => p + 1)}
+                    title="Next page"
+                  >
+                    <ChevronRight size={15} />
+                  </button>
+                </div>
+              )}
             </div>
-          )}
+          </div>
         </>
       )}
 
       {/* ── Detail Drawer Overlay ── */}
-      {selectedUser && viewMode && (
-        <div className="mu-panel-overlay" onClick={closePanel}>
-          <div className="mu-panel" onClick={e => e.stopPropagation()}>
-            
-            {/* Panel Header */}
-            <div className="mg2-panel-head">
-              <div>
-                <h3 style={{ margin: '0 0 4px', fontSize: 17, fontWeight: 800, color: '#030712' }}>
-                  {selectedUser.name || selectedUser.nickname || 'Unnamed'}
-                </h3>
-                <p style={{ margin: 0, fontSize: 13, color: '#64748b' }}>
-                  {selectedUser.phone || '--'} · {String(selectedUser.type || 'User').toUpperCase()}
-                </p>
+      {selectedUser && viewMode && (() => {
+        const isSelectedAdmin = String(selectedUser.type || '').toLowerCase() === 'admin';
+        const isSelectedBlocked = Number(selectedUser.isActive) === 0;
+        const resolvedYob = selectedUser.yearOfBirth && selectedUser.yearOfBirth !== 'N/A'
+          ? selectedUser.yearOfBirth
+          : (selectedUser.dateOfBirth && selectedUser.dateOfBirth !== 'N/A' ? String(selectedUser.dateOfBirth).substring(0, 4) : '--');
+        const unassignedGroups = allGroupsList.filter(
+          ag => !userGroups.some(ug => String(ug.id) === String(ag.id))
+        );
+
+        return (
+          <div className="mu-panel-overlay" onClick={closePanel}>
+            <div className="mu-panel" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Member Profile Drawer">
+
+              {/* Executive Drawer Header */}
+              <div className="mu-drawer-head">
+                <div className="mu-drawer-identity">
+                  <MemberAvatar user={selectedUser} size={48} showStatusDot />
+                  <div className="mu-drawer-identity-meta">
+                    <div className="mu-drawer-name-row">
+                      <h3 className="mu-drawer-name">
+                        {selectedUser.name || selectedUser.nickname || 'Unnamed Member'}
+                      </h3>
+                      <span className="mu-drawer-id-chip">
+                        #U-{String(selectedUser.id).padStart(4, '0')}
+                      </span>
+                    </div>
+                    <div className="mu-drawer-sub-row">
+                      <button
+                        type="button"
+                        className="mu-drawer-phone-copy"
+                        onClick={() => copyToClipboard(selectedUser.phone, 'phone number')}
+                        title="Click to copy phone number"
+                      >
+                        <RiPhoneLine size={12} />
+                        <span>{selectedUser.phone || '--'}</span>
+                        {selectedUser.phone && <RiCopyLine size={11} className="mu-drawer-sub-copy-icon" />}
+                      </button>
+                      <span className="mu-drawer-sep">•</span>
+                      <span className={`mu-drawer-role-pill ${isSelectedAdmin ? 'admin' : 'user'}`}>
+                        {isSelectedAdmin ? <RiShieldUserLine size={11} /> : <RiUserLine size={11} />}
+                        {isSelectedAdmin ? 'Admin' : 'Member'}
+                      </span>
+                      <span className={`mu-table-status compact ${isSelectedBlocked ? 'blocked' : 'active'}`}>
+                        <span className="mu-status-dot" />
+                        {isSelectedBlocked ? 'Blocked' : 'Active'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button type="button" className="mu-drawer-close" onClick={closePanel} title="Close drawer (Esc)">
+                  <RiCloseLine size={17} />
+                </button>
               </div>
-              <button className="rp-close" onClick={closePanel}>
-                <RiCloseLine size={16} />
-              </button>
-            </div>
 
-            {/* Panel Tabs */}
-            <div className="mg2-panel-tabs">
-              <button 
-                className={`mg2-panel-tab ${viewMode === 'view' ? 'active' : ''}`} 
-                onClick={() => setViewMode('view')}
-              >
-                <RiUserLine size={14} /> Profile
-              </button>
-              <button 
-                className={`mg2-panel-tab ${viewMode === 'edit' ? 'active' : ''}`} 
-                onClick={() => setViewMode('edit')}
-              >
-                <RiEditLine size={14} /> Edit
-              </button>
-              <button 
-                className={`mg2-panel-tab ${viewMode === 'password' ? 'active' : ''}`} 
-                onClick={() => setViewMode('password')}
-              >
-                <RiKeyLine size={14} /> Password
-              </button>
-              <button 
-                className={`mg2-panel-tab ${viewMode === 'delete' ? 'active' : ''}`} 
-                onClick={() => setViewMode('delete')}
-              >
-                <RiDeleteBinLine size={14} /> Delete
-              </button>
-            </div>
-
-            {notice && (
-              <div 
-                style={{ 
-                  background: notice.success ? '#d1fae5' : '#fee2e2', 
-                  color: notice.success ? '#065f46' : '#991b1b', 
-                  padding: '10px 14px', 
-                  borderRadius: '6px', 
-                  fontSize: 13, 
-                  fontWeight: 600, 
-                  marginBottom: 16, 
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  gap: 8 
-                }}
-              >
-                {notice.success ? <RiCheckLine size={15} /> : <RiAlertLine size={15} />}
-                {notice.text}
+              {/* Segmented Drawer Tabs */}
+              <div className="mu-drawer-tabs">
+                <button
+                  type="button"
+                  className={`mu-drawer-tab ${viewMode === 'view' ? 'active' : ''}`}
+                  onClick={() => switchDrawerTab('view')}
+                >
+                  <RiUserLine size={14} /> Profile
+                </button>
+                <button
+                  type="button"
+                  className={`mu-drawer-tab ${viewMode === 'edit' ? 'active' : ''}`}
+                  onClick={() => switchDrawerTab('edit')}
+                >
+                  <RiEditLine size={14} /> Edit
+                </button>
+                <button
+                  type="button"
+                  className={`mu-drawer-tab ${viewMode === 'password' ? 'active' : ''}`}
+                  onClick={() => switchDrawerTab('password')}
+                >
+                  <RiKeyLine size={14} /> Password
+                </button>
+                <button
+                  type="button"
+                  className={`mu-drawer-tab danger ${viewMode === 'delete' ? 'active' : ''}`}
+                  onClick={() => switchDrawerTab('delete')}
+                >
+                  <RiDeleteBinLine size={14} /> Delete
+                </button>
               </div>
-            )}
 
-            {/* Scrollable details */}
-            <div className="mg2-details-container" style={{ overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
-              
-              {viewMode === 'view' && (
-                <>
-                  {/* Copy Notification Toast */}
-                  {copyNotice && (
-                    <div className="mu-copy-toast">
-                      <RiCheckLine size={14} /> Copied {copyNotice} to clipboard!
+              {/* Feedback / Copy Banners */}
+              {(notice || copyNotice) && (
+                <div className="mu-drawer-feedback-stack">
+                  {notice && (
+                    <div className={`mu-drawer-alert ${notice.success ? 'success' : 'error'}`}>
+                      {notice.success ? <RiCheckLine size={15} /> : <RiAlertLine size={15} />}
+                      <span className="mu-drawer-alert-text">{notice.text}</span>
+                      <button
+                        type="button"
+                        className="mu-drawer-alert-close"
+                        onClick={() => setNotice(null)}
+                        aria-label="Dismiss message"
+                      >
+                        <RiCloseLine size={13} />
+                      </button>
                     </div>
                   )}
-
-                  {/* Profile Hero Card */}
-                  <div className="mu-profile-hero">
-                    <div 
-                      className="mu-profile-avatar" 
-                      style={{ 
-                        background: String(selectedUser.type).toLowerCase() === 'admin' ? 'var(--primary-light)' : 'var(--success-bg)', 
-                        color: String(selectedUser.type).toLowerCase() === 'admin' ? 'var(--primary)' : 'var(--success)',
-                        border: `2px solid ${String(selectedUser.type).toLowerCase() === 'admin' ? 'rgba(40, 66, 196, 0.2)' : 'rgba(16, 185, 129, 0.2)'}`
-                      }}
-                    >
-                      {initials(selectedUser)}
+                  {copyNotice && (
+                    <div className="mu-copy-toast">
+                      <RiCheckLine size={14} /> Copied {copyNotice} to clipboard
                     </div>
-                    <h2 className="mu-profile-name">{selectedUser.name || selectedUser.nickname || 'Unnamed'}</h2>
-                    
-                    <div className="mu-hero-pills">
-                      <span className={`mu-role-badge ${String(selectedUser.type || '').toLowerCase() === 'admin' ? 'admin' : 'user'}`}>
-                        {String(selectedUser.type || '').toLowerCase() === 'admin' ? <RiShieldUserLine size={12} /> : <RiUserLine size={12} />}
-                        {String(selectedUser.type || '').toLowerCase() === 'admin' ? 'Admin' : 'Regular User'}
-                      </span>
-                      
-                      <span className={`mu-status-pill ${Number(selectedUser.isActive) === 0 ? 'blocked' : 'active'}`}>
-                        {Number(selectedUser.isActive) === 0 ? <RiBanLine size={12} /> : <RiCheckLine size={12} />}
-                        {Number(selectedUser.isActive) === 0 ? 'Blocked' : 'Active Account'}
-                      </span>
-                    </div>
+                  )}
+                </div>
+              )}
 
-                    {Number(selectedUser.isActive) === 0 && selectedUser.blockReason && (
-                      <div className="mu-blocked-warning">
-                        <ShieldAlert size={14} />
-                        <span><strong>Reason:</strong> {selectedUser.blockReason}</span>
+              {/* Scrollable Drawer Body */}
+              <div className="mu-drawer-body">
+
+                {viewMode === 'view' && (
+                  <>
+                    {/* Blocked Status Banner */}
+                    {isSelectedBlocked && (
+                      <div className="mu-blocked-banner">
+                        <div className="mu-blocked-banner-left">
+                          <ShieldAlert size={16} />
+                          <div>
+                            <div className="mu-blocked-banner-title">Account Access Suspended</div>
+                            <div className="mu-blocked-banner-reason">
+                              {selectedUser.blockReason || 'Administrative block applied'}
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="mu-blocked-restore-btn"
+                          onClick={() => setInlineConfirm('unblock')}
+                        >
+                          Unblock
+                        </button>
                       </div>
                     )}
-                  </div>
 
-                  {/* ── Quick Management Shortcuts ── */}
-                  <div className="mu-shortcuts-panel">
-                    <div className="mu-shortcuts-title">
-                      <span>QUICK SHORTCUTS</span>
-                    </div>
-                    
-                    <div className="mu-shortcuts-grid">
-                      {/* Edit Details */}
-                      <button 
-                        className="mu-shortcut-card"
-                        onClick={() => setViewMode('edit')}
-                        title="Edit profile information"
-                      >
-                        <div className="mu-shortcut-icon edit">
-                          <RiEditLine size={16} />
-                        </div>
-                        <div className="mu-shortcut-info">
-                          <span className="mu-shortcut-name">Edit Profile</span>
-                          <span className="mu-shortcut-desc">Update name, phone, DOB</span>
-                        </div>
-                      </button>
-
-                      {/* Password Management */}
-                      <button 
-                        className="mu-shortcut-card"
-                        onClick={() => setViewMode('password')}
-                        title="Manage or change member password"
-                      >
-                        <div className="mu-shortcut-icon key">
-                          <RiLockLine size={16} />
-                        </div>
-                        <div className="mu-shortcut-info">
-                          <span className="mu-shortcut-name">Password</span>
-                          <span className="mu-shortcut-desc">Change or reset password</span>
-                        </div>
-                      </button>
-
-                      {/* Reset to YOB */}
-                      <button 
-                        className="mu-shortcut-card"
-                        onClick={handleResetPassword}
-                        disabled={resetLoading}
-                        title="Reset password to default year of birth"
-                      >
-                        <div className="mu-shortcut-icon key">
-                          {resetLoading ? <RiLoader4Line size={16} className="spin-anim" /> : <RiKeyLine size={16} />}
-                        </div>
-                        <div className="mu-shortcut-info">
-                          <span className="mu-shortcut-name">Reset to YOB</span>
-                          <span className="mu-shortcut-desc">Default: {selectedUser.yearOfBirth || 'YOB'}</span>
-                        </div>
-                      </button>
-
-                      {/* Block / Unblock Account */}
-                      <button 
-                        className={`mu-shortcut-card ${Number(selectedUser.isActive) === 0 ? 'unblock' : 'block'}`}
-                        onClick={handleToggleBlock}
-                        disabled={blockLoading}
-                        title={Number(selectedUser.isActive) === 0 ? 'Unblock user' : 'Block user'}
-                      >
-                        <div className={`mu-shortcut-icon ${Number(selectedUser.isActive) === 0 ? 'success' : 'danger'}`}>
-                          {blockLoading ? (
-                            <RiLoader4Line size={16} className="spin-anim" />
-                          ) : Number(selectedUser.isActive) === 0 ? (
-                            <RiUserCheckLine size={16} />
-                          ) : (
-                            <RiBanLine size={16} />
-                          )}
-                        </div>
-                        <div className="mu-shortcut-info">
-                          <span className="mu-shortcut-name">
-                            {Number(selectedUser.isActive) === 0 ? 'Unblock User' : 'Block User'}
-                          </span>
-                          <span className="mu-shortcut-desc">
-                            {Number(selectedUser.isActive) === 0 ? 'Restore login access' : 'Restrict system access'}
-                          </span>
-                        </div>
-                      </button>
-
-                      {/* Member Location */}
-                      <button 
-                        className="mu-shortcut-card"
-                        onClick={() => {
-                          closePanel();
-                          navigate('/admin/user-locations');
-                        }}
-                        title="View user location tracking"
-                      >
-                        <div className="mu-shortcut-icon" style={{ background: '#ecfdf5', color: '#059669' }}>
-                          <RiMapPinLine size={16} />
-                        </div>
-                        <div className="mu-shortcut-info">
-                          <span className="mu-shortcut-name">User Location</span>
-                          <span className="mu-shortcut-desc">Track member location</span>
-                        </div>
-                      </button>
-
-                      {/* Message / Chat */}
-                      <button 
-                        className="mu-shortcut-card"
-                        onClick={() => {
-                          closePanel();
-                          navigate('/admin/chat');
-                        }}
-                        title="Open admin chat to message user"
-                      >
-                        <div className="mu-shortcut-icon chat">
-                          <RiMessageLine size={16} />
-                        </div>
-                        <div className="mu-shortcut-info">
-                          <span className="mu-shortcut-name">Open Chat</span>
-                          <span className="mu-shortcut-desc">Send message or notice</span>
-                        </div>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* ── User Information with Quick Copy ── */}
-                  <div className="mu-details-section">
-                    <div className="mu-shortcuts-title">
-                      <span>MEMBER DETAILS</span>
-                    </div>
-
-                    <div className="mu-details-list">
-                      <div className="rn-detail-row">
-                        <span>Full Name</span>
-                        <div className="mu-detail-value-wrapper">
-                          <strong>{selectedUser.name || '--'}</strong>
-                          {selectedUser.name && (
-                            <button 
-                              className="mu-copy-btn" 
-                              onClick={() => copyToClipboard(selectedUser.name, 'Full Name')}
-                              title="Copy name"
-                            >
-                              <RiCopyLine size={13} />
-                            </button>
-                          )}
-                        </div>
+                    {/* Quick Actions Section (Restrained Neutral Styling) */}
+                    <div className="mu-drawer-card">
+                      <div className="mu-drawer-card-head">
+                        <span>Quick Actions</span>
                       </div>
+                      <div className="mu-action-grid">
+                        <button
+                          type="button"
+                          className="mu-action-tile"
+                          onClick={() => switchDrawerTab('edit')}
+                        >
+                          <div className="mu-action-tile-icon">
+                            <RiEditLine size={15} />
+                          </div>
+                          <div className="mu-action-tile-text">
+                            <span className="mu-action-tile-title">Edit Profile</span>
+                            <span className="mu-action-tile-sub">Name, phone, DOB</span>
+                          </div>
+                        </button>
 
-                      <div className="rn-detail-row">
-                        <span>Phone Number</span>
-                        <div className="mu-detail-value-wrapper">
-                          <strong>{selectedUser.phone || '--'}</strong>
-                          {selectedUser.phone && (
-                            <button 
-                              className="mu-copy-btn" 
-                              onClick={() => copyToClipboard(selectedUser.phone, 'Phone number')}
-                              title="Copy phone"
-                            >
-                              <RiCopyLine size={13} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
+                        <button
+                          type="button"
+                          className="mu-action-tile"
+                          onClick={() => switchDrawerTab('password')}
+                        >
+                          <div className="mu-action-tile-icon">
+                            <RiLockLine size={15} />
+                          </div>
+                          <div className="mu-action-tile-text">
+                            <span className="mu-action-tile-title">Security</span>
+                            <span className="mu-action-tile-sub">Change password</span>
+                          </div>
+                        </button>
 
-                      <div className="rn-detail-row">
-                        <span>Nickname / Handle</span>
-                        <div className="mu-detail-value-wrapper">
-                          <strong>{selectedUser.nickname ? `@${selectedUser.nickname}` : '--'}</strong>
-                          {selectedUser.nickname && (
-                            <button 
-                              className="mu-copy-btn" 
-                              onClick={() => copyToClipboard(selectedUser.nickname, 'Nickname')}
-                              title="Copy nickname"
-                            >
-                              <RiCopyLine size={13} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="rn-detail-row">
-                        <span>Date of Birth</span>
-                        <div className="mu-detail-value-wrapper">
-                          <strong>{formatDOB(selectedUser.dateOfBirth)}</strong>
-                        </div>
-                      </div>
-
-                      <div className="rn-detail-row">
-                        <span>Year of Birth</span>
-                        <div className="mu-detail-value-wrapper">
-                          <strong>{selectedUser.yearOfBirth || (selectedUser.dateOfBirth ? String(selectedUser.dateOfBirth).substring(0, 4) : '--')}</strong>
-                        </div>
-                      </div>
-
-                      <div className="rn-detail-row">
-                        <span>User ID</span>
-                        <div className="mu-detail-value-wrapper">
-                          <strong>#U-{String(selectedUser.id).padStart(4, '0')}</strong>
-                          <button 
-                            className="mu-copy-btn" 
-                            onClick={() => copyToClipboard(String(selectedUser.id), 'User ID')}
-                            title="Copy User ID"
-                          >
-                            <RiCopyLine size={13} />
-                          </button>
-                        </div>
-                      </div>
-
-                      <div className="rn-detail-row">
-                        <span>Joined Date</span>
-                        <strong>{formatDate(selectedUser.created_at || new Date())}</strong>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* ── Enrolled Groups with direct shortcuts ── */}
-                  <div className="mu-groups-section">
-                    <div className="mu-groups-header">
-                      <h4>
-                        <RiGroupLine size={14} /> ENROLLED GROUPS ({getRealGroupCount(selectedUser)})
-                      </h4>
-                      {getRealGroupCount(selectedUser) > 0 && (
-                        <button 
-                          className="mu-groups-nav-link"
+                        <button
+                          type="button"
+                          className={`mu-action-tile ${inlineConfirm === 'resetPassword' ? 'selected' : ''}`}
                           onClick={() => {
-                            closePanel();
-                            navigate('/admin/reports');
+                            setNotice(null);
+                            setInlineConfirm(prev => (prev === 'resetPassword' ? null : 'resetPassword'));
                           }}
                         >
-                          Reports & Collections <RiExternalLinkLine size={12} />
+                          <div className="mu-action-tile-icon">
+                            <RiKeyLine size={15} />
+                          </div>
+                          <div className="mu-action-tile-text">
+                            <span className="mu-action-tile-title">Reset to YOB</span>
+                            <span className="mu-action-tile-sub">Default: {resolvedYob}</span>
+                          </div>
                         </button>
+
+                        <button
+                          type="button"
+                          className={`mu-action-tile ${isSelectedBlocked ? '' : 'danger-hover'} ${inlineConfirm === 'block' || inlineConfirm === 'unblock' ? 'selected' : ''}`}
+                          onClick={() => {
+                            setNotice(null);
+                            const nextState = isSelectedBlocked ? 'unblock' : 'block';
+                            setBlockReasonInput(selectedUser.blockReason || 'Administrative block');
+                            setInlineConfirm(prev => (prev === nextState ? null : nextState));
+                          }}
+                        >
+                          <div className={`mu-action-tile-icon ${isSelectedBlocked ? '' : 'danger'}`}>
+                            {isSelectedBlocked ? <RiUserCheckLine size={15} /> : <RiBanLine size={15} />}
+                          </div>
+                          <div className="mu-action-tile-text">
+                            <span className="mu-action-tile-title">
+                              {isSelectedBlocked ? 'Restore Access' : 'Block Member'}
+                            </span>
+                            <span className="mu-action-tile-sub">
+                              {isSelectedBlocked ? 'Unblock login access' : 'Suspend system access'}
+                            </span>
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="mu-action-tile"
+                          onClick={() => {
+                            closePanel();
+                            navigate('/admin/user-locations');
+                          }}
+                        >
+                          <div className="mu-action-tile-icon">
+                            <RiMapPinLine size={15} />
+                          </div>
+                          <div className="mu-action-tile-text">
+                            <span className="mu-action-tile-title">Track Location</span>
+                            <span className="mu-action-tile-sub">GPS check-in status</span>
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          className="mu-action-tile"
+                          onClick={() => {
+                            closePanel();
+                            navigate('/admin/chat');
+                          }}
+                        >
+                          <div className="mu-action-tile-icon">
+                            <RiMessageLine size={15} />
+                          </div>
+                          <div className="mu-action-tile-text">
+                            <span className="mu-action-tile-title">Direct Chat</span>
+                            <span className="mu-action-tile-sub">Send message or notice</span>
+                          </div>
+                        </button>
+                      </div>
+
+                      {/* Inline Action Confirmation Panel (Replaces window.confirm / window.prompt) */}
+                      {inlineConfirm === 'resetPassword' && (
+                        <div className="mu-inline-confirm">
+                          <div className="mu-inline-confirm-text">
+                            <strong>Reset password to birth year ({resolvedYob})?</strong>
+                            <span>The member will immediately use {resolvedYob} to sign in.</span>
+                          </div>
+                          <div className="mu-inline-confirm-actions">
+                            <button
+                              type="button"
+                              className="mu-inline-btn secondary"
+                              onClick={() => setInlineConfirm(null)}
+                              disabled={resetLoading}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className="mu-inline-btn primary"
+                              onClick={executeResetPassword}
+                              disabled={resetLoading}
+                            >
+                              {resetLoading ? <><RiLoader4Line size={13} className="spin-anim" /> Resetting...</> : 'Confirm Reset'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {inlineConfirm === 'unblock' && (
+                        <div className="mu-inline-confirm">
+                          <div className="mu-inline-confirm-text">
+                            <strong>Restore login access for {selectedUser.name || 'this member'}?</strong>
+                            <span>They will immediately be able to log into mobile & web portals.</span>
+                          </div>
+                          <div className="mu-inline-confirm-actions">
+                            <button
+                              type="button"
+                              className="mu-inline-btn secondary"
+                              onClick={() => setInlineConfirm(null)}
+                              disabled={blockLoading}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className="mu-inline-btn primary"
+                              onClick={executeToggleBlock}
+                              disabled={blockLoading}
+                            >
+                              {blockLoading ? <><RiLoader4Line size={13} className="spin-anim" /> Restoring...</> : 'Restore Access'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+
+                      {inlineConfirm === 'block' && (
+                        <div className="mu-inline-confirm danger">
+                          <div className="mu-inline-confirm-text">
+                            <strong>Suspend access for {selectedUser.name || 'this member'}</strong>
+                            <span>Provide a brief administrative reason visible in audit logs:</span>
+                          </div>
+                          <input
+                            type="text"
+                            className="mu-form-input"
+                            style={{ marginTop: 8, marginBottom: 10, padding: '8px 10px', fontSize: 13 }}
+                            value={blockReasonInput}
+                            onChange={e => setBlockReasonInput(e.target.value)}
+                            placeholder="Reason for blocking account..."
+                            disabled={blockLoading}
+                          />
+                          <div className="mu-inline-confirm-actions">
+                            <button
+                              type="button"
+                              className="mu-inline-btn secondary"
+                              onClick={() => setInlineConfirm(null)}
+                              disabled={blockLoading}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className="mu-inline-btn danger"
+                              onClick={executeToggleBlock}
+                              disabled={blockLoading}
+                            >
+                              {blockLoading ? <><RiLoader4Line size={13} className="spin-anim" /> Blocking...</> : 'Confirm Block'}
+                            </button>
+                          </div>
+                        </div>
                       )}
                     </div>
-                    {groupsLoading ? (
-                      <p style={{ color: '#64748b', fontSize: 13, display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <RiLoader4Line className="spin-anim" size={14} /> Loading groups...
-                      </p>
-                    ) : (
-                      <>
-                        {/* Quick Assign Group Bar (Admin Privilege) */}
-                        {allGroupsList.length > 0 && (
-                          <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-                            <select
-                              className="mu-form-select"
-                              style={{ flex: 1, height: 36, fontSize: 12.5, padding: '4px 10px' }}
-                              value={assignGroupId}
-                              onChange={e => setAssignGroupId(e.target.value)}
-                              disabled={assigningGroup}
+
+                    {/* Structured Member Details Card */}
+                    <div className="mu-drawer-card">
+                      <div className="mu-drawer-card-head">
+                        <span>Member Details</span>
+                        <span className="mu-drawer-card-tag">KYC & Profile</span>
+                      </div>
+
+                      <div className="mu-detail-grid">
+                        <div className="mu-detail-cell">
+                          <span className="mu-detail-lbl">Full Name</span>
+                          <div className="mu-detail-val-row">
+                            <strong className="mu-detail-val">{selectedUser.name || '--'}</strong>
+                            {selectedUser.name && (
+                              <button
+                                type="button"
+                                className="mu-copy-btn"
+                                onClick={() => copyToClipboard(selectedUser.name, 'Full Name')}
+                                title="Copy full name"
+                              >
+                                <RiCopyLine size={12} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mu-detail-cell">
+                          <span className="mu-detail-lbl">Phone Number</span>
+                          <div className="mu-detail-val-row">
+                            <strong className="mu-detail-val tabular">{selectedUser.phone || '--'}</strong>
+                            {selectedUser.phone && (
+                              <button
+                                type="button"
+                                className="mu-copy-btn"
+                                onClick={() => copyToClipboard(selectedUser.phone, 'Phone number')}
+                                title="Copy phone"
+                              >
+                                <RiCopyLine size={12} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mu-detail-cell">
+                          <span className="mu-detail-lbl">Email Address</span>
+                          <div className="mu-detail-val-row">
+                            <strong className="mu-detail-val">{selectedUser.email || selectedUser.mail || '--'}</strong>
+                            {(selectedUser.email || selectedUser.mail) && (
+                              <button
+                                type="button"
+                                className="mu-copy-btn"
+                                onClick={() => copyToClipboard(selectedUser.email || selectedUser.mail, 'Email address')}
+                                title="Copy email"
+                              >
+                                <RiCopyLine size={12} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mu-detail-cell">
+                          <span className="mu-detail-lbl">Handle / Nickname</span>
+                          <div className="mu-detail-val-row">
+                            <strong className="mu-detail-val">
+                              {selectedUser.nickname ? `@${selectedUser.nickname}` : '--'}
+                            </strong>
+                            {selectedUser.nickname && (
+                              <button
+                                type="button"
+                                className="mu-copy-btn"
+                                onClick={() => copyToClipboard(selectedUser.nickname, 'Nickname')}
+                                title="Copy nickname"
+                              >
+                                <RiCopyLine size={12} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mu-detail-cell">
+                          <span className="mu-detail-lbl">Date of Birth</span>
+                          <strong className="mu-detail-val tabular">{formatDOB(selectedUser.dateOfBirth)}</strong>
+                        </div>
+
+                        <div className="mu-detail-cell">
+                          <span className="mu-detail-lbl">Birth Year (Default PIN)</span>
+                          <strong className="mu-detail-val tabular">{resolvedYob}</strong>
+                        </div>
+
+                        <div className="mu-detail-cell">
+                          <span className="mu-detail-lbl">System ID</span>
+                          <div className="mu-detail-val-row">
+                            <strong className="mu-detail-val tabular">#U-{String(selectedUser.id).padStart(4, '0')}</strong>
+                            <button
+                              type="button"
+                              className="mu-copy-btn"
+                              onClick={() => copyToClipboard(String(selectedUser.id), 'User ID')}
+                              title="Copy ID"
                             >
-                              <option value="">-- Assign to Chit Group --</option>
-                              {allGroupsList
-                                .filter(ag => !userGroups.some(ug => String(ug.id) === String(ag.id)))
-                                .map(ag => (
+                              <RiCopyLine size={12} />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="mu-detail-cell">
+                          <span className="mu-detail-lbl">Joined Date</span>
+                          <strong className="mu-detail-val tabular">
+                            {selectedUser.created_at ? formatDate(selectedUser.created_at) : (selectedUser.joinedDate || '--')}
+                          </strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Enrolled Chit Groups Section */}
+                    <div className="mu-drawer-card">
+                      <div className="mu-drawer-card-head">
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                          <RiGroupLine size={13} /> Enrolled Groups ({getRealGroupCount(selectedUser)})
+                        </span>
+                        {getRealGroupCount(selectedUser) > 0 && (
+                          <button
+                            type="button"
+                            className="mu-groups-nav-link"
+                            onClick={() => {
+                              closePanel();
+                              navigate('/admin/reports');
+                            }}
+                          >
+                            Reports & Ledgers <RiExternalLinkLine size={12} />
+                          </button>
+                        )}
+                      </div>
+
+                      {groupsLoading ? (
+                        <p className="mu-groups-loading">
+                          <RiLoader4Line className="spin-anim" size={14} /> Loading enrolled groups...
+                        </p>
+                      ) : (
+                        <>
+                          {allGroupsList.length > 0 && (
+                            <div className="mu-assign-bar">
+                              <select
+                                className="mu-form-select mu-assign-select"
+                                value={assignGroupId}
+                                onChange={e => setAssignGroupId(e.target.value)}
+                                disabled={assigningGroup || unassignedGroups.length === 0}
+                              >
+                                <option value="">
+                                  {unassignedGroups.length === 0
+                                    ? 'Enrolled in all available groups'
+                                    : 'Select chit group to enroll...'}
+                                </option>
+                                {unassignedGroups.map(ag => (
                                   <option key={ag.id} value={ag.id}>
                                     {ag.name || ag.group_name} ({ag.duration || ag.totalMembers || 20} mo)
                                   </option>
                                 ))}
-                            </select>
-                            <button
-                              type="button"
-                              disabled={!assignGroupId || assigningGroup}
-                              onClick={handleAssignUserToGroup}
-                              style={{
-                                height: 36,
-                                padding: '0 14px',
-                                borderRadius: 8,
-                                border: 'none',
-                                background: assignGroupId ? '#1b3322' : '#cbd5e1',
-                                color: '#fff',
-                                fontWeight: 700,
-                                fontSize: 12,
-                                cursor: assignGroupId ? 'pointer' : 'not-allowed',
-                                whiteSpace: 'nowrap'
-                              }}
-                            >
-                              {assigningGroup ? 'Saving...' : '+ Assign'}
-                            </button>
-                          </div>
-                        )}
+                              </select>
+                              <button
+                                type="button"
+                                disabled={!assignGroupId || assigningGroup}
+                                onClick={handleAssignUserToGroup}
+                                className="mu-assign-btn"
+                              >
+                                {assigningGroup ? 'Assigning...' : '+ Assign'}
+                              </button>
+                            </div>
+                          )}
 
-                        {getRealGroupCount(selectedUser) === 0 ? (
-                          <p style={{ color: '#64748b', fontSize: 13, margin: '8px 0' }}>Not enrolled in any chit groups yet.</p>
-                        ) : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                            {userGroups.length > 0 ? (
-                              userGroups.map((g, idx) => (
-                                <div 
-                                  key={g.id || idx} 
-                                  className="mu-group-card clickable"
-                                  onClick={() => {
-                                    closePanel();
-                                    navigate('/admin/reports', { state: { groupId: g.id, groupName: g.name || g.group_name } });
-                                  }}
-                                  title="Go to group reports & collections"
-                                >
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <div style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                                        <h5 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
-                                          {g.name || g.group_name || 'Chit Plan'}
-                                        </h5>
-                                        <span 
-                                          className={`mu-group-status ${String(g.status || '').toLowerCase().includes('comp') ? 'mu-status-pending' : 'mu-status-active'}`}
-                                        >
-                                          {String(g.status || 'Active').toUpperCase()}
-                                        </span>
+                          {getRealGroupCount(selectedUser) === 0 ? (
+                            <div className="mu-groups-empty">
+                              Not enrolled in any chit groups yet. Use the selector above to assign a scheme.
+                            </div>
+                          ) : (
+                            <div className="mu-groups-list">
+                              {userGroups.length > 0 ? (
+                                userGroups.map((g, idx) => {
+                                  const isConfirmingRemove = confirmRemoveGroupId === g.id;
+                                  return (
+                                    <div
+                                      key={g.id || idx}
+                                      className="mu-group-card clickable"
+                                      onClick={() => {
+                                        if (isConfirmingRemove) return;
+                                        closePanel();
+                                        navigate('/admin/reports', { state: { groupId: g.id, groupName: g.name || g.group_name } });
+                                      }}
+                                      title="Open group reports & collections"
+                                    >
+                                      <div className="mu-group-card-row">
+                                        <div className="mu-group-card-info">
+                                          <div className="mu-group-card-title-row">
+                                            <h5>{g.name || g.group_name || 'Chit Plan'}</h5>
+                                            <span
+                                              className={`mu-group-status ${String(g.status || '').toLowerCase().includes('comp') ? 'mu-status-pending' : 'mu-status-active'}`}
+                                            >
+                                              {String(g.status || 'Active').toUpperCase()}
+                                            </span>
+                                          </div>
+                                          <p className="mu-group-meta">
+                                            ₹{Number(g.groupAmount || g.group_amount || 0).toLocaleString()} pool · {g.duration || g.totalMembers || 20} months
+                                          </p>
+                                        </div>
+
+                                        <div className="mu-group-card-actions" onClick={e => e.stopPropagation()}>
+                                          {isConfirmingRemove ? (
+                                            <div className="mu-group-confirm-strip">
+                                              <button
+                                                type="button"
+                                                className="mu-inline-btn secondary compact"
+                                                onClick={() => setConfirmRemoveGroupId(null)}
+                                                disabled={assigningGroup}
+                                              >
+                                                Keep
+                                              </button>
+                                              <button
+                                                type="button"
+                                                className="mu-inline-btn danger compact"
+                                                onClick={() => handleRemoveUserFromGroup(g)}
+                                                disabled={assigningGroup}
+                                              >
+                                                {assigningGroup ? '...' : 'Remove'}
+                                              </button>
+                                            </div>
+                                          ) : (
+                                            <>
+                                              <button
+                                                type="button"
+                                                className="mu-group-remove-btn"
+                                                onClick={() => setConfirmRemoveGroupId(g.id)}
+                                                disabled={assigningGroup}
+                                                title="Remove member from group"
+                                              >
+                                                <RiDeleteBinLine size={13} />
+                                              </button>
+                                              <button
+                                                type="button"
+                                                className="mu-group-arrow-btn"
+                                                onClick={() => {
+                                                  closePanel();
+                                                  navigate('/admin/reports', { state: { groupId: g.id, groupName: g.name || g.group_name } });
+                                                }}
+                                                title="Go to group reports & collections"
+                                              >
+                                                <RiArrowRightSLine size={16} />
+                                              </button>
+                                            </>
+                                          )}
+                                        </div>
                                       </div>
-                                      <p className="mu-group-meta" style={{ margin: 0 }}>
-                                        ₹{Number(g.groupAmount || g.group_amount || 0).toLocaleString()} • {g.duration || g.totalMembers || 20} months
-                                      </p>
                                     </div>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                                  );
+                                })
+                              ) : (
+                                getUserGroupsList(selectedUser.contributedGroups).map((gName, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="mu-group-card clickable"
+                                    onClick={() => {
+                                      closePanel();
+                                      navigate('/admin/reports', { state: { groupName: gName } });
+                                    }}
+                                    title="Open group reports & collections"
+                                  >
+                                    <div className="mu-group-card-row">
+                                      <div className="mu-group-card-info">
+                                        <div className="mu-group-card-title-row">
+                                          <h5>{gName}</h5>
+                                          <span className="mu-group-status mu-status-active">ACTIVE</span>
+                                        </div>
+                                      </div>
                                       <button
                                         type="button"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleRemoveUserFromGroup(g);
-                                        }}
-                                        disabled={assigningGroup}
-                                        title="Remove user from group"
-                                        style={{
-                                          background: '#fef2f2',
-                                          color: '#dc2626',
-                                          border: '1px solid #fecaca',
-                                          borderRadius: 6,
-                                          padding: '5px 7px',
-                                          cursor: 'pointer',
-                                          display: 'flex',
-                                          alignItems: 'center'
-                                        }}
-                                      >
-                                        <RiDeleteBinLine size={13} />
-                                      </button>
-                                      <button
                                         className="mu-group-arrow-btn"
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           closePanel();
-                                          navigate('/admin/reports', { state: { groupId: g.id, groupName: g.name || g.group_name } });
+                                          navigate('/admin/reports', { state: { groupName: gName } });
                                         }}
                                         title="Go to group reports & collections"
                                       >
@@ -1283,317 +1704,287 @@ const ManageUsers = () => {
                                       </button>
                                     </div>
                                   </div>
-                                </div>
-                              ))
-                            ) : (
-                              getUserGroupsList(selectedUser.contributedGroups).map((gName, idx) => (
-                                <div 
-                                  key={idx} 
-                                  className="mu-group-card clickable"
-                                  onClick={() => {
-                                    closePanel();
-                                    navigate('/admin/reports', { state: { groupName: gName } });
-                                  }}
-                                  title="Go to group reports & collections"
-                                >
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <div style={{ flex: 1, minWidth: 0, paddingRight: 10 }}>
-                                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                        <h5 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#0f172a' }}>
-                                          {gName}
-                                        </h5>
-                                        <span className="mu-group-status mu-status-active">
-                                          ACTIVE
-                                        </span>
-                                      </div>
-                                    </div>
-                                    <button
-                                      className="mu-group-arrow-btn"
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        closePanel();
-                                        navigate('/admin/reports', { state: { groupName: gName } });
-                                      }}
-                                      title="Go to group reports & collections"
-                                    >
-                                      <RiArrowRightSLine size={16} />
-                                    </button>
-                                  </div>
-                                </div>
-                              ))
-                            )}
-                          </div>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </>
-              )}
-
-              {viewMode === 'edit' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  <div className="mu-form-group">
-                    <label className="mu-form-label">Full Name</label>
-                    <input 
-                      className="mu-form-input" 
-                      value={editName} 
-                      onChange={e => setEditName(e.target.value)} 
-                      placeholder="Full name" 
-                    />
-                  </div>
-                  <div className="mu-form-group">
-                    <label className="mu-form-label">Phone Number</label>
-                    <input 
-                      className="mu-form-input" 
-                      value={editPhone} 
-                      onChange={e => setEditPhone(e.target.value)} 
-                      placeholder="10-digit phone" 
-                    />
-                  </div>
-                  <div className="mu-form-group">
-                    <label className="mu-form-label">Email Address</label>
-                    <input 
-                      type="email"
-                      className="mu-form-input" 
-                      value={editEmail} 
-                      onChange={e => setEditEmail(e.target.value)} 
-                      placeholder="member@example.com" 
-                    />
-                  </div>
-                  <div className="mu-form-group">
-                    <label className="mu-form-label">Nickname</label>
-                    <input 
-                      className="mu-form-input" 
-                      value={editNickname} 
-                      onChange={e => setEditNickname(e.target.value)} 
-                      placeholder="Nickname" 
-                    />
-                  </div>
-                  <div className="mu-form-group">
-                    <label className="mu-form-label">Date of Birth</label>
-                    <input 
-                      type="date"
-                      className="mu-form-input" 
-                      value={editDob} 
-                      onChange={e => {
-                        const val = e.target.value;
-                        setEditDob(val);
-                        if (val && val.length >= 4) {
-                          setEditYear(val.substring(0, 4));
-                        }
-                      }} 
-                    />
-                  </div>
-                  <div className="mu-form-group">
-                    <label className="mu-form-label">Year of Birth (Default Password)</label>
-                    <input 
-                      className="mu-form-input" 
-                      value={editYear} 
-                      onChange={e => setEditYear(e.target.value)} 
-                      placeholder="e.g. 1990" 
-                      maxLength={4} 
-                    />
-                  </div>
-                  <div className="mu-form-group">
-                    <label className="mu-form-label">Role</label>
-                    <select 
-                      className="mu-form-select" 
-                      value={editRole} 
-                      onChange={e => setEditRole(e.target.value)}
-                    >
-                      <option value="user">User</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                  </div>
-                  
-                  <button 
-                    className="mu-btn-edit" 
-                    onClick={saveEdit} 
-                    disabled={editLoading} 
-                    style={{ marginTop: 12 }}
-                  >
-                    {editLoading ? (
-                      <><RiLoader4Line size={16} className="spin-anim" /> Saving...</>
-                    ) : (
-                      <><RiCheckLine size={16} /> Save Changes</>
-                    )}
-                  </button>
-                </div>
-              )}
-
-              {viewMode === 'password' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                  {/* Reset to Year of Birth Card */}
-                  <div style={{
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 12,
-                    padding: 16,
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                      <div style={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: 8,
-                        background: '#eff6ff',
-                        color: '#2563eb',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}>
-                        <RiKeyLine size={16} />
-                      </div>
-                      <div>
-                        <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0f172a' }}>Quick Reset to YOB</h4>
-                        <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>
-                          Sets password to birth year: <strong>{selectedUser.yearOfBirth || (selectedUser.dateOfBirth ? String(selectedUser.dateOfBirth).substring(0, 4) : 'YYYY')}</strong>
-                        </p>
-                      </div>
+                                ))
+                              )}
+                            </div>
+                          )}
+                        </>
+                      )}
                     </div>
-                    <button
-                      className="mu-shortcut-card"
-                      style={{ width: '100%', marginTop: 8, justifyContent: 'center', background: '#ffffff' }}
-                      onClick={handleResetPassword}
-                      disabled={resetLoading}
-                    >
-                      {resetLoading ? <RiLoader4Line size={15} className="spin-anim" /> : <RiRefreshLine size={15} />}
-                      <span style={{ fontWeight: 600, fontSize: 13, color: '#1e293b' }}>
-                        {resetLoading ? 'Resetting...' : 'Reset Password to Year of Birth'}
-                      </span>
-                    </button>
-                  </div>
+                  </>
+                )}
 
-                  {/* Custom Password Form */}
-                  <div style={{
-                    background: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 12,
-                    padding: 16,
-                  }}>
-                    <h4 style={{ margin: '0 0 12px', fontSize: 14, fontWeight: 700, color: '#0f172a', display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <RiLockLine size={16} color="#4f46e5" /> Set Custom Password
-                    </h4>
-                    
-                    <div className="mu-form-group" style={{ marginBottom: 12 }}>
-                      <label className="mu-form-label">New Password</label>
-                      <div style={{ position: 'relative' }}>
-                        <input
-                          type={showPasswordText ? 'text' : 'password'}
-                          className="mu-form-input"
-                          value={newPassword}
-                          onChange={e => setNewPassword(e.target.value)}
-                          placeholder="Min 4 characters"
-                          style={{ paddingRight: 38 }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPasswordText(!showPasswordText)}
-                          style={{
-                            position: 'absolute',
-                            right: 10,
-                            top: '50%',
-                            transform: 'translateY(-50%)',
-                            background: 'none',
-                            border: 'none',
-                            cursor: 'pointer',
-                            color: '#94a3b8'
-                          }}
-                        >
-                          {showPasswordText ? <RiEyeOffLine size={16} /> : <RiEyeLine size={16} />}
-                        </button>
-                      </div>
+                {viewMode === 'edit' && (
+                  <div className="mu-drawer-card">
+                    <div className="mu-drawer-card-head">
+                      <span>Edit Member Profile</span>
+                      <span className="mu-drawer-card-tag">ID #U-{String(selectedUser.id).padStart(4, '0')}</span>
                     </div>
 
-                    <div className="mu-form-group" style={{ marginBottom: 16 }}>
-                      <label className="mu-form-label">Confirm New Password</label>
+                    <div className="mu-form-group">
+                      <label className="mu-form-label">Full Name *</label>
                       <input
-                        type={showPasswordText ? 'text' : 'password'}
                         className="mu-form-input"
-                        value={confirmPassword}
-                        onChange={e => setConfirmPassword(e.target.value)}
-                        placeholder="Re-enter password"
+                        value={editName}
+                        onChange={e => setEditName(e.target.value)}
+                        placeholder="Enter full legal name"
                       />
                     </div>
 
-                    <button
-                      className="mu-btn-edit"
-                      onClick={handleChangePassword}
-                      disabled={passwordLoading || !newPassword}
-                      style={{ width: '100%' }}
-                    >
-                      {passwordLoading ? (
-                        <><RiLoader4Line size={16} className="spin-anim" /> Updating...</>
-                      ) : (
-                        <><RiCheckLine size={16} /> Update Password</>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {viewMode === 'delete' && (
-                <div>
-                  <div 
-                    style={{ 
-                      background: 'var(--danger-bg)', 
-                      border: '1px solid rgba(239, 68, 68, 0.2)', 
-                      borderRadius: 12, 
-                      padding: 24, 
-                      textAlign: 'center', 
-                      marginBottom: 24 
-                    }}
-                  >
-                    <div 
-                      style={{ 
-                        width: 48, 
-                        height: 48, 
-                        background: 'rgba(239, 68, 68, 0.1)', 
-                        color: 'var(--danger)', 
-                        borderRadius: '50%', 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        justifyContent: 'center', 
-                        margin: '0 auto 16px' 
-                      }}
-                    >
-                      <RiAlertLine size={24} />
+                    <div className="mu-form-row-2">
+                      <div className="mu-form-group">
+                        <label className="mu-form-label">Phone Number</label>
+                        <input
+                          className="mu-form-input"
+                          value={editPhone}
+                          onChange={e => setEditPhone(e.target.value)}
+                          placeholder="10-digit mobile"
+                          maxLength={10}
+                        />
+                      </div>
+                      <div className="mu-form-group">
+                        <label className="mu-form-label">Email Address</label>
+                        <input
+                          type="email"
+                          className="mu-form-input"
+                          value={editEmail}
+                          onChange={e => setEditEmail(e.target.value)}
+                          placeholder="member@example.com"
+                        />
+                      </div>
                     </div>
-                    <h3 style={{ margin: '0 0 8px', color: 'var(--danger)', fontSize: 18, fontWeight: 800 }}>
-                      Delete User?
-                    </h3>
-                    <p style={{ margin: 0, color: 'var(--text)', fontSize: 13, lineHeight: 1.5 }}>
-                      This will permanently remove <strong>{selectedUser.name || selectedUser.nickname || 'this user'}</strong> from the system. This action cannot be undone.
-                    </p>
-                  </div>
-                  <div style={{ display: 'flex', gap: 12 }}>
-                    <button 
-                      className="mu-btn-cancel" 
-                      style={{ flex: 1 }} 
-                      onClick={() => setViewMode('view')}
-                      disabled={deleteLoading}
-                    >
-                      Cancel
-                    </button>
-                    <button 
-                      className="mu-btn-delete" 
-                      style={{ flex: 1 }} 
-                      onClick={deleteUser}
-                      disabled={deleteLoading}
-                    >
-                      {deleteLoading ? (
-                        <><RiLoader4Line size={16} className="spin-anim" /> Deleting...</>
-                      ) : (
-                        <><RiDeleteBinLine size={16} /> Delete User</>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              )}
 
+                    <div className="mu-form-row-2">
+                      <div className="mu-form-group">
+                        <label className="mu-form-label">Nickname / Handle</label>
+                        <input
+                          className="mu-form-input"
+                          value={editNickname}
+                          onChange={e => setEditNickname(e.target.value)}
+                          placeholder="Optional handle"
+                        />
+                      </div>
+                      <div className="mu-form-group">
+                        <label className="mu-form-label">Account Role</label>
+                        <select
+                          className="mu-form-select"
+                          value={editRole}
+                          onChange={e => setEditRole(e.target.value)}
+                        >
+                          <option value="user">Member (User)</option>
+                          <option value="admin">System Admin</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="mu-form-row-2">
+                      <div className="mu-form-group">
+                        <label className="mu-form-label">Date of Birth</label>
+                        <input
+                          type="date"
+                          className="mu-form-input"
+                          value={editDob}
+                          onChange={e => {
+                            const val = e.target.value;
+                            setEditDob(val);
+                            if (val && val.length >= 4) {
+                              setEditYear(val.substring(0, 4));
+                            }
+                          }}
+                        />
+                      </div>
+                      <div className="mu-form-group">
+                        <label className="mu-form-label">Year of Birth (Default PIN)</label>
+                        <input
+                          className="mu-form-input"
+                          value={editYear}
+                          onChange={e => setEditYear(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                          placeholder="YYYY"
+                          maxLength={4}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="mu-drawer-form-footer">
+                      <button
+                        type="button"
+                        className="mu-btn-cancel"
+                        onClick={() => switchDrawerTab('view')}
+                        disabled={editLoading}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="mu-btn-primary-dark"
+                        onClick={saveEdit}
+                        disabled={editLoading}
+                      >
+                        {editLoading ? (
+                          <><RiLoader4Line size={15} className="spin-anim" /> Saving Changes...</>
+                        ) : (
+                          <><RiCheckLine size={15} /> Save Changes</>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {viewMode === 'password' && (
+                  <>
+                    {/* Reset to Year of Birth Card */}
+                    <div className="mu-drawer-card">
+                      <div className="mu-drawer-card-head">
+                        <span>Quick Reset to Birth Year</span>
+                        <span className="mu-drawer-card-tag tabular">YOB: {resolvedYob}</span>
+                      </div>
+                      <p className="mu-drawer-helper-text">
+                        Reverts this member&apos;s login password to their 4-digit birth year (<strong>{resolvedYob}</strong>).
+                      </p>
+
+                      {inlineConfirm === 'resetPassword' ? (
+                        <div className="mu-inline-confirm" style={{ marginTop: 10 }}>
+                          <div className="mu-inline-confirm-text">
+                            <strong>Confirm password reset to {resolvedYob}?</strong>
+                          </div>
+                          <div className="mu-inline-confirm-actions">
+                            <button
+                              type="button"
+                              className="mu-inline-btn secondary"
+                              onClick={() => setInlineConfirm(null)}
+                              disabled={resetLoading}
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className="mu-inline-btn primary"
+                              onClick={executeResetPassword}
+                              disabled={resetLoading}
+                            >
+                              {resetLoading ? <><RiLoader4Line size={13} className="spin-anim" /> Resetting...</> : 'Confirm Reset'}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="mu-btn-outline-dark"
+                          onClick={() => setInlineConfirm('resetPassword')}
+                          disabled={resetLoading}
+                        >
+                          <RiKeyLine size={14} />
+                          <span>Reset Password to {resolvedYob}</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Custom Password Form */}
+                    <div className="mu-drawer-card">
+                      <div className="mu-drawer-card-head">
+                        <span>Set Custom Password</span>
+                        <span className="mu-drawer-card-tag">Min 4 chars</span>
+                      </div>
+
+                      <div className="mu-form-group" style={{ marginBottom: 12 }}>
+                        <label className="mu-form-label">New Password</label>
+                        <div style={{ position: 'relative' }}>
+                          <input
+                            type={showPasswordText ? 'text' : 'password'}
+                            className="mu-form-input"
+                            value={newPassword}
+                            onChange={e => setNewPassword(e.target.value)}
+                            placeholder="Enter at least 4 characters"
+                            style={{ paddingRight: 38 }}
+                          />
+                          <button
+                            type="button"
+                            className="mu-pw-eye-btn"
+                            onClick={() => setShowPasswordText(!showPasswordText)}
+                            title={showPasswordText ? 'Hide password' : 'Show password'}
+                          >
+                            {showPasswordText ? <RiEyeOffLine size={15} /> : <RiEyeLine size={15} />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="mu-form-group" style={{ marginBottom: 14 }}>
+                        <label className="mu-form-label">Confirm New Password</label>
+                        <input
+                          type={showPasswordText ? 'text' : 'password'}
+                          className="mu-form-input"
+                          value={confirmPassword}
+                          onChange={e => setConfirmPassword(e.target.value)}
+                          placeholder="Re-enter new password"
+                        />
+                        {confirmPassword && (
+                          <span className={`mu-pw-match-hint ${newPassword === confirmPassword ? 'match' : 'mismatch'}`}>
+                            {newPassword === confirmPassword ? 'Passwords match' : 'Passwords do not match'}
+                          </span>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="mu-btn-primary-dark"
+                        onClick={handleChangePassword}
+                        disabled={passwordLoading || newPassword.length < 4 || newPassword !== confirmPassword}
+                        style={{ width: '100%' }}
+                      >
+                        {passwordLoading ? (
+                          <><RiLoader4Line size={15} className="spin-anim" /> Updating Password...</>
+                        ) : (
+                          <><RiCheckLine size={15} /> Update Password</>
+                        )}
+                      </button>
+                    </div>
+                  </>
+                )}
+
+                {viewMode === 'delete' && (
+                  <div className="mu-delete-card">
+                    <div className="mu-delete-icon-wrap">
+                      <RiAlertLine size={22} />
+                    </div>
+                    <h3 className="mu-delete-title">Delete Member Account?</h3>
+                    <p className="mu-delete-desc">
+                      You are about to remove <strong>{selectedUser.name || selectedUser.nickname || 'this user'}</strong> (#U-{String(selectedUser.id).padStart(4, '0')}) from active member records. This action cannot be undone from the admin panel.
+                    </p>
+                    <div className="mu-delete-summary">
+                      <div><span>Phone</span><strong>{selectedUser.phone || '--'}</strong></div>
+                      <div><span>Enrolled Groups</span><strong>{getRealGroupCount(selectedUser)}</strong></div>
+                    </div>
+                    <div className="mu-drawer-form-footer" style={{ marginTop: 18 }}>
+                      <button
+                        type="button"
+                        className="mu-btn-cancel"
+                        onClick={() => switchDrawerTab('view')}
+                        disabled={deleteLoading}
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        type="button"
+                        className="mu-btn-delete"
+                        style={{ flex: 1 }}
+                        onClick={deleteUser}
+                        disabled={deleteLoading}
+                      >
+                        {deleteLoading ? (
+                          <><RiLoader4Line size={15} className="spin-anim" /> Deleting...</>
+                        ) : (
+                          <><RiDeleteBinLine size={15} /> Confirm Delete</>
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ── Add Member Modal ── */}
       {showAddModal && (

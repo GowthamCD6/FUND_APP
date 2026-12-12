@@ -19,8 +19,12 @@ const MAX_MEMBERS = 20;
 
 const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = false }) => {
   const [allUsers, setAllUsers] = useState([]);
+  const [allUsersLoading, setAllUsersLoading] = useState(true);
+  const [allUsersError, setAllUsersError] = useState('');
   const [groupMembers, setGroupMembers] = useState([]);
-  const [membersLoading, setMembersLoading] = useState(false);
+  const [membersLoading, setMembersLoading] = useState(true);
+  const [membersError, setMembersError] = useState('');
+  const [isAddingMembers, setIsAddingMembers] = useState(false);
   const [updatingPrizeUserId, setUpdatingPrizeUserId] = useState(null);
   
   // Member picker modal states
@@ -31,62 +35,112 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
   // Notification notice
   const [notice, setNotice] = useState(null); // { text, success }
 
-  // Load all users on mount
-  useEffect(() => {
-    const loadAllUsers = async () => {
-      try {
-        const res = await makeRequest('/admin/users/getAllUsers');
-        const data = await safeJson(res);
-        if (res.ok && data?.success) {
-          setAllUsers(data.data || []);
-        }
-      } catch (err) {
-        console.error('Failed to load users', err);
-      }
-    };
-    loadAllUsers();
+  const memberLimit = Math.max(1, Number(group?.totalMembers) || MAX_MEMBERS);
+
+  const fetchAvailableUsers = useCallback(async () => {
+    const res = await makeRequest('/admin/users/getAllUsers');
+    const data = await safeJson(res);
+    if (!res.ok || !data?.success) throw new Error(data?.message || 'Unable to load available users.');
+    return Array.isArray(data.data) ? data.data : [];
   }, []);
 
-  // Load group members when modal opens or group changes
-  const loadGroupMembers = useCallback(async () => {
-    if (!group?.id) return;
-    setMembersLoading(true);
-    setNotice(null);
-    try {
-      const res = await makeRequest(`/admin/groups/getMembers?groupId=${group.id}`);
-      const data = await safeJson(res);
-      if (res.ok && data?.success) {
-        const mems = data.members || data.data || [];
-        setGroupMembers(mems);
-        if (typeof onMembersUpdate === 'function') {
-          onMembersUpdate(group.id, mems.length, mems);
+  useEffect(() => {
+    let isCurrent = true;
+    fetchAvailableUsers()
+      .then(users => {
+        if (isCurrent) {
+          setAllUsers(users);
+          setAllUsersError('');
         }
-      } else {
-        setGroupMembers([]);
-      }
+      })
+      .catch(err => {
+        console.error('Failed to load users', err);
+        if (isCurrent) setAllUsersError(err.message || 'Unable to load available users.');
+      })
+      .finally(() => {
+        if (isCurrent) setAllUsersLoading(false);
+      });
+    return () => { isCurrent = false; };
+  }, [fetchAvailableUsers]);
+
+  const retryAvailableUsers = async () => {
+    setAllUsersLoading(true);
+    setAllUsersError('');
+    try {
+      setAllUsers(await fetchAvailableUsers());
+    } catch (err) {
+      console.error('Failed to load users', err);
+      setAllUsersError(err.message || 'Unable to load available users.');
+    } finally {
+      setAllUsersLoading(false);
+    }
+  };
+
+  // Load group members when modal opens or group changes
+  const groupId = group?.id;
+  const fetchGroupMembers = useCallback(async () => {
+    if (!groupId) return [];
+    const res = await makeRequest(`/admin/groups/getMembers?groupId=${groupId}`);
+    const data = await safeJson(res);
+    if (!res.ok || !data?.success) throw new Error(data?.message || "Unable to load this group's members.");
+    const records = data.members || data.data || [];
+    return records.map(member => ({
+      ...member,
+      name: member.name || member.nickname || member.nick_name || member.user_name || 'Unnamed',
+      hasWonAuction: Boolean(member.hasWonAuction || member.has_taken_auction_amount),
+      amountTaken: member.amountTaken ?? member.amount_taken ?? member.auction_amount_taken ?? null,
+    }));
+  }, [groupId]);
+
+  const applyLoadedMembers = useCallback((members) => {
+    setGroupMembers(members);
+    setMembersError('');
+    if (typeof onMembersUpdate === 'function') {
+      onMembersUpdate(groupId, members.length, members);
+    }
+  }, [groupId, onMembersUpdate]);
+
+  useEffect(() => {
+    if (!isOpen || !groupId) return undefined;
+    let isCurrent = true;
+    fetchGroupMembers()
+      .then(members => {
+        if (isCurrent) applyLoadedMembers(members);
+      })
+      .catch(err => {
+        console.error('Failed to load group members', err);
+        if (isCurrent) {
+          setGroupMembers([]);
+          setMembersError(err.message || "Unable to load this group's members.");
+        }
+      })
+      .finally(() => {
+        if (isCurrent) setMembersLoading(false);
+      });
+    return () => { isCurrent = false; };
+  }, [isOpen, groupId, fetchGroupMembers, applyLoadedMembers]);
+
+  const retryGroupMembers = async () => {
+    setMembersLoading(true);
+    setMembersError('');
+    try {
+      applyLoadedMembers(await fetchGroupMembers());
     } catch (err) {
       console.error('Failed to load group members', err);
-      setGroupMembers([]);
+      setMembersError(err.message || "Unable to load this group's members.");
     } finally {
       setMembersLoading(false);
     }
-  }, [group?.id]);
-
-  useEffect(() => {
-    if (isOpen && group?.id) {
-      loadGroupMembers();
-    } else {
-      setGroupMembers([]);
-      setNotice(null);
-    }
-  }, [isOpen, group?.id, loadGroupMembers]);
+  };
 
   // Handle member addition
   const confirmAddMembers = async () => {
+    if (isAddingMembers) return;
     if (selectedMembers.length === 0) {
       alert('Please select at least one member to add.');
       return;
     }
+    setIsAddingMembers(true);
     try {
       setNotice(null);
       const res = await makeRequest('/admin/groups/addMembers', {
@@ -115,6 +169,8 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
       setNotice({ text: 'Members added successfully', success: true });
     } catch (err) {
       setNotice({ text: err?.message || 'Failed to add members', success: false });
+    } finally {
+      setIsAddingMembers(false);
     }
   };
 
@@ -130,7 +186,8 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
       const data = await safeJson(res);
       if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to remove');
       
-      const updatedMembers = groupMembers.filter(m => m.userId !== (member.userId || member.id));
+      const memberId = String(member.userId || member.id);
+      const updatedMembers = groupMembers.filter(m => String(m.userId || m.id) !== memberId);
       setGroupMembers(updatedMembers);
       
       if (typeof onMembersUpdate === 'function') {
@@ -204,8 +261,8 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
 
   // Memoized lists of available users
   const usersNotInGroup = useMemo(() => {
-    const existing = new Set(groupMembers.map(m => m.userId));
-    return allUsers.filter(u => !existing.has(u.id));
+    const existing = new Set(groupMembers.map(m => String(m.userId || m.id)));
+    return allUsers.filter(u => !existing.has(String(u.id)));
   }, [allUsers, groupMembers]);
 
   const filteredAvailableUsers = useMemo(() => {
@@ -241,7 +298,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
         <div className="mg2-stat-card available-slots">
           <div className="mg2-stat-content">
             <RiUserAddLine size={18} color="#F59E0B" />
-            <span className="mg2-stat-count">{Math.max(0, MAX_MEMBERS - groupMembers.length)}</span>
+            <span className="mg2-stat-count">{Math.max(0, memberLimit - groupMembers.length)}</span>
           </div>
           <span className="mg2-stat-label">Available Slots</span>
         </div>
@@ -254,10 +311,18 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
             <RiLoader4Line size={28} className="spin-anim" />
           </div>
         ) : groupMembers.length === 0 ? (
+          membersError ? (
+            <div className="mg2-inline-error" role="alert">
+              <RiAlertLine size={18} />
+              <span>{membersError}</span>
+              <button type="button" onClick={retryGroupMembers}>Retry</button>
+            </div>
+          ) : (
           <div style={{ textAlign: 'center', padding: '32px 0', color: '#64748b' }}>
             <RiGroupLine size={40} color="#cbd5e1" style={{ marginBottom: 12 }} />
             <p style={{ margin: 0, fontSize: 14 }}>No members registered in this group yet.</p>
           </div>
+          )
         ) : (
           groupMembers.map(m => (
             <div key={m.userId || m.id} className="mg2-mem-row" style={{ alignItems: 'flex-start', padding: '12px 14px' }}>
@@ -350,7 +415,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
       <div style={{ paddingTop: 12, borderTop: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <button
           className="mg2-dashed-add-btn"
-          disabled={groupMembers.length >= MAX_MEMBERS}
+          disabled={groupMembers.length >= memberLimit}
           onClick={() => {
             setSearchMembers('');
             setSelectedMembers([]);
@@ -361,9 +426,9 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
           <span>Add Members</span>
         </button>
         
-        {groupMembers.length >= MAX_MEMBERS && (
+        {groupMembers.length >= memberLimit && (
           <p className="mg2-limit-reached-txt">
-            This group has reached its maximum of {MAX_MEMBERS} members.
+            This group has reached its capacity of {memberLimit} members.
           </p>
         )}
 
@@ -422,7 +487,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
                   className="mg2-picker-select-all-btn"
                   onClick={() => {
                     const currentCount = groupMembers.length;
-                    const slots = MAX_MEMBERS - currentCount;
+                    const slots = memberLimit - currentCount;
                     if (filteredAvailableUsers.length > slots) {
                       alert(`Limit Reached: You can only add ${slots} more member(s). Only the first ${slots} members will be selected.`);
                       setSelectedMembers(filteredAvailableUsers.slice(0, slots));
@@ -438,26 +503,34 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
 
             {/* Scrollable list of available users */}
             <div className="mg2-picker-list">
-              {filteredAvailableUsers.length === 0 ? (
+              {allUsersLoading ? (
+                <div className="mg2-picker-empty"><RiLoader4Line size={24} className="spin-anim" /><p>Loading available users...</p></div>
+              ) : allUsersError ? (
+                <div className="mg2-picker-empty mg2-picker-error" role="alert">
+                  <RiAlertLine size={24} />
+                  <p>{allUsersError}</p>
+                  <button type="button" onClick={retryAvailableUsers}>Retry loading users</button>
+                </div>
+              ) : filteredAvailableUsers.length === 0 ? (
                 <div className="mg2-picker-empty">
                   <RiGroupLine size={32} color="#cbd5e1" style={{ marginBottom: 8 }} />
                   <p style={{ margin: 0 }}>{searchMembers ? 'No members match search' : 'No available members to add'}</p>
                 </div>
               ) : (
                 filteredAvailableUsers.map(u => {
-                  const isSelected = selectedMembers.some(m => m.id === u.id);
+                  const isSelected = selectedMembers.some(m => String(m.id) === String(u.id));
                   return (
                     <div
                       key={u.id}
                       className={`mg2-picker-item ${isSelected ? 'selected' : ''}`}
                       onClick={() => {
                         if (isSelected) {
-                          setSelectedMembers(prev => prev.filter(m => m.id !== u.id));
+                          setSelectedMembers(prev => prev.filter(m => String(m.id) !== String(u.id)));
                         } else {
                           const currentCount = groupMembers.length;
                           const totalAfterAdd = currentCount + selectedMembers.length + 1;
-                          if (totalAfterAdd > MAX_MEMBERS) {
-                            alert(`Limit Reached: You can only add ${MAX_MEMBERS - currentCount} more member(s).`);
+                          if (totalAfterAdd > memberLimit) {
+                            alert(`Limit Reached: You can only add ${memberLimit - currentCount} more member(s).`);
                             return;
                           }
                           setSelectedMembers(prev => [...prev, u]);
@@ -483,10 +556,10 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
             <div className="mg2-picker-footer">
               <button
                 className="mg2-picker-add-btn"
-                disabled={selectedMembers.length === 0}
+                disabled={selectedMembers.length === 0 || isAddingMembers}
                 onClick={confirmAddMembers}
               >
-                Add {selectedMembers.length > 0 ? `${selectedMembers.length} ` : ''} Member{selectedMembers.length !== 1 ? 's' : ''}
+                {isAddingMembers ? 'Adding members…' : `Add ${selectedMembers.length > 0 ? `${selectedMembers.length} ` : ''} Member${selectedMembers.length !== 1 ? 's' : ''}`}
               </button>
             </div>
           </div>

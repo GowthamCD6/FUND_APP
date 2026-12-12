@@ -59,6 +59,7 @@ const ManageGroups = () => {
   const [currentMonth, setCurrentMonth] = useState(0); // 0 = current month, -1 = prev, etc.
   const [monthlySnapshot, setMonthlySnapshot] = useState(null);
   const [snapshotLoading, setSnapshotLoading] = useState(false);
+  const [snapshotError, setSnapshotError] = useState('');
   const [groupMembers, setGroupMembers] = useState([]);
 
   // Modal visibilities & loading states
@@ -92,18 +93,17 @@ const ManageGroups = () => {
   const loadMonthSnapshot = useCallback(async (groupId, offset) => {
     if (!groupId) return;
     setSnapshotLoading(true);
+    setSnapshotError('');
     try {
       const period = getPeriodFromOffset(offset);
       const res = await makeRequest(`/admin/groups/getMonthlySnapshot?groupId=${groupId}&month=${period.month}&year=${period.year}`);
       const data = await safeJson(res);
-      if (res.ok && data?.success) {
-        setMonthlySnapshot(data.data || { payment: null, winner: null });
-      } else {
-        setMonthlySnapshot({ payment: null, winner: null });
-      }
+      if (!res.ok || !data?.success) throw new Error(data?.message || "Unable to load this month's group details.");
+      setMonthlySnapshot(data.data || { payment: null, winner: null });
     } catch (err) {
       console.error('Error fetching snapshot:', err);
-      setMonthlySnapshot({ payment: null, winner: null });
+      setMonthlySnapshot(null);
+      setSnapshotError(err.message || "Unable to load this month's group details.");
     } finally {
       setSnapshotLoading(false);
     }
@@ -225,6 +225,7 @@ const ManageGroups = () => {
         }
 
         return {
+          ...g,
           id: g.id,
           name: g.name || g.group_name || 'Untitled',
           status,
@@ -238,9 +239,10 @@ const ManageGroups = () => {
           createdDate: g.createdDate || g.created_at,
           groupCode: g.groupCode || g.group_code || '',
           completedCycles: completed,
-          collectedAmount: Number(g.collectedAmount) || 0,
-          remainingAmount: Number(g.remainingAmount) || 0,
+          collectedAmount: Number(g.collectedAmount || g.collected_amount) || 0,
+          remainingAmount: Number(g.remainingAmount || g.remaining_amount) || 0,
           currentMonthDisplay: g.currentMonthDisplay || '',
+          nextDueDate: g.nextDueDate || g.next_due_date || null,
         };
       });
       setGroups(mapped);
@@ -277,15 +279,15 @@ const ManageGroups = () => {
 
 
 
-  const handleMembersUpdate = (groupId, newCount, updatedList) => {
+  const handleMembersUpdate = useCallback((groupId, newCount, updatedList) => {
     if (updatedList) {
       setGroupMembers(updatedList);
     } else if (groupId) {
       loadGroupMembers(groupId);
     }
-    setGroups(prev => prev.map(g => g.id === groupId ? { ...g, totalMembers: newCount } : g));
-    setSelectedGroup(prev => prev && prev.id === groupId ? { ...prev, totalMembers: newCount } : prev);
-  };
+    setGroups(prev => prev.map(g => g.id === groupId ? { ...g, currentMembers: newCount } : g));
+    setSelectedGroup(prev => prev && prev.id === groupId ? { ...prev, currentMembers: newCount } : prev);
+  }, [loadGroupMembers]);
 
   // ── Activate group (matches mobile app executeActivation) ──
   const handleActivateGroup = async (groupToActivate) => {
@@ -392,6 +394,14 @@ const ManageGroups = () => {
         String(editData.status || '').toLowerCase() === 'completed'
           ? 'Completed'
           : (String(editData.status || '').toLowerCase().includes('not') ? 'Not Started' : 'Active');
+      const updatedDuration = Number(editData.duration || editData.numberOfUsers);
+      const updatedStart = new Date(`${editData.createdDate}T00:00:00`);
+      const updatedEnd = new Date(
+        updatedStart.getFullYear(),
+        updatedStart.getMonth() + updatedDuration,
+        updatedStart.getDate()
+      );
+      const updatedEndDate = `${updatedEnd.getFullYear()}-${String(updatedEnd.getMonth() + 1).padStart(2, '0')}-${String(updatedEnd.getDate()).padStart(2, '0')}`;
 
       // Update groups in list
       setGroups(prev => prev.map(g => g.id === selectedGroup.id ? {
@@ -399,10 +409,13 @@ const ManageGroups = () => {
         name: editData.groupName,
         groupCode: editData.groupCode || g.groupCode,
         groupAmount: Number(editData.totalAmount),
-        duration: Number(editData.duration || editData.numberOfUsers),
+        monthlyAmount: Number(editData.totalAmount) / updatedDuration,
+        duration: updatedDuration,
         totalMembers: Number(editData.numberOfUsers),
         status: displayStatus,
         startDate: editData.createdDate,
+        createdDate: editData.createdDate,
+        endDate: updatedEndDate,
       } : g));
 
       // Update selectedGroup details
@@ -411,10 +424,13 @@ const ManageGroups = () => {
         name: editData.groupName,
         groupCode: editData.groupCode || prev.groupCode,
         groupAmount: Number(editData.totalAmount),
-        duration: Number(editData.duration || editData.numberOfUsers),
+        monthlyAmount: Number(editData.totalAmount) / updatedDuration,
+        duration: updatedDuration,
         totalMembers: Number(editData.numberOfUsers),
         status: displayStatus,
         startDate: editData.createdDate,
+        createdDate: editData.createdDate,
+        endDate: updatedEndDate,
       }));
 
       setShowEditModal(false);
@@ -806,12 +822,12 @@ const ManageGroups = () => {
       {/* ── Side Panel ───────────────────────────────────── */}
       {selectedGroup && viewMode && (
         <div className="mg2-panel-overlay" onClick={() => { setSelectedGroup(null); setViewMode(null); setNotice(''); }}>
-          <div className="mg2-panel" onClick={e => e.stopPropagation()}>
+          <div className="mg2-panel" role="dialog" aria-modal="true" aria-labelledby="mg2-panel-title" onClick={e => e.stopPropagation()}>
             {/* Panel Header */}
             <div className="mg2-panel-head">
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#030712' }}>{selectedGroup.name}</h3>
+                  <h3 id="mg2-panel-title" style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#030712' }}>{selectedGroup.name}</h3>
                   {selectedGroup.groupCode && (
                     <span className="mg-code-chip">#{selectedGroup.groupCode}</span>
                   )}
@@ -1072,6 +1088,17 @@ const ManageGroups = () => {
                       </div>
                     </div>
                   </div>
+                ) : snapshotError ? (
+                  <div className="mg2-data-error" role="alert">
+                    <RiAlertLine size={18} />
+                    <div>
+                      <strong>Monthly details could not be loaded</strong>
+                      <p>{snapshotError}</p>
+                      <button type="button" onClick={() => loadMonthSnapshot(selectedGroup.id, currentMonth)}>
+                        <RiRefreshLine size={14} /> Try again
+                      </button>
+                    </div>
+                  </div>
                 ) : (
                   <>
                     {/* ── Payment Details Section ── */}
@@ -1222,13 +1249,15 @@ const ManageGroups = () => {
 
 
 
-      <EditModal
-        isOpen={showEditModal}
-        onClose={() => setShowEditModal(false)}
-        initialData={selectedGroup}
-        onSave={handleEditGroupSave}
-        isSaving={isEditSaving}
-      />
+      {showEditModal && (
+        <EditModal
+          isOpen={showEditModal}
+          onClose={() => setShowEditModal(false)}
+          initialData={selectedGroup}
+          onSave={handleEditGroupSave}
+          isSaving={isEditSaving}
+        />
+      )}
 
       <PaymentD
         isOpen={showPaymentModal}

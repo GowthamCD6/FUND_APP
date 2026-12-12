@@ -149,8 +149,16 @@ exports.updateGroup = async (req, res) => {
         }
 
         const nextDuration = duration !== undefined ? Number(duration) : (numberOfUsers !== undefined ? Number(numberOfUsers) : oldGroup.duration);
+        const effectiveDuration = Number.isNaN(nextDuration) ? Number(oldGroup.duration) : nextDuration;
         const nextStatus = status !== undefined ? normalizeStatusForDb(status) : oldGroup.status;
         const nextCode = groupCode !== undefined ? (String(groupCode).trim() || oldGroup.group_code) : oldGroup.group_code;
+        const effectiveStartDate = parsedStartDate || oldGroup.start_date;
+        const nextEndDate = effectiveStartDate && effectiveDuration > 0
+            ? (() => {
+                const start = new Date(effectiveStartDate);
+                return new Date(start.getFullYear(), start.getMonth() + effectiveDuration, start.getDate());
+            })()
+            : null;
 
         const sql = `
             UPDATE \`groups\`
@@ -158,6 +166,7 @@ exports.updateGroup = async (req, res) => {
                 group_amount = ?,
                 total_members = ?,
                 duration = ?,
+                end_date = ?,
                 status = ?,
                 group_code = ?,
                 start_date = ?,
@@ -170,10 +179,11 @@ exports.updateGroup = async (req, res) => {
             groupName || oldGroup.group_name,
             totalAmount !== undefined ? Number(totalAmount) : oldGroup.group_amount,
             numberOfUsers !== undefined ? Number(numberOfUsers) : oldGroup.total_members,
-            Number.isNaN(nextDuration) ? oldGroup.duration : nextDuration,
+            effectiveDuration,
+            nextEndDate,
             nextStatus,
             nextCode,
-            parsedStartDate || oldGroup.start_date,
+            effectiveStartDate,
             adminId ? Number(adminId) : null,
             groupIdNum,
         ];
@@ -189,7 +199,7 @@ exports.updateGroup = async (req, res) => {
             tableName: 'groups',
             recordId: groupIdNum,
             oldValues: oldGroup || null,
-            newValues: { groupName, totalAmount, numberOfUsers, duration: nextDuration, status: nextStatus, groupCode: nextCode, start_date: parsedStartDate }
+            newValues: { groupName, totalAmount, numberOfUsers, duration: effectiveDuration, status: nextStatus, groupCode: nextCode, start_date: effectiveStartDate, end_date: nextEndDate }
         });
 
         return res.status(200).json({ success: true, message: 'Group updated successfully' });

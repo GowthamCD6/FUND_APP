@@ -32,12 +32,27 @@ export const scOf = (s) => SC[String(s).toLowerCase()] || '#6B7280';
 
 
 /* ─── StatusIcon ─────────────────────────────────────────────── */
-export const StatusIcon = ({ status, size = 13 }) => {
+export const StatusIcon = ({ status, size = 13, color }) => {
   const s = String(status).toLowerCase();
   const Icon = s === 'paid' || s === 'completed' || s === 'active' || s === 'ongoing' ? RiCheckLine
     : s === 'overdue' ? RiAlertLine
       : RiTimeLine;
-  return <Icon size={size} color={scOf(s)} />;
+  return <Icon size={size} color={color || scOf(s)} style={{ verticalAlign: 'middle', flexShrink: 0 }} />;
+};
+
+const calculateDaysToNextChit = (groupObj) => {
+  const dateStr = groupObj?.startDate || groupObj?.createdDate;
+  if (!dateStr) return 0;
+  const startDate = new Date(dateStr);
+  if (isNaN(startDate.getTime())) return 0;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const nextChitDate = new Date(today.getFullYear(), today.getMonth(), startDate.getDate());
+  if (today > nextChitDate) {
+    nextChitDate.setMonth(nextChitDate.getMonth() + 1);
+  }
+  const diffDays = Math.ceil((nextChitDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  return Math.max(0, diffDays);
 };
 
 
@@ -88,33 +103,26 @@ const GroupCard = ({ group, onViewMembers }) => {
       {/* Header */}
       <div className="gc-header">
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="mg-header-title-row">
             <h3 className="gc-name" style={{ margin: 0 }}>{group.name}</h3>
-          </div>
-          <div style={{ marginTop: 6, display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-            <span className="gc-badge" style={{ background: color }}>
-              <StatusIcon status={group.status} size={10} />
-              {String(group.status || 'Active').toUpperCase()}
+            <span className="mg-days-pill">
+              Next Chit: {calculateDaysToNextChit(group)} Days
             </span>
-            <span style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: 4, 
-              background: '#eff6ff', 
-              color: '#1d4ed8', 
-              border: '1px solid #bfdbfe', 
-              padding: '2px 8px', 
-              borderRadius: 100, 
-              fontSize: 11, 
-              fontWeight: 700 
-            }}>
-              <RiCalendarLine size={11} /> {group.currentMonthDisplay || (group.duration ? `1st Month of ${group.duration}` : '1st Month')}
+          </div>
+          <div className="mg-header-badges-row">
+            <span className="gc-badge mg-status-pill" style={{ background: color }}>
+              <StatusIcon status={group.status} size={11} color="#ffffff" />
+              <span>{String(group.status || 'Active').toUpperCase()}</span>
+            </span>
+            <span className="mg-month-pill">
+              <RiCalendarLine size={11} />
+              <span>{group.currentMonthDisplay || (group.duration ? `1st Month of ${group.duration}` : '1st Month')}</span>
             </span>
           </div>
         </div>
-        <button 
-          className="gc-arrow-btn" 
-          onClick={(e) => { e.stopPropagation(); onViewMembers(group); }} 
+        <button
+          className="gc-arrow-btn"
+          onClick={(e) => { e.stopPropagation(); onViewMembers(group); }}
           title="View Collections & Members"
         >
           <RiArrowRightSLine size={24} color="#9CA3AF" />
@@ -127,9 +135,11 @@ const GroupCard = ({ group, onViewMembers }) => {
         <div className="mg-card-metrics-grid">
           <div className="mg-metric-item">
             <span className="mg-metric-lbl">
-              <RiGroupLine size={13} color="#64748b" /> Total Members
+              <RiGroupLine size={13} color="#64748b" /> Enrolled Members
             </span>
-            <strong className="mg-metric-val">{group.totalMembers} Members</strong>
+            <strong className="mg-metric-val">
+              {group.currentMembers ?? group.totalMembers ?? 0} / {group.totalMembers || 0} Enrolled
+            </strong>
           </div>
 
           <div className="mg-metric-item">
@@ -214,14 +224,17 @@ const Reports = () => {
         name: g.name || g.group_name || 'Untitled',
         groupCode: g.groupCode || g.group_code || '',
         status: String(g.status || 'Not Started').toLowerCase(),
-        totalMembers: g.totalMembers || g.total_members || 0,
+        totalMembers: Number(g.totalMembers ?? g.total_members ?? 0),
+        currentMembers: Number(g.currentMembers ?? g.current_members ?? g.enrolledMembers ?? g.totalMembers ?? g.total_members ?? 0),
         completedCycles: g.completedCycles || 0,
         duration: g.duration || g.totalCycles || 20,
         groupAmount: g.groupAmount || g.group_amount || 0,
         monthlyAmount: g.monthlyAmount || 0,
         startDate: g.startDate || g.start_date,
         endDate: g.endDate || g.end_date,
+        createdDate: g.createdDate || g.created_at,
         completedDate: g.completedDate,
+        currentMonthDisplay: g.currentMonthDisplay || '',
         collectedAmount: Number(g.collectedAmount || g.collected_amount || 0),
       }));
       setGroups(mapped);
