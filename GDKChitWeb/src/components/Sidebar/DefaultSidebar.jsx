@@ -565,7 +565,7 @@ const DefaultSidebar = () => {
       {/* MAIN VIEWPORT */}
       <main className="admin-viewport">
         {/* TOP COMMAND HEADER */}
-        <header className="admin-topbar">
+        <header className={`admin-topbar ${isAdmin ? '' : 'admin-topbar-member'}`}>
           <div className="admin-topbar-left">
             <button
               type="button"
@@ -579,6 +579,7 @@ const DefaultSidebar = () => {
             </button>
 
             <div className="admin-breadcrumb-area">
+              {!isAdmin && <span className="member-topbar-kicker">MEMBER PORTAL</span>}
               {subpageParent && (
                 <nav className="admin-subpage-crumb" aria-label="Breadcrumb">
                   <button

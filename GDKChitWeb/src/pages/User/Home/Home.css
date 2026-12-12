@@ -1149,26 +1149,18 @@
   position: relative;
   overflow: hidden;
   align-items: center;
-  gap: 24px;
-  padding: clamp(24px, 3vw, 36px);
-  border: 1px solid rgba(201, 168, 93, 0.28);
-  border-radius: 22px;
+  gap: 20px;
+  padding: clamp(24px, 2.6vw, 30px) clamp(24px, 3vw, 36px);
+  border: 1px solid rgba(201, 168, 93, 0.2);
+  border-radius: 19px;
   background:
-    radial-gradient(ellipse at 82% 0%, rgba(196, 160, 83, 0.2), transparent 35%),
-    linear-gradient(118deg, #123222 0%, #1b422e 56%, #28563b 100%);
-  box-shadow: 0 16px 36px rgba(18, 50, 34, 0.13);
+    radial-gradient(ellipse at 96% 0%, rgba(196, 160, 83, 0.12), transparent 32%),
+    linear-gradient(118deg, #153625 0%, #1c412d 58%, #28513a 100%);
+  box-shadow: 0 10px 24px rgba(18, 50, 34, 0.1);
 }
 
 .uh-header::after {
-  position: absolute;
-  top: -110px;
-  right: 24%;
-  width: 280px;
-  height: 280px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 50%;
-  content: "";
-  pointer-events: none;
+  display: none;
 }
 
 .uh-header-left,
@@ -1383,8 +1375,8 @@
   }
 
   .uh-header {
-    padding: 22px 18px;
-    border-radius: 18px;
+    padding: 20px 18px;
+    border-radius: 16px;
   }
 
   .uh-header-left {
