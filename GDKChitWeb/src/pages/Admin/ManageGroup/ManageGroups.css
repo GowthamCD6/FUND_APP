@@ -1269,6 +1269,13 @@
   border-color: #edf1f5;
 }
 
+.mg2-mem-cycle-meta {
+  margin: 5px 0 0;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .mg2-data-error,
 .mg2-inline-error {
   display: flex;

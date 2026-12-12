@@ -365,6 +365,9 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
                 <p className="mg2-mem-phone" style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 4, marginBottom: 0 }}>
                   <RiPhoneLine size={11} /> {m.phone || '--'}
                 </p>
+                {Array.isArray(m.wonCycleNumbers) && m.wonCycleNumbers.length > 0 && (
+                  <p className="mg2-mem-cycle-meta">Auction prize recorded in cycle{m.wonCycleNumbers.length === 1 ? '' : 's'}: {m.wonCycleNumbers.join(', ')}</p>
+                )}
               </div>
               
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>

@@ -15,8 +15,8 @@
 
 /* ─── SIDEBAR CONTAINER ─── */
 .admin-sidebar {
-  width: 270px;
-  min-width: 270px;
+  width: 292px;
+  min-width: 292px;
   height: 100vh;
   background: #ffffff;
   border-right: 1px solid #DCE3DC;
@@ -34,9 +34,10 @@
   min-height: 68px;
   box-sizing: border-box;
   padding: 0 18px;
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   border-bottom: 1px solid #E2E8F0;
   background: #ffffff;
 }
@@ -73,16 +74,18 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  gap: 1px;
+  gap: 2px;
 }
 
 .sidebar-brand-title {
+  font-family: 'Cinzel', 'Newsreader', Georgia, 'Times New Roman', serif;
   font-size: 16.5px;
-  font-weight: 800;
-  color: #0B140E;
-  letter-spacing: -0.015em;
+  font-weight: 700;
+  color: #0D2B22;
+  letter-spacing: 0.055em;
   white-space: nowrap;
   line-height: 1.15;
+  -webkit-font-smoothing: antialiased;
 }
 
 .sidebar-mobile-close-btn {
@@ -106,16 +109,24 @@
 }
 
 @media (max-width: 768px) {
+  .sidebar-brand-header {
+    padding: 0 52px 0 18px;
+  }
+
   .sidebar-mobile-close-btn {
     display: inline-flex;
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
   }
 }
 
 .sidebar-brand-subtitle {
-  font-size: 10.5px;
+  font-size: 9.5px;
   font-weight: 700;
   color: #2E7D32;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.11em;
   text-transform: uppercase;
 }
 
@@ -166,7 +177,7 @@
   border: none;
   background: transparent;
   outline: none;
-  font-size: 12px;
+  font-size: 13px;
   color: #0f172a;
   width: 100%;
 }
@@ -193,7 +204,7 @@
 .sidebar-nav-scroll {
   flex: 1;
   overflow-y: auto;
-  padding: 10px 12px 16px 12px;
+  padding: 8px 10px 12px 10px;
 }
 
 .sidebar-nav-scroll::-webkit-scrollbar {
@@ -214,29 +225,33 @@
 }
 
 .sidebar-nav-group {
-  margin-bottom: 16px;
+  margin-bottom: 8px;
+}
+
+.sidebar-nav-group:last-child {
+  margin-bottom: 0;
 }
 
 .sidebar-group-title {
-  font-size: 11px;
-  font-weight: 800;
+  font-size: 10.5px;
+  font-weight: 700;
   color: #64748B;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 6px 12px 6px 12px;
+  padding: 4px 11px 4px 11px;
 }
 
 .sidebar-nav-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 12px;
+  padding: 8px 11px;
   border-radius: 9px;
   color: #334155;
-  font-size: 14.5px;
+  font-size: 15.5px;
   font-weight: 600;
   text-decoration: none;
-  margin-bottom: 3px;
+  margin-bottom: 2px;
   transition: all 0.15s ease;
   position: relative;
 }
@@ -288,7 +303,7 @@
 }
 
 .sidebar-badge {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 4px;
@@ -338,16 +353,18 @@
 .sidebar-user-avatar {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #1B3322 0%, #2E7D32 100%);
-  color: #ffffff;
+  border-radius: 50%;
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #334155;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: 14.5px;
   flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(27, 51, 34, 0.2);
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.14);
 }
 
 .sidebar-user-details {
@@ -357,7 +374,7 @@
 }
 
 .sidebar-user-name {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: #0f172a;
   white-space: nowrap;
@@ -367,7 +384,7 @@
 }
 
 .sidebar-user-role {
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: #64748b;
   font-weight: 500;
 }
@@ -419,7 +436,7 @@
   box-sizing: border-box;
   background: #ffffff;
   border-bottom: 1px solid #E2E8F0;
-  padding: 0 28px;
+  padding: 0 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -458,27 +475,65 @@
 .admin-breadcrumb-area {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 2px;
+  min-width: 0;
 }
 
-.admin-breadcrumb-trail {
-  display: flex;
+.admin-subpage-crumb {
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 11px;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+  line-height: 1.2;
+}
+
+.admin-crumb-parent-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.admin-crumb-parent-btn:hover {
+  color: #0f172a;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.admin-crumb-sep {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.admin-crumb-current {
+  color: #0f172a;
   font-weight: 700;
-  color: #6B7A6E;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .admin-page-heading {
-  font-size: 20px;
-  font-weight: 800;
-  color: #0B140E;
-  letter-spacing: -0.015em;
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.025em;
   margin: 0;
-  line-height: 1.2;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.admin-page-heading.subpage {
+  font-size: 20px;
 }
 
 /* Topbar Center Search */
@@ -600,13 +655,35 @@
   gap: 6px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #0F172A;
+  color: #0f172a;
+}
+
+.admin-lang-globe {
+  color: #334155;
+  flex-shrink: 0;
+}
+
+.admin-lang-tamil {
+  font-family: 'Noto Sans Tamil', 'Nirmala UI', 'Mukta Malar', 'Tamil Sangam MN', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+}
+
+.admin-lang-eng {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #0f172a;
 }
 
 .admin-notif-btn:hover {
-  background: #F8FAFC;
-  color: #1B3322;
-  border-color: #2E7D32;
+  background: #f8fafc;
+  color: #0f172a;
+  border-color: #cbd5e1;
 }
 
 .admin-notif-badge {
@@ -750,40 +827,51 @@
 
 /* Topbar Admin Profile Chip */
 .admin-topbar-profile {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 9px;
   height: 38px;
   box-sizing: border-box;
-  padding: 0 12px 0 5px;
-  border: 1px solid #E2E8F0;
+  padding: 0 13px 0 4px;
+  border: 1px solid #e2e8f0;
   border-radius: 999px;
   background: #ffffff;
-  transition: all 0.18s ease;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .admin-topbar-profile:hover {
-  border-color: #2E7D32;
-  background: #F8FAFC;
+  border-color: #cbd5e1;
+  background: #f8fafc;
 }
 
 .admin-topbar-avatar {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #1B3322 0%, #2E7D32 100%);
-  color: #ffffff;
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid #334155;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 12px;
   font-weight: 700;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.admin-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .admin-topbar-user-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: #0B140E;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
   letter-spacing: -0.01em;
 }
 
@@ -844,12 +932,17 @@
     display: none;
   }
 
-  .admin-topbar-heading {
-    font-size: 16.5px;
+  .admin-topbar-heading,
+  .admin-page-heading {
+    font-size: 18px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 180px;
+    max-width: 210px;
+  }
+
+  .admin-page-heading.subpage {
+    font-size: 16.5px;
   }
 
   .admin-topbar-right {
@@ -892,9 +985,14 @@
     padding: 0 10px;
   }
 
-  .admin-topbar-heading {
+  .admin-topbar-heading,
+  .admin-page-heading {
+    font-size: 16px;
+    max-width: 155px;
+  }
+
+  .admin-page-heading.subpage {
     font-size: 15px;
-    max-width: 130px;
   }
 
   .admin-topbar-user-name {

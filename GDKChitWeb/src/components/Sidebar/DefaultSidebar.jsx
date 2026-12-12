@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
-import { makeRequest, safeJson } from '../../api/apiClient.js';
+import { makeRequest, safeJson, resolveMediaUrl } from '../../api/apiClient.js';
 import BrandLogo from '../BrandLogo/BrandLogo.jsx';
 import './DefaultSidebar.css';
 import {
@@ -109,6 +109,29 @@ const USER_NAV_GROUPS = [
   }
 ];
 
+/* Sub-page -> Parent page hierarchy map (only shown when inside a sub-page) */
+const SUBPAGE_PARENTS = {
+  '/admin/admintool/device-revocation': { path: '/admin/admintool', title: 'Admin Tools & Logs' },
+  '/admin/admintool/data-export': { path: '/admin/admintool', title: 'Admin Tools & Logs' },
+  '/admin/admintool/otp-requests': { path: '/admin/admintool', title: 'Admin Tools & Logs' },
+  '/admin/admintool/auction-settings': { path: '/admin/admintool', title: 'Admin Tools & Logs' },
+  '/admin/admintool/office-location': { path: '/admin/admintool', title: 'Admin Tools & Logs' },
+  '/admin/block-user': { path: '/admin/admintool', title: 'Admin Tools & Logs' },
+  '/admin/password-management': { path: '/admin/admintool', title: 'Admin Tools & Logs' },
+  '/admin/user-locations': { path: '/admin/admintool', title: 'Admin Tools & Logs' },
+  '/user/profile/account-details': { path: '/user/profile', title: 'Profile Settings' },
+  '/user/profile/link-bank-account': { path: '/user/profile', title: 'Profile Settings' },
+  '/user/profile/identity-verification': { path: '/user/profile', title: 'Profile Settings' },
+  '/user/profile/nominee-details': { path: '/user/profile', title: 'Profile Settings' },
+  '/user/profile/security-permission': { path: '/user/profile', title: 'Profile Settings' },
+  '/user/profile/my-location': { path: '/user/profile', title: 'Profile Settings' },
+  '/user/profile/admin-location': { path: '/user/profile', title: 'Profile Settings' },
+  '/user/profile/privacy-policy': { path: '/user/profile', title: 'Profile Settings' },
+  '/user/profile/help-support': { path: '/user/profile', title: 'Profile Settings' },
+  '/user/profile/otp-requests': { path: '/user/profile', title: 'Profile Settings' },
+  '/user/profile/language-settings': { path: '/user/profile', title: 'Profile Settings' },
+};
+
 /* Page title map */
 const PAGE_TITLES = {
   '/admin/dashboard': 'Dashboard',
@@ -126,6 +149,7 @@ const PAGE_TITLES = {
   '/admin/user-locations': 'Member Geographic Map',
   '/admin/create-group': 'Create New Chit Plan',
   '/admin/admintool': 'Administrative Operations & System Tools',
+  '/admin/admintool/device-revocation': 'Device Access & Session Revocation',
   '/admin/admintool/create-group': 'Create Chit Plan',
   '/admin/admintool/manage-groups': 'Manage Chit Groups',
   '/admin/admintool/manage-users': 'Manage Members',
@@ -156,6 +180,28 @@ const PAGE_TITLES = {
   '/user/profile/help-support': 'Help & Support Desk',
   '/user/profile/otp-requests': 'OTP Requests',
   '/user/profile/language-settings': 'Language Settings',
+};
+
+const ProfileAvatar = ({ user, size = 30, className = 'admin-topbar-avatar' }) => {
+  const [failedSrc, setFailedSrc] = useState('');
+  const rawSrc = user?.profile_image || user?.avatar;
+  const imgSrc = rawSrc ? resolveMediaUrl(rawSrc) : '';
+  const imgFailed = Boolean(imgSrc) && failedSrc === imgSrc;
+
+  return (
+    <div className={className} style={{ width: size, height: size }}>
+      {imgSrc && !imgFailed ? (
+        <img
+          src={imgSrc}
+          alt={user?.name || 'Profile'}
+          className="admin-avatar-img"
+          onError={() => setFailedSrc(imgSrc)}
+        />
+      ) : (
+        <UserIcon size={Math.round(size * 0.54)} strokeWidth={2} />
+      )}
+    </div>
+  );
 };
 
 /* ─── LOCK SCREEN OVERLAY ─── */
@@ -322,6 +368,7 @@ const DefaultSidebar = () => {
 
   const rawHeaderTitle = PAGE_TITLES[location.pathname] || (isAdmin ? 'DK Administration' : 'DK Member Portal');
   const headerTitle = t(rawHeaderTitle);
+  const subpageParent = location.state?.parentPage || SUBPAGE_PARENTS[location.pathname] || null;
 
 
   // Load notifications for admin and user
@@ -400,7 +447,7 @@ const DefaultSidebar = () => {
       >
         <div className="sidebar-nav-item-left">
           <div className="sidebar-nav-icon-wrap">
-            <Icon size={18} strokeWidth={isActive ? 2.3 : 1.8} />
+            <Icon size={19} strokeWidth={isActive ? 2.2 : 1.8} />
           </div>
           <span className="sidebar-nav-label">{item.displayLabel || item.label}</span>
         </div>
@@ -450,7 +497,7 @@ const DefaultSidebar = () => {
             </div>
           ))}
           {navGroups.length === 0 && (
-            <div style={{ padding: '24px 12px', textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
+            <div style={{ padding: '24px 12px', textAlign: 'center', color: '#94a3b8', fontSize: 14 }}>
               {t('No matches for')} "{navSearch}"
             </div>
           )}
@@ -461,9 +508,7 @@ const DefaultSidebar = () => {
       <div className="sidebar-footer">
         <div className="sidebar-user-card">
           <div className="sidebar-user-info-left">
-            <div className="sidebar-user-avatar">
-              {(user?.name || user?.username || 'A').charAt(0).toUpperCase()}
-            </div>
+            <ProfileAvatar user={user} size={36} className="sidebar-user-avatar" />
             <div className="sidebar-user-details">
               <span className="sidebar-user-name">
                 {user?.name || user?.username || (isAdmin ? "Admin User" : "Member")}
@@ -534,12 +579,20 @@ const DefaultSidebar = () => {
             </button>
 
             <div className="admin-breadcrumb-area">
-              <div className="admin-breadcrumb-trail">
-                <span>{isAdmin ? 'ADMINISTRATION' : 'MEMBER PORTAL'}</span>
-                <ChevronRight size={12} color="#94a3b8" />
-                <span>{(location.pathname.split('/').filter(Boolean)[1] || 'OVERVIEW').replace(/-/g, ' ')}</span>
-              </div>
-              <h1 className="admin-page-heading">{headerTitle}</h1>
+              {subpageParent && (
+                <nav className="admin-subpage-crumb" aria-label="Breadcrumb">
+                  <button
+                    type="button"
+                    className="admin-crumb-parent-btn"
+                    onClick={() => navigate(subpageParent.path)}
+                  >
+                    {t(subpageParent.title)}
+                  </button>
+                  <ChevronRight size={12} className="admin-crumb-sep" />
+                  <span className="admin-crumb-current">{headerTitle}</span>
+                </nav>
+              )}
+              <h1 className={`admin-page-heading ${subpageParent ? 'subpage' : ''}`}>{headerTitle}</h1>
             </div>
           </div>
 
@@ -647,24 +700,24 @@ const DefaultSidebar = () => {
               onClick={() => changeLanguage(language === 'en' ? 'ta' : 'en')}
               title={language === 'en' ? 'Switch to தமிழ் (Tamil)' : 'Switch to English'}
             >
-              <Globe size={15} color="#2E7D32" />
-              <span>{language === 'en' ? 'தமிழ்' : 'ENG'}</span>
+              <Globe size={15} className="admin-lang-globe" />
+              <span className={language === 'en' ? 'admin-lang-tamil' : 'admin-lang-eng'}>
+                {language === 'en' ? 'தமிழ்' : 'ENG'}
+              </span>
             </button>
 
             {/* PROFILE CHIP */}
-            <div
+            <button
+              type="button"
               className="admin-topbar-profile"
               onClick={() => navigate(isAdmin ? '/admin/settings' : '/user/profile')}
-              style={{ cursor: 'pointer' }}
               title={t('Profile Settings')}
             >
-              <div className="admin-topbar-avatar">
-                {(user?.name || user?.username || 'A').charAt(0).toUpperCase()}
-              </div>
+              <ProfileAvatar user={user} size={30} className="admin-topbar-avatar" />
               <span className="admin-topbar-user-name">
                 {user?.name || user?.username || (isAdmin ? t("Admin") : t("Member"))}
               </span>
-            </div>
+            </button>
           </div>
         </header>
 

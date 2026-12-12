@@ -153,12 +153,11 @@ exports.updateGroup = async (req, res) => {
         const nextStatus = status !== undefined ? normalizeStatusForDb(status) : oldGroup.status;
         const nextCode = groupCode !== undefined ? (String(groupCode).trim() || oldGroup.group_code) : oldGroup.group_code;
         const effectiveStartDate = parsedStartDate || oldGroup.start_date;
-        const nextEndDate = effectiveStartDate && effectiveDuration > 0
-            ? (() => {
-                const start = new Date(effectiveStartDate);
-                return new Date(start.getFullYear(), start.getMonth() + effectiveDuration, start.getDate());
-            })()
-            : null;
+        let nextEndDate = null;
+        if (effectiveStartDate && effectiveDuration > 0) {
+            const start = new Date(effectiveStartDate);
+            nextEndDate = new Date(start.getFullYear(), start.getMonth() + effectiveDuration, start.getDate());
+        }
 
         const sql = `
             UPDATE \`groups\`

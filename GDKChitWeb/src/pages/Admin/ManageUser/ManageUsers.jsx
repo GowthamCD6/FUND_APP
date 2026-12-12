@@ -1298,7 +1298,9 @@ const ManageUsers = () => {
                           className="mu-action-tile"
                           onClick={() => {
                             closePanel();
-                            navigate('/admin/user-locations');
+                            navigate('/admin/user-locations', {
+                              state: { parentPage: { path: '/admin/manage-users', title: 'Manage Members' } },
+                            });
                           }}
                         >
                           <div className="mu-action-tile-icon">
