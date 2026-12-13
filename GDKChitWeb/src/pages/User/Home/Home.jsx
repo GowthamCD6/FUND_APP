@@ -4,6 +4,7 @@ import { useAuth } from '../../../context/AuthContext.jsx';
 import { useLanguage } from '../../../context/LanguageContext.jsx';
 import { makeRequest } from '../../../api/apiClient.js';
 import Lottie from 'lottie-react';
+import moneyIncreaseGraphAnimation from '../../../animation/UserHome/MoneyIncreaseGraph.json';
 
 import {
   Bell, Landmark, Gavel, Coins, Users, ArrowRight,
@@ -219,7 +220,6 @@ const UserHome = () => {
 
   // State
   const [portfolio, setPortfolio] = useState([]);
-  const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
 
   // Active scheme filter tab
@@ -231,7 +231,6 @@ const UserHome = () => {
   const [showSecurityModal, setShowSecurityModal] = useState(false);
   const [showLanguageModal, setShowLanguageModal] = useState(false);
   const [showComplianceModal, setShowComplianceModal] = useState(false);
-  const [showNotifModal, setShowNotifModal] = useState(false);
 
   // Security Passcode Settings
   const [passcodeEnabled, setPasscodeEnabled] = useState(
@@ -252,18 +251,11 @@ const UserHome = () => {
     const loadDashboardData = async () => {
       setLoading(true);
       try {
-        const [resPort, resNotif] = await Promise.all([
-          makeRequest('/user/portfolio'),
-          makeRequest('/user/notifications')
-        ]);
+        const resPort = await makeRequest('/user/portfolio');
         const dataPort = await resPort.json();
-        const dataNotif = await resNotif.json();
 
         if (dataPort.success && Array.isArray(dataPort.data)) {
           setPortfolio(dataPort.data);
-        }
-        if (dataNotif.success && Array.isArray(dataNotif.data)) {
-          setNotifications(dataNotif.data);
         }
       } catch (err) {
         console.error('Error fetching dashboard data:', err);
@@ -328,6 +320,13 @@ const UserHome = () => {
           <p className="uh-subtitle">{t('Official Member Dashboard • Regulated Chit Savings & Reverse Auctions')}</p>
         </div>
 
+        <LottieComponent
+          className="uh-hero-animation"
+          animationData={moneyIncreaseGraphAnimation}
+          loop
+          aria-hidden="true"
+        />
+
         <div className="uh-header-actions">
           {/* Investment Summary Pill */}
           <div
@@ -342,18 +341,6 @@ const UserHome = () => {
             <ArrowRight size={16} color="#1B3322" />
           </div>
 
-          {/* Notifications Center */}
-          <button
-            className="uh-notif-btn"
-            onClick={() => setShowNotifModal(true)}
-            title={t('Notifications')}
-            aria-label="Notifications"
-          >
-            <Bell size={20} />
-            {notifications.length > 0 && (
-              <span className="uh-notif-dot">{notifications.length}</span>
-            )}
-          </button>
         </div>
       </div>
 
@@ -534,16 +521,13 @@ const UserHome = () => {
       </div>
 
       {/* ── CHIT SCHEMES CATALOG & DETAILED SHOWCASE (PARITY WITH CHITPLANS) ── */}
-      <div className="uh-schemes-section">
+      <section className="uh-schemes-section">
         <div className="uh-schemes-header-row">
           <div>
             <h2 className="uh-section-title" style={{ margin: 0 }}>
               <Award size={20} color="#1B3322" />
               <span>Official 20-Month Chit Schemes</span>
             </h2>
-            <p style={{ margin: '4px 0 0', fontSize: 13, color: '#64748B' }}>
-              Fully audited chit investment cycles regulated under the Reserve Bank of India & Chit Funds Act
-            </p>
           </div>
 
           {/* Scheme Filter Tabs */}
@@ -581,7 +565,6 @@ const UserHome = () => {
                   <article
                     key={plan.id}
                     className="uh-scheme-card"
-                    style={{ '--scheme-accent': plan.badgeColor }}
                   >
                     <SchemeAnimation planId={plan.id} />
                     <div className="uh-scheme-content">
@@ -648,7 +631,7 @@ const UserHome = () => {
             ))}
             </div>
         </div>
-      </div>
+      </section>
 
       {/* ── EXPLORE DK CHITFUNDS (4 CARDS WITH ASSETS) ── */}
       <div>
@@ -749,7 +732,7 @@ const UserHome = () => {
       {/* ── COMMUNITY & TRUST ROW ── */}
       <div className="uh-community-grid">
         {/* WhatsApp Official Channel Card */}
-        <div className="uh-comm-card" style={{ borderLeft: '4px solid #25D366' }}>
+        <div className="uh-comm-card">
           <div className="uh-comm-left">
             <div className="uh-comm-pill" style={{ background: '#DCFCE7', color: '#15803D' }}>
               <Users size={12} />
@@ -773,7 +756,7 @@ const UserHome = () => {
         </div>
 
         {/* Instagram Updates Card */}
-        <div className="uh-comm-card" style={{ borderLeft: '4px solid #E1306C' }}>
+        <div className="uh-comm-card">
           <div className="uh-comm-left">
             <div className="uh-comm-pill" style={{ background: '#FCE7F3', color: '#BE185D' }}>
               <Sparkles size={12} />
@@ -788,7 +771,7 @@ const UserHome = () => {
               target="_blank"
               rel="noopener noreferrer"
               className="uh-comm-btn"
-              style={{ background: '#0F172A', color: '#ffffff' }}
+              style={{ background: '#1B3322', color: '#ffffff' }}
             >
               <span>Follow @DKChitFunds</span>
               <ExternalLink size={14} />
@@ -810,15 +793,15 @@ const UserHome = () => {
           </p>
           <div className="uh-ins-badges-row">
             <div className="uh-ins-item">
-              <CheckCircle2 size={15} color="#4338ca" />
+              <CheckCircle2 size={15} color="#2E7D32" />
               <span>RBI Recognized Compliance</span>
             </div>
             <div className="uh-ins-item">
-              <CheckCircle2 size={15} color="#4338ca" />
+              <CheckCircle2 size={15} color="#2E7D32" />
               <span>100% Auction Transparency</span>
             </div>
             <div className="uh-ins-item">
-              <CheckCircle2 size={15} color="#4338ca" />
+              <CheckCircle2 size={15} color="#2E7D32" />
               <span>Guaranteed On-Time Payout</span>
             </div>
           </div>
@@ -1401,105 +1384,6 @@ const UserHome = () => {
         </div>
       )}
 
-      {/* ============================================================
-          MODAL 6: NOTIFICATIONS & OTP REQUESTS MODAL
-          ============================================================ */}
-      {showNotifModal && (
-        <div className="uh-modal-backdrop" onClick={() => setShowNotifModal(false)}>
-          <div className="uh-modal-sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="uh-modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Bell size={18} color="var(--primary)" />
-                <h3 className="uh-modal-title">Notification Center</h3>
-              </div>
-              <button className="uh-modal-close-btn" onClick={() => setShowNotifModal(false)}>
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="uh-modal-body">
-              {notifications.length > 0 ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  {notifications.map((n, i) => {
-                    const isOtp = n.type === 'otp_request';
-                    return (
-                      <div
-                        key={i}
-                        style={{
-                          padding: 16,
-                          borderRadius: 'var(--radius)',
-                          background: isOtp ? '#eef2ff' : 'var(--surface2)',
-                          border: `1px solid ${isOtp ? '#c7d2fe' : 'var(--border)'}`
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                          <span style={{ fontWeight: 700, fontSize: 14.5, color: isOtp ? '#3730a3' : 'var(--text)' }}>
-                            {n.title}
-                          </span>
-                          {isOtp && (
-                            <span style={{ fontSize: 11, fontWeight: 700, color: '#4f46e5', background: '#e0e7ff', padding: '2px 8px', borderRadius: 10 }}>
-                              OTP AUTH
-                            </span>
-                          )}
-                        </div>
-                        <p style={{ margin: '0 0 10px 0', fontSize: 13, color: isOtp ? '#4338ca' : 'var(--muted)', lineHeight: 1.5 }}>
-                          {n.message}
-                        </p>
-                        {isOtp && (
-                          <button
-                            onClick={() => {
-                              setShowNotifModal(false);
-                              navigate('/user/profile/otp-requests');
-                            }}
-                            style={{
-                              padding: '6px 14px',
-                              background: '#4f46e5',
-                              color: '#ffffff',
-                              border: 'none',
-                              borderRadius: 'var(--radius-sm)',
-                              fontSize: 12.5,
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: 6
-                            }}
-                          >
-                            <span>Tap to View OTP Code</span>
-                            <ArrowRight size={13} />
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--muted)' }}>
-                  <Bell size={40} color="var(--subtle)" style={{ margin: '0 auto 12px' }} />
-                  <p style={{ margin: 0, fontSize: 14.5, fontWeight: 600 }}>No unread notifications at this time.</p>
-                </div>
-              )}
-            </div>
-
-            <div className="uh-modal-footer">
-              <button
-                style={{
-                  padding: '9px 18px',
-                  background: 'var(--surface)',
-                  border: '1px solid var(--border)',
-                  borderRadius: 'var(--radius)',
-                  fontWeight: 600,
-                  fontSize: 13.5,
-                  cursor: 'pointer'
-                }}
-                onClick={() => setShowNotifModal(false)}
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

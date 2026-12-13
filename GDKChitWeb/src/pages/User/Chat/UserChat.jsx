@@ -11,20 +11,20 @@ const UserChat = () => {
   return (
     <div className={`chat-container ${selectedChat ? 'has-selected-chat' : ''}`}>
       <div className="chat-sidebar">
-        <ChatList 
-          onSelectChat={setSelectedChat} 
-          selectedChatId={selectedChat?.chatId} 
+        <ChatList
+          onSelectChat={setSelectedChat}
+          selectedChatId={selectedChat?.chatId}
         />
       </div>
       <div className="chat-main">
         {selectedChat ? (
-          <ChatScreen 
-            chat={selectedChat} 
-            onBack={() => setSelectedChat(null)} 
+          <ChatScreen
+            chat={selectedChat}
+            onBack={() => setSelectedChat(null)}
           />
         ) : (
           <div className="chat-empty-state">
-            <div style={{ width: '180px', height: '180px', marginBottom: '10px' }}>
+            <div className="chat-empty-lottie">
               {React.createElement(Lottie.default || Lottie, {
                 animationData: messageAnimation,
                 loop: true

@@ -183,7 +183,7 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
                   <span className="chat-item-name">
                     {chat.name}
                     {chat.isBot && (
-                      <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, padding: '1px 6px', borderRadius: 6, background: '#EDE9FE', color: '#6B46C1', verticalAlign: 'middle' }}>
+                      <span className="chat-bot-badge">
                         BOT
                       </span>
                     )}

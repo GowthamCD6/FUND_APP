@@ -5,11 +5,10 @@ import { parseChatTimestampMs } from '../../../../utils/chatSortUtils.js';
 import {
   Users as RiGroupLine, User as RiUserLine, Bot as RiBotLine, MoreVertical as RiMore2Fill,
   Check as RiCheckLine, CheckCheck as RiCheckCheckLine,
-  Star as RiStarLine, Trash2 as RiDeleteBinLine, Info as RiInformationLine,
+  RefreshCw as RiRefreshLine, Trash2 as RiDeleteBinLine, Info as RiInformationLine,
   Search as RiSearchLine, Plus as RiPlusLine, Smile as RiSmileLine,
   X as RiCloseLine, ArrowLeft as RiArrowLeftLine, Send as RiSendLine,
-  Image as RiImageLine, FileText as RiFileTextLine, Download as RiDownloadLine,
-  Paperclip as RiPaperclipLine
+  Image as RiImageLine, FileText as RiFileTextLine, Download as RiDownloadLine
 } from 'lucide-react';
 
 const EMOJIS = ['👍', '❤️', '😊', '🙏', '🔥', '🎉', '💰', '💵', '💳', '✅', '⚠️', '🤝', '👏', '⭐', '📍', '📞'];
@@ -288,7 +287,16 @@ const ChatScreen = ({ chat, onBack }) => {
 
       {/* Header */}
       <div className="chat-screen-header">
-        <div className="chat-screen-header-info" onClick={() => { if (chat.isGroup) { fetchGroupMembers(); setShowGroupInfo(true); } }}>
+        <div className="chat-screen-header-left">
+          <button
+            type="button"
+            className="chat-mobile-back-btn"
+            onClick={onBack}
+            aria-label="Back to conversations"
+          >
+            <RiArrowLeftLine size={18} />
+          </button>
+          <div className="chat-screen-header-info" onClick={() => { if (chat.isGroup) { fetchGroupMembers(); setShowGroupInfo(true); } }}>
           <div className="chat-screen-avatar">
             {chat.chatAvatar && typeof chat.chatAvatar === 'string' && (chat.chatAvatar.startsWith('http') || chat.chatAvatar.startsWith('/uploads')) ? (
               <img 
@@ -321,9 +329,10 @@ const ChatScreen = ({ chat, onBack }) => {
           </div>
           <div>
             <h3 className="chat-screen-name">{chat.chatName}</h3>
-            <span className="chat-screen-status">
-              {chat.isBot ? 'Automated Alerts Bot' : chat.isGroup ? `${groupMembers.length || 'Chit'} members` : 'online'}
-            </span>
+              <span className="chat-screen-status">
+                {chat.isBot ? 'Automated Alerts Bot' : chat.isGroup ? `${groupMembers.length || 'Chit'} members` : 'online'}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -361,7 +370,7 @@ const ChatScreen = ({ chat, onBack }) => {
                     </button>
                   )}
                   <button className="chat-dropdown-item" onClick={() => { setShowDropdown(false); loadMessages(true); }}>
-                    <RiStarLine size={16} style={{ color: '#F59E0B' }} /> Refresh Chat
+                    <RiRefreshLine size={15} style={{ color: '#2E7D32' }} /> Refresh Chat
                   </button>
                   <button className="chat-dropdown-item danger" onClick={() => { setShowDropdown(false); setMessages([]); }}>
                     <RiDeleteBinLine size={16} /> Clear Messages
@@ -420,7 +429,7 @@ const ChatScreen = ({ chat, onBack }) => {
                       <span className="chat-message-time">{formatTime(msg.timestamp)}</span>
                       {msg.sender === 'user' && (
                         msg.status === 'read' 
-                          ? <RiCheckCheckLine size={14} color="#60a5fa" style={{ marginLeft: 2 }} title="Read" />
+                          ? <RiCheckCheckLine size={14} color="#86EFAC" style={{ marginLeft: 2 }} title="Read" />
                           : msg.status === 'delivered'
                             ? <RiCheckCheckLine size={14} color="rgba(255,255,255,0.7)" style={{ marginLeft: 2 }} title="Delivered" />
                             : <RiCheckLine size={14} color="rgba(255,255,255,0.7)" style={{ marginLeft: 2 }} title="Sent" />
@@ -478,8 +487,8 @@ const ChatScreen = ({ chat, onBack }) => {
             onClick={() => fileInputRef.current?.click()} 
             style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, background: 'none', border: 'none', cursor: 'pointer', color: '#1B3322', fontSize: 12, fontWeight: 600 }}
           >
-            <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#EFF6FF', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <RiFileTextLine size={20} color="#2563EB" />
+            <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#EBF3ED', border: '1px solid #C8DEC9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <RiFileTextLine size={20} color="#1B3322" />
             </div>
             <span>Document</span>
           </button>
@@ -489,8 +498,9 @@ const ChatScreen = ({ chat, onBack }) => {
       {/* Bottom Message Input Bar */}
       <div className="chat-screen-footer-area">
         {chat.isBot || chat.isReadOnly ? (
-          <div style={{ textAlign: 'center', padding: '12px 16px', fontSize: 13, color: '#6B7280', background: '#F9FAFB', borderRadius: 12, border: '1px solid #E5E7EB' }}>
-            🤖 Automated alerts channel • Use <strong>Admin Support</strong> if you need help from our team.
+          <div className="chat-readonly-banner">
+            <RiBotLine size={16} />
+            <span>Automated alerts channel · Use <strong>Admin Support</strong> if you need help from our team.</span>
           </div>
         ) : (
         <form className="chat-screen-input-wrapper" onSubmit={handleSendMessage}>
@@ -556,7 +566,7 @@ const ChatScreen = ({ chat, onBack }) => {
                     <img src={chat.chatAvatar} alt="group avatar" className="group-info-avatar-img" />
                   ) : (
                     <div className="group-info-avatar-placeholder">
-                      <RiGroupLine size={60} color="#1E40AF" />
+                      <RiGroupLine size={56} color="#1B3322" />
                     </div>
                   )}
                 </div>

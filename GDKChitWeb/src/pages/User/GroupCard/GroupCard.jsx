@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
+import { formatDate } from '../../../utils/formatters.js';
 import {
   Landmark, ArrowLeft, Calendar, CircleDollarSign, TrendingUp, CheckCircle2,
-  Clock, AlertTriangle, Printer, Layers, ChevronRight, Award, Loader2,
-  Users, Coins, Eye, ShieldCheck, RefreshCw, Building2, Sparkles,
+  Clock, Printer, Layers, ChevronRight, Award, Loader2,
+  Users, Coins, ShieldCheck, RefreshCw, Building2,
   FileText, Search, X
 } from 'lucide-react';
 import './GroupCard.css';
@@ -97,7 +98,6 @@ const GroupCard = () => {
             
             // Check lookup in raw dictionary
             const item = raw[mKey] || raw[monthNum] || raw[`month_${monthNum}`] || raw[i] || {};
-            const isPast = monthNum <= curMonth;
 
             const cycleMonthName = cycleDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
 
@@ -289,14 +289,25 @@ const GroupCard = () => {
   // ── Loading Screen ──
   if (loadingGroups) {
     return (
-      <div className="gc-container" style={{ textAlign: 'center', padding: '80px 20px' }}>
-        <Loader2 size={38} className="gc-spin" color="#2E7D32" style={{ margin: '0 auto 16px' }} />
-        <h3 style={{ margin: 0, color: '#0B140E', fontSize: 18, fontWeight: 700 }}>
-          Loading Your Chit Cards...
-        </h3>
-        <p style={{ margin: '6px 0 0', color: '#64748b', fontSize: 13 }}>
-          Fetching active chit passbooks from central ledger
-        </p>
+      <div className="gc-container">
+        <div className="gc-kpi-grid compact">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="gc-kpi-card compact gc-skeleton-card">
+              <div className="gc-sk-line sm" />
+              <div className="gc-sk-line lg" />
+              <div className="gc-sk-line md" />
+            </div>
+          ))}
+        </div>
+        <div className="gc-cards-grid">
+          {[1, 2].map((n) => (
+            <div key={n} className="gc-card mg-enhanced-card gc-skeleton-card">
+              <div className="gc-sk-line md" />
+              <div className="gc-sk-box" />
+              <div className="gc-sk-line sm" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -310,13 +321,21 @@ const GroupCard = () => {
         <>
 
 
-          {/* Top Hero KPI Metrics (Compact Mobile Portfolio Style) */}
+          {/* Inline Error Alert Banner if fetch failed */}
+          {error && (
+            <div className="gc-error-banner">
+              <span>{error}</span>
+              <button type="button" onClick={fetchPortfolio}>Retry</button>
+            </div>
+          )}
+
+          {/* Top Hero KPI Metrics (Executive Forest Green Palette) */}
           <div className="gc-kpi-grid compact">
             {/* 1. Total Invested */}
-            <div className="gc-kpi-card compact highlight">
+            <div className="gc-kpi-card compact">
               <div className="gc-kpi-top">
                 <span className="gc-kpi-label">Total Amount Invested</span>
-                <div className="gc-kpi-icon-wrap emerald">
+                <div className="gc-kpi-icon-wrap forest">
                   <Coins size={15} />
                 </div>
               </div>
@@ -324,7 +343,7 @@ const GroupCard = () => {
                 {formatINR(portfolioStats.totalInvested)}
               </div>
               <div className="gc-kpi-meta">
-                <span className="gc-kpi-tag emerald">
+                <span className="gc-kpi-tag forest">
                   {portfolioStats.totalCount} Schemes
                 </span>
                 <span className="gc-kpi-subtext">Overall Paid</span>
@@ -332,20 +351,20 @@ const GroupCard = () => {
             </div>
 
             {/* 2. Individual Chit Plan Spent (Dedicated Feature) */}
-            <div className="gc-kpi-card compact plan-spent">
+            <div className="gc-kpi-card compact">
               <div className="gc-kpi-top">
                 <span className="gc-kpi-label" title={activePlan ? (activePlan.groupName || activePlan.group_name) : ''}>
                   Plan Spent: <strong>{activePlan ? (activePlan.groupName || activePlan.group_name) : 'Select Plan'}</strong>
                 </span>
-                <div className="gc-kpi-icon-wrap blue">
+                <div className="gc-kpi-icon-wrap neutral">
                   <CircleDollarSign size={15} />
                 </div>
               </div>
-              <div className="gc-kpi-value text-blue">
+              <div className="gc-kpi-value">
                 {formatINR(activePlanSpent)}
               </div>
               <div className="gc-kpi-meta">
-                <span className="gc-kpi-tag blue">
+                <span className="gc-kpi-tag neutral">
                   Target: {formatINR(activePlanPool)}
                 </span>
                 <span className="gc-kpi-subtext">Rem: {formatINR(activePlanRem)}</span>
@@ -356,7 +375,7 @@ const GroupCard = () => {
             <div className="gc-kpi-card compact">
               <div className="gc-kpi-top">
                 <span className="gc-kpi-label">Subscribed Chit Value</span>
-                <div className="gc-kpi-icon-wrap green">
+                <div className="gc-kpi-icon-wrap neutral">
                   <Building2 size={15} />
                 </div>
               </div>
@@ -364,7 +383,7 @@ const GroupCard = () => {
                 {formatINR(portfolioStats.totalPoolValue)}
               </div>
               <div className="gc-kpi-meta">
-                <span className="gc-kpi-tag green">
+                <span className="gc-kpi-tag forest">
                   {portfolioStats.activeCount} Active
                 </span>
                 <span className="gc-kpi-subtext">Total Maturity</span>
@@ -375,15 +394,15 @@ const GroupCard = () => {
             <div className="gc-kpi-card compact">
               <div className="gc-kpi-top">
                 <span className="gc-kpi-label">Total Dividends Saved</span>
-                <div className="gc-kpi-icon-wrap purple">
+                <div className="gc-kpi-icon-wrap forest">
                   <TrendingUp size={15} />
                 </div>
               </div>
-              <div className="gc-kpi-value text-purple">
+              <div className="gc-kpi-value text-emerald">
                 {formatINR(portfolioStats.totalDividends)}
               </div>
               <div className="gc-kpi-meta">
-                <span className="gc-kpi-tag purple">
+                <span className="gc-kpi-tag neutral">
                   Dividends
                 </span>
                 <span className="gc-kpi-subtext">Saved from dues</span>
@@ -391,12 +410,12 @@ const GroupCard = () => {
             </div>
           </div>
 
-          {/* Quick-Inspect Individual Chit Plan Spent Strip (Mobile Selector Style) */}
+          {/* Quick-Inspect Individual Chit Plan Spent Strip */}
           {userGroups.length > 0 && (
             <div className="gc-plan-selector-strip">
               <div className="gc-plan-strip-label">
-                <Sparkles size={13} color="#2E7D32" />
-                <span>Inspect Spent per Chit Plan:</span>
+                <Layers size={14} className="gc-strip-icon" />
+                <span>Inspect Plan Ledger:</span>
               </div>
               <div className="gc-plan-chips-scroll">
                 {userGroups.map((g) => {
@@ -413,8 +432,8 @@ const GroupCard = () => {
                     >
                       <span className="gc-plan-chip-dot" />
                       <span className="gc-plan-chip-name">{g.groupName || g.group_name}</span>
-                      <strong className="gc-plan-chip-spent">{formatINR(spent)} spent</strong>
-                      <span className="gc-plan-chip-pool">({formatINR(pool)})</span>
+                      <strong className="gc-plan-chip-spent">{formatINR(spent)} paid</strong>
+                      <span className="gc-plan-chip-pool">of {formatINR(pool)}</span>
                     </button>
                   );
                 })}
@@ -448,17 +467,16 @@ const GroupCard = () => {
               </button>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div className="gc-tabs-right">
               <span className="gc-filter-hint">
-                Click any card to view monthly passbook statement
+                Select a scheme card to open its monthly statement
               </span>
               <button
                 type="button"
-                className="gc-btn-secondary"
+                className="gc-btn-refresh"
                 onClick={handleRefresh}
                 disabled={refreshing}
                 title="Refresh portfolio records"
-                style={{ padding: '6px 12px', fontSize: 12 }}
               >
                 <RefreshCw size={13} className={refreshing ? 'gc-spin' : ''} />
                 <span>Refresh</span>
@@ -467,11 +485,11 @@ const GroupCard = () => {
           </div>
 
           {/* ══════════════════════════════════════════════════════
-              ONLY THE CARDS ARE SHOWN HERE (Admin Enhanced Card UI)
+              EXECUTIVE CHIT SCHEME CARDS
              ══════════════════════════════════════════════════════ */}
           {filteredGroups.length === 0 ? (
             <div className="gc-empty-card">
-              <Landmark size={44} color="#94a3b8" />
+              <Landmark size={40} color="#6B7A6E" />
               <h3>No Chit Groups Found</h3>
               <p>You have not joined any chit schemes in this category yet.</p>
               <a href="/user/join-group" className="gc-btn-join">
@@ -488,24 +506,33 @@ const GroupCard = () => {
                 const monthlyShare = Number(group.monthlyContribution) || Math.round(poolValue / totalMonths);
                 const userPaid = Number(group.totalPaid) || 0;
                 const isPaid = ['completed', 'paid'].includes(String(group.paymentStatus || '').toLowerCase());
-                const statusColor = isPaid ? '#10B981' : '#F59E0B';
+                const formattedDueDate =
+                  group.estimatedPayDate || group.endDate
+                    ? formatDate(group.estimatedPayDate || group.endDate)
+                    : 'Standard Cycle';
 
                 return (
                   <div
                     key={group.id}
                     className="gc-card mg-enhanced-card"
                     onClick={() => setSelectedGroup(group)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedGroup(group);
+                      }
+                    }}
                     role="button"
                     tabIndex={0}
                     title="Click to view detailed monthly passbook statement"
                   >
-                    {/* Card Header (Matches Admin Reports Group Card UI) */}
+                    {/* Card Header */}
                     <div className="gc-card-header">
                       <div className="gc-card-header-left">
                         <h3 className="gc-card-title">{group.groupName || group.group_name}</h3>
                         <div className="gc-card-badges-row">
-                          <span className="gc-badge-status" style={{ background: `${statusColor}18`, color: statusColor, borderColor: `${statusColor}40` }}>
-                            <span className="gc-status-dot" style={{ background: statusColor }} />
+                          <span className={`gc-badge-status ${isPaid ? 'completed' : 'ongoing'}`}>
+                            <span className="gc-status-dot" />
                             {isPaid ? 'COMPLETED' : 'ONGOING'}
                           </span>
                           <span className="gc-badge-cycle">
@@ -522,17 +549,17 @@ const GroupCard = () => {
                           e.stopPropagation();
                           setSelectedGroup(group);
                         }}
-                        title="Open passbook"
+                        aria-label={`Open ${group.groupName || group.group_name} passbook`}
                       >
-                        <ChevronRight size={18} />
+                        <ChevronRight size={17} />
                       </button>
                     </div>
 
-                    {/* Financial Matrix (Matches Admin Reports card metrics grid) */}
+                    {/* Uniform 2x2 Financial Matrix */}
                     <div className="gc-card-metrics-grid">
                       <div className="gc-metric-box">
                         <span className="gc-metric-label">
-                          <Landmark size={12} color="#64748b" />
+                          <Landmark size={12} />
                           Chit Value
                         </span>
                         <strong className="gc-metric-val">{formatINR(poolValue)}</strong>
@@ -540,7 +567,7 @@ const GroupCard = () => {
 
                       <div className="gc-metric-box">
                         <span className="gc-metric-label">
-                          <CircleDollarSign size={12} color="#64748b" />
+                          <CircleDollarSign size={12} />
                           Monthly Share
                         </span>
                         <strong className="gc-metric-val">{formatINR(monthlyShare)}/mo</strong>
@@ -548,15 +575,15 @@ const GroupCard = () => {
 
                       <div className="gc-metric-box">
                         <span className="gc-metric-label">
-                          <Users size={12} color="#64748b" />
+                          <Users size={12} />
                           Total Members
                         </span>
-                        <strong className="gc-metric-val">{group.totalMembers || totalMonths} Subs</strong>
+                        <strong className="gc-metric-val">{group.totalMembers || totalMonths} Members</strong>
                       </div>
 
-                      <div className="gc-metric-box highlight">
+                      <div className="gc-metric-box">
                         <span className="gc-metric-label">
-                          <CheckCircle2 size={12} color="#15803d" />
+                          <CheckCircle2 size={12} className="gc-emerald-icon" />
                           My Total Paid
                         </span>
                         <strong className="gc-metric-val text-emerald">{formatINR(userPaid)}</strong>
@@ -571,11 +598,8 @@ const GroupCard = () => {
                       </div>
                       <div className="gc-progress-track">
                         <div
-                          className="gc-progress-bar"
-                          style={{
-                            width: `${progressPercent}%`,
-                            background: isPaid ? '#10B981' : 'linear-gradient(90deg, #1B3322 0%, #2E7D32 100%)'
-                          }}
+                          className={`gc-progress-bar ${isPaid ? 'completed' : ''}`}
+                          style={{ width: `${progressPercent}%` }}
                         />
                       </div>
                     </div>
@@ -583,7 +607,7 @@ const GroupCard = () => {
                     {/* Card Footer */}
                     <div className="gc-card-footer">
                       <span className="gc-due-info">
-                        Next Due: <strong>{group.estimatedPayDate || group.endDate || 'Standard Cycle'}</strong>
+                        Next Due: <strong>{formattedDueDate}</strong>
                       </span>
                       <span className="gc-click-cta">
                         View Statement <ChevronRight size={13} />
@@ -674,7 +698,7 @@ const GroupCard = () => {
                   <div className="gc-hero-stat-card compact">
                     <div className="gc-hero-stat-top">
                       <span className="gc-hero-stat-label">Chit Maturity Value</span>
-                      <div className="gc-hero-stat-icon green">
+                      <div className="gc-hero-stat-icon neutral">
                         <Building2 size={13} />
                       </div>
                     </div>
@@ -686,10 +710,10 @@ const GroupCard = () => {
                     </div>
                   </div>
 
-                  <div className="gc-hero-stat-card compact highlight">
+                  <div className="gc-hero-stat-card compact">
                     <div className="gc-hero-stat-top">
                       <span className="gc-hero-stat-label">My Total Paid Amount</span>
-                      <div className="gc-hero-stat-icon emerald">
+                      <div className="gc-hero-stat-icon forest">
                         <Coins size={13} />
                       </div>
                     </div>
@@ -704,7 +728,7 @@ const GroupCard = () => {
                   <div className="gc-hero-stat-card compact">
                     <div className="gc-hero-stat-top">
                       <span className="gc-hero-stat-label">Monthly Remittance</span>
-                      <div className="gc-hero-stat-icon blue">
+                      <div className="gc-hero-stat-icon neutral">
                         <CircleDollarSign size={13} />
                       </div>
                     </div>
@@ -723,7 +747,7 @@ const GroupCard = () => {
                   <div className="gc-hero-stat-card compact">
                     <div className="gc-hero-stat-top">
                       <span className="gc-hero-stat-label">Passbook Progress</span>
-                      <div className="gc-hero-stat-icon purple">
+                      <div className="gc-hero-stat-icon forest">
                         <TrendingUp size={13} />
                       </div>
                     </div>
@@ -778,7 +802,7 @@ const GroupCard = () => {
                       className={`gc-filter-chip ${statementFilter === 'paid' ? 'active' : ''}`}
                       onClick={() => setStatementFilter('paid')}
                     >
-                      <CheckCircle2 size={12} color="#059669" />
+                      <CheckCircle2 size={12} />
                       Paid <span className="gc-chip-count">{statementCounts.paid}</span>
                     </button>
                     <button
@@ -786,7 +810,7 @@ const GroupCard = () => {
                       className={`gc-filter-chip ${statementFilter === 'pending' ? 'active' : ''}`}
                       onClick={() => setStatementFilter('pending')}
                     >
-                      <Clock size={12} color="#d97706" />
+                      <Clock size={12} />
                       Pending Due <span className="gc-chip-count">{statementCounts.pending}</span>
                     </button>
                     <button
@@ -794,7 +818,7 @@ const GroupCard = () => {
                       className={`gc-filter-chip ${statementFilter === 'upcoming' ? 'active' : ''}`}
                       onClick={() => setStatementFilter('upcoming')}
                     >
-                      <Calendar size={12} color="#64748b" />
+                      <Calendar size={12} />
                       Upcoming <span className="gc-chip-count">{statementCounts.upcoming}</span>
                     </button>
                   </div>
@@ -887,7 +911,7 @@ const GroupCard = () => {
                               <td>
                                 {rec.amountTaken > 0 ? (
                                   <span className="gc-prize-tag">
-                                    <Award size={13} color="#2563eb" />
+                                    <Award size={13} />
                                     {formatINR(rec.amountTaken)}
                                   </span>
                                 ) : (
@@ -913,7 +937,7 @@ const GroupCard = () => {
                                 <span className="gc-winner-cell">
                                   {rec.winnerName ? (
                                     <div className="gc-winner-pill">
-                                      <Award size={13} color="#d97706" />
+                                      <Award size={13} />
                                       <span className="gc-winner-name">{rec.winnerName}</span>
                                     </div>
                                   ) : rec.status === 'paid' ? (
@@ -1032,7 +1056,7 @@ const GroupCard = () => {
 
                       {selectedReceipt.winnerName && (
                         <div className="gc-receipt-auction-info">
-                          <Award size={15} color="#d97706" />
+                          <Award size={15} />
                           <div>
                             <strong>Auction Winner for this Cycle:</strong> {selectedReceipt.winnerName}
                             {selectedReceipt.amountTaken > 0 && (

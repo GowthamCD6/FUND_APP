@@ -5,8 +5,7 @@ import { makeRequest, safeJson } from '../../../api/apiClient.js';
 import joinAnimation from '../../../animation/join a group.json';
 import {
   KeyRound, Users, ShieldCheck, CheckCircle2, AlertCircle, ArrowRight,
-  Sparkles, Loader2, Info, Landmark, Layers, Building2, Coins, Search,
-  X, Check, Eye, ChevronRight, HelpCircle, ArrowUpRight
+  Loader2, Info, Layers, Building2, Search, X, Check, Eye, LockKeyhole
 } from 'lucide-react';
 import './JoinGroup.css';
 
@@ -189,11 +188,17 @@ const JoinGroup = () => {
       <div className="jg-main-grid">
         {/* LEFT COLUMN: Interactive Code Verification Portal */}
         <div className="jg-portal-card">
-          <div className="jg-portal-top centered">
-            <h2 className="jg-portal-title">Enter Scheme Access Code</h2>
-            <p className="jg-portal-desc">
-              Enter your official administrative group code below to join.
-            </p>
+          <div className="jg-portal-header">
+            <div className="jg-portal-emblem">
+              <LockKeyhole size={22} />
+            </div>
+            <div>
+              <span className="jg-portal-kicker">Authorized Enrollment</span>
+              <h2 className="jg-portal-title">Enter Scheme Access Code</h2>
+              <p className="jg-portal-desc">
+                Verify your official administrative group code to activate your digital chit passbook.
+              </p>
+            </div>
           </div>
 
           <div className="jg-hero-visual">
@@ -216,15 +221,15 @@ const JoinGroup = () => {
             <div className="jg-input-group">
               <div className="jg-label-row">
                 <label className="jg-input-label" htmlFor="groupCodeInput">
-                  OFFICIAL CHIT GROUP CODE
+                  Official Chit Group Code
                 </label>
                 {groupCode && (
-                  <span className="jg-char-badge">{groupCode.length} CHARS</span>
+                  <span className="jg-char-badge">{groupCode.length} chars</span>
                 )}
               </div>
 
               <div className="jg-input-wrap">
-                <KeyRound size={18} className="jg-input-icon" />
+                <KeyRound size={17} className="jg-input-icon" />
                 <input
                   id="groupCodeInput"
                   type="text"
@@ -243,8 +248,9 @@ const JoinGroup = () => {
                     className="jg-clear-btn"
                     onClick={() => setGroupCode('')}
                     title="Clear Code"
+                    aria-label="Clear code"
                   >
-                    <X size={14} />
+                    <X size={13} />
                   </button>
                 )}
               </div>
@@ -257,23 +263,23 @@ const JoinGroup = () => {
             >
               {loading ? (
                 <>
-                  <Loader2 size={18} className="jg-spin" />
-                  <span>Verifying Code & Provisioning Passbook...</span>
+                  <Loader2 size={17} className="jg-spin" />
+                  <span>Verifying Code &amp; Provisioning Passbook...</span>
                 </>
               ) : (
                 <>
-                  <Sparkles size={18} />
-                  <span>Verify Code & Join Scheme</span>
-                  <ArrowRight size={17} />
+                  <ShieldCheck size={17} />
+                  <span>Verify Code &amp; Join Scheme</span>
+                  <ArrowRight size={16} />
                 </>
               )}
             </button>
           </form>
 
           <div className="jg-info-banner">
-            <Info size={18} color="#15803d" style={{ flexShrink: 0, marginTop: 2 }} />
+            <Info size={16} className="jg-info-icon" />
             <div className="jg-info-text">
-              <strong>Need an exclusive group code?</strong> Group invitation codes are authorized by Sri Periyanayagi Amman Chit Funds upon member identity verification. Contact your branch administrator if you need enrollment assistance.
+              <strong>Need an exclusive group code?</strong> Group invitation codes are authorized by Sri Periyanayagi Amman Chit Funds upon member identity verification. Contact your branch administrator for assistance.
             </div>
           </div>
         </div>
@@ -284,7 +290,7 @@ const JoinGroup = () => {
             <div>
               <div className="jg-dir-pretitle">Live Central Ledger</div>
               <h2 className="jg-directory-title">
-                <Layers size={19} color="#2E7D32" />
+                <Layers size={18} className="jg-dir-title-icon" />
                 Active Chit Schemes
               </h2>
             </div>
@@ -295,9 +301,11 @@ const JoinGroup = () => {
 
           {/* Directory Filter Pills & Search */}
           <div className="jg-directory-toolbar">
-            <div className="jg-dir-filter-pills">
+            <div className="jg-dir-filter-pills" role="tablist" aria-label="Filter schemes by pool tier">
               <button
                 type="button"
+                role="tab"
+                aria-selected={filterTier === 'all'}
                 className={`jg-dir-pill ${filterTier === 'all' ? 'active' : ''}`}
                 onClick={() => setFilterTier('all')}
               >
@@ -305,6 +313,8 @@ const JoinGroup = () => {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={filterTier === '50k'}
                 className={`jg-dir-pill ${filterTier === '50k' ? 'active' : ''}`}
                 onClick={() => setFilterTier('50k')}
               >
@@ -312,6 +322,8 @@ const JoinGroup = () => {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={filterTier === '100k'}
                 className={`jg-dir-pill ${filterTier === '100k' ? 'active' : ''}`}
                 onClick={() => setFilterTier('100k')}
               >
@@ -319,6 +331,8 @@ const JoinGroup = () => {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={filterTier === '200k'}
                 className={`jg-dir-pill ${filterTier === '200k' ? 'active' : ''}`}
                 onClick={() => setFilterTier('200k')}
               >
@@ -339,6 +353,7 @@ const JoinGroup = () => {
                   type="button"
                   className="jg-dir-search-clear"
                   onClick={() => setSearchQuery('')}
+                  aria-label="Clear scheme search"
                 >
                   <X size={13} />
                 </button>
@@ -348,13 +363,23 @@ const JoinGroup = () => {
 
           {/* Scheme Cards List */}
           {loadingAvailable ? (
-            <div className="jg-loading-state">
-              <Loader2 size={32} className="jg-spin" color="#2E7D32" />
-              <p>Fetching active registered chit schemes...</p>
+            <div className="jg-skeleton-list">
+              {[1, 2].map((n) => (
+                <div key={n} className="jg-scheme-skeleton">
+                  <div className="jg-sk-row">
+                    <div className="jg-sk-block title" />
+                    <div className="jg-sk-block pill" />
+                  </div>
+                  <div className="jg-sk-block metrics" />
+                  <div className="jg-sk-block bar" />
+                </div>
+              ))}
             </div>
           ) : filteredGroups.length === 0 ? (
             <div className="jg-empty-directory">
-              <Users size={40} color="#94a3b8" />
+              <div className="jg-empty-icon-wrap">
+                <Users size={24} />
+              </div>
               <h4>No matching chit schemes found</h4>
               <p>
                 {searchQuery || filterTier !== 'all'
@@ -382,7 +407,7 @@ const JoinGroup = () => {
                     <div className="jg-scheme-head">
                       <div className="jg-scheme-identity">
                         <div className="jg-scheme-icon">
-                          <Building2 size={16} color="#ffffff" />
+                          <Building2 size={17} />
                         </div>
                         <div>
                           <h3 className="jg-scheme-name">
@@ -397,7 +422,7 @@ const JoinGroup = () => {
                       <div className="jg-scheme-status-wrap">
                         {isMember ? (
                           <span className="jg-badge-status enrolled">
-                            <CheckCircle2 size={12} color="#059669" />
+                            <CheckCircle2 size={12} />
                             Already Enrolled
                           </span>
                         ) : isFull ? (
@@ -413,7 +438,7 @@ const JoinGroup = () => {
                       </div>
                     </div>
 
-                    {/* 2×2 Metric Grid */}
+                    {/* 4-Metric Executive Grid */}
                     <div className="jg-scheme-metrics-grid">
                       <div className="jg-metric-box">
                         <span className="jg-metric-label">Scheme Target</span>
@@ -421,7 +446,7 @@ const JoinGroup = () => {
                       </div>
                       <div className="jg-metric-box">
                         <span className="jg-metric-label">Monthly Share</span>
-                        <strong className="jg-metric-value text-blue">{formatINR(monthly)}/mo</strong>
+                        <strong className="jg-metric-value">{formatINR(monthly)}/mo</strong>
                       </div>
                       <div className="jg-metric-box">
                         <span className="jg-metric-label">Tenure Duration</span>
@@ -443,15 +468,8 @@ const JoinGroup = () => {
                       </div>
                       <div className="jg-progress-track">
                         <div
-                          className="jg-progress-bar"
-                          style={{
-                            width: `${percentFull}%`,
-                            background: isMember
-                              ? '#10b981'
-                              : percentFull > 85
-                              ? 'linear-gradient(90deg, #f59e0b, #ef4444)'
-                              : 'linear-gradient(90deg, #1B3322, #2E7D32)',
-                          }}
+                          className={`jg-progress-bar ${isMember ? 'enrolled' : percentFull > 85 ? 'near-full' : ''}`}
+                          style={{ width: `${percentFull}%` }}
                         />
                       </div>
                     </div>
@@ -518,7 +536,7 @@ const JoinGroup = () => {
             {modalState.type === 'success' && modalState.data && (
               <div className="jg-modal-certificate">
                 <div className="jg-cert-badge">
-                  <ShieldCheck size={14} color="#059669" />
+                  <ShieldCheck size={14} />
                   <span>OFFICIAL ENROLLMENT CERTIFICATE</span>
                 </div>
 
@@ -552,7 +570,7 @@ const JoinGroup = () => {
                 </div>
 
                 <div className="jg-cert-footer">
-                  <Check size={13} color="#059669" />
+                  <Check size={13} />
                   <span>Digital Passbook Ledger issued to your account</span>
                 </div>
               </div>

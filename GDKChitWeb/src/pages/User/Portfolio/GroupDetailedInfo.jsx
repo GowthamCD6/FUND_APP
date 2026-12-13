@@ -1,50 +1,42 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
+import { formatDate } from '../../../utils/formatters.js';
 import {
-  ChevronLeft as RiArrowLeftSLine,
-  ChevronRight as RiArrowRightSLine,
-  X as RiCloseLine,
-  CheckCircle2 as RiCheckCircleLine,
-  Clock as RiTimeLine,
-  AlertCircle as RiAlertCircleLine,
-  Calendar as RiCalendarLine,
-  TrendingDown as RiTrendingDownLine,
-  Percent as RiPercentLine,
-  CreditCard as RiBankCardLine,
-  MessageCircle as RiMessage2Line,
-  Loader2 as RiLoader4Line,
-  Info as RiInformationLine,
-  Trophy as RiTrophyLine
+  ChevronLeft,
+  ChevronRight,
+  X,
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+  Calendar,
+  TrendingDown,
+  Percent,
+  FileText,
+  MessageCircle,
+  Loader2,
+  Info,
+  Trophy
 } from 'lucide-react';
 import './GroupDetailedInfo.css';
 
 const formatCurrency = (amount) => {
-  if (amount == null || amount === '' || isNaN(amount)) return 'nil';
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(amount));
-};
-
-const formatDate = (dateString) => {
-  if (!dateString) return 'nil';
-  try {
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return 'Invalid Date';
-    return date.toLocaleDateString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric'
-    });
-  } catch (error) {
-    return 'Invalid Date';
-  }
+  if (amount == null || amount === '' || isNaN(amount)) return '—';
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0
+  }).format(Number(amount));
 };
 
 const GroupDetailedInfo = ({ group, onClose }) => {
+  const navigate = useNavigate();
   const today = new Date();
   const [selectedDate, setSelectedDate] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [monthlyData, setMonthlyData] = useState({});
   const [loading, setLoading] = useState(true);
 
-  const monthNamesArray = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const monthNamesArray = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const monthKey = `${monthNamesArray[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
 
   let minDate = new Date(1900, 0, 1);
@@ -119,7 +111,9 @@ const GroupDetailedInfo = ({ group, onClose }) => {
   const getAmountToPay = () => {
     if (monthData.paymentAmount != null && !isNaN(monthData.paymentAmount)) return monthData.paymentAmount;
     if (monthData.netAmount != null && !isNaN(monthData.netAmount)) return monthData.netAmount;
-    return null;
+    const pool = Number(group.investmentAmount) || 0;
+    const totalMos = Number(group.totalMonths) || 20;
+    return Number(group.monthlyContribution) || (pool > 0 ? Math.round(pool / totalMos) : null);
   };
   const amountToPayThisMonth = getAmountToPay();
 
@@ -144,21 +138,18 @@ const GroupDetailedInfo = ({ group, onClose }) => {
 
   const effectiveStatus = getEffectiveStatus();
 
-  const getStatusInfo = () => {
+  const renderStatusIcon = () => {
     switch (effectiveStatus) {
       case 'paid':
-      case 'completed':
-        return { color: '#10B981', bg: '#D1FAE5', icon: <RiCheckCircleLine size={24} color="#10B981" /> };
+        return <CheckCircle2 size={22} />;
       case 'pending':
-        return { color: '#F59E0B', bg: '#FEF3C7', icon: <RiTimeLine size={24} color="#F59E0B" /> };
+        return <Clock size={22} />;
       case 'overdue':
-        return { color: '#EF4444', bg: '#FEE2E2', icon: <RiAlertCircleLine size={24} color="#EF4444" /> };
+        return <AlertCircle size={22} />;
       default:
-        return { color: '#6B7280', bg: '#F3F4F6', icon: <RiInformationLine size={24} color="#6B7280" /> };
+        return <Info size={22} />;
     }
   };
-
-  const statusInfo = getStatusInfo();
 
   const getSelectedMonthDisplay = () => {
     let monthNumber = null;
@@ -172,7 +163,7 @@ const GroupDetailedInfo = ({ group, onClose }) => {
     const monthName = selectedDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
 
     if (monthNumber && monthNumber > 0) {
-      const s = ["th", "st", "nd", "rd"];
+      const s = ['th', 'st', 'nd', 'rd'];
       const v = monthNumber % 100;
       const ordinal = monthNumber + (s[(v - 20) % 10] || s[v] || s[0]);
       if (total) {
@@ -188,16 +179,16 @@ const GroupDetailedInfo = ({ group, onClose }) => {
   return (
     <>
       <div className="gdi-overlay" onClick={onClose} />
-      <div className="gdi-panel">
-        
+      <div className="gdi-panel" role="dialog" aria-modal="true" aria-label="Scheme monthly statement">
         {/* Header */}
         <div className="gdi-header">
           <div>
-            <h2 className="gdi-title">{group.groupName || group.name || 'Group Details'}</h2>
-            <p className="gdi-subtitle">Monthly breakdown & auction details</p>
+            <span className="gdi-kicker">Monthly Statement &amp; Auction Breakdown</span>
+            <h2 className="gdi-title">{group.groupName || group.name || 'Scheme Statement'}</h2>
+            <p className="gdi-subtitle">Cycle installments, dividend deductions &amp; auction outcome</p>
           </div>
-          <button className="gdi-close-btn" onClick={onClose}>
-            <RiCloseLine size={20} />
+          <button type="button" className="gdi-close-btn" onClick={onClose} aria-label="Close panel">
+            <X size={18} />
           </button>
         </div>
 
@@ -205,61 +196,69 @@ const GroupDetailedInfo = ({ group, onClose }) => {
         <div className="gdi-content">
           {loading ? (
             <div className="gdi-loading">
-              <RiLoader4Line size={40} className="gdi-spin" color="var(--primary)" />
-              <p>Loading monthly data...</p>
+              <Loader2 size={32} className="gdi-spin" />
+              <p>Loading monthly ledger data...</p>
             </div>
           ) : (
             <>
               {/* Month Selector */}
               <div className="gdi-month-selector">
-                <button 
+                <button
+                  type="button"
                   className={`gdi-month-nav ${isPrevDisabled ? 'disabled' : ''}`}
                   onClick={() => setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1))}
                   disabled={isPrevDisabled}
                 >
-                  <RiArrowLeftSLine size={20} /> Prev
+                  <ChevronLeft size={18} /> Prev
                 </button>
-                
+
                 <div className="gdi-month-display">
-                  <span className="gdi-month-label">Viewing Month</span>
+                  <span className="gdi-month-label">Viewing Cycle</span>
                   <strong className="gdi-month-value">
                     {selectedDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
                   </strong>
-                  {selectedDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) === 
-                   today.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) && (
+                  {selectedDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) ===
+                    today.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) && (
                     <span className="gdi-current-badge">Current</span>
                   )}
                 </div>
 
-                <button 
+                <button
+                  type="button"
                   className={`gdi-month-nav ${isNextDisabled ? 'disabled' : ''}`}
                   onClick={() => setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1))}
                   disabled={isNextDisabled}
                 >
-                  Next <RiArrowRightSLine size={20} />
+                  Next <ChevronRight size={18} />
                 </button>
               </div>
 
               {/* Status Banner */}
-              <div className="gdi-status-banner" style={{ backgroundColor: statusInfo.bg, borderColor: `${statusInfo.color}40` }}>
-                <div className="gdi-status-icon-wrapper" style={{ backgroundColor: '#fff' }}>
-                  {statusInfo.icon}
+              <div className={`gdi-status-banner ${effectiveStatus}`}>
+                <div className="gdi-status-icon-wrapper">
+                  {renderStatusIcon()}
                 </div>
                 <div className="gdi-status-text">
                   <div className="gdi-status-header-line">
-                    <span className="gdi-status-label">Payment Status</span>
+                    <span className="gdi-status-label">Remittance Status</span>
                     <span className="gdi-status-month-badge">{selectedMonthDisplay}</span>
                   </div>
-                  <div className="gdi-status-val" style={{ color: statusInfo.color }}>
-                    {String(effectiveStatus || 'pending').toUpperCase()}
+                  <div className="gdi-status-val">
+                    {effectiveStatus === 'paid'
+                      ? 'PAID'
+                      : effectiveStatus === 'overdue'
+                      ? 'OVERDUE'
+                      : 'PENDING'}
                   </div>
                 </div>
-                {/* Days pending/overdue or Paid Date */}
+
                 <div className="gdi-status-extra">
                   {(effectiveStatus === 'pending' || effectiveStatus === 'overdue') && monthData.daysPending > 0 && (
                     <>
                       <div className="gdi-extra-val">{monthData.daysPending}</div>
-                      <div className="gdi-extra-label">{effectiveStatus === 'overdue' ? 'days out' : 'days left'}</div>
+                      <div className="gdi-extra-label">
+                        {effectiveStatus === 'overdue' ? 'days overdue' : 'days left'}
+                      </div>
                     </>
                   )}
                   {effectiveStatus === 'paid' && monthData.paidDate && (
@@ -274,33 +273,42 @@ const GroupDetailedInfo = ({ group, onClose }) => {
               {/* Payment Breakdown Card */}
               <div className="gdi-card">
                 <div className="gdi-card-header">
-                  <h3>Payment Breakdown</h3>
+                  <h3>Installment Breakdown</h3>
                 </div>
-                
+
                 <div className="gdi-breakdown-row main-amount">
-                  <div className="gdi-b-label">Amount to be Paid This Month</div>
+                  <div className="gdi-b-label">
+                    {effectiveStatus === 'paid' ? 'Installment Remitted' : 'Installment Payable'}
+                  </div>
                   <div className="gdi-b-val highlight">{formatCurrency(amountToPayThisMonth)}</div>
                 </div>
 
                 <div className="gdi-breakdown-grid">
                   <div className="gdi-b-item">
                     <div className="gdi-b-item-label">
-                      <RiTrendingDownLine size={14} /> Discount
+                      <TrendingDown size={13} /> Dividend Discount
                     </div>
-                    <div className="gdi-b-item-val">{formatCurrency(monthData.discount)}</div>
+                    <div className="gdi-b-item-val">
+                      {monthData.discount != null ? formatCurrency(monthData.discount) : '—'}
+                    </div>
                   </div>
                   <div className="gdi-b-item">
                     <div className="gdi-b-item-label">
-                      <RiPercentLine size={14} /> Commission
+                      <Percent size={13} /> Foreman Commission
                     </div>
-                    <div className="gdi-b-item-val">{formatCurrency(monthData.commission)}</div>
+                    <div className="gdi-b-item-val">
+                      {monthData.commission != null ? formatCurrency(monthData.commission) : '—'}
+                    </div>
                   </div>
                 </div>
 
-                {(monthData.status === 'pending' || monthData.status === 'overdue') && (
-                  <div className="gdi-due-alert">
-                    <RiCalendarLine size={16} /> 
-                    <span>{monthData.status === 'overdue' ? 'Was due by' : 'Due by'} <strong>{formatDate(effectiveDueDate)}</strong></span>
+                {(effectiveStatus === 'pending' || effectiveStatus === 'overdue') && effectiveDueDate && (
+                  <div className={`gdi-due-alert ${effectiveStatus}`}>
+                    <Calendar size={15} />
+                    <span>
+                      {effectiveStatus === 'overdue' ? 'Due date passed:' : 'Scheduled due date:'}{' '}
+                      <strong>{formatDate(effectiveDueDate)}</strong>
+                    </span>
                   </div>
                 )}
               </div>
@@ -308,38 +316,53 @@ const GroupDetailedInfo = ({ group, onClose }) => {
               {/* Auction Winner Card */}
               <div className="gdi-card">
                 <div className="gdi-card-header">
-                  <RiTrophyLine size={18} color="#F59E0B" />
-                  <h3 style={{ marginLeft: 8 }}>Auction Details</h3>
+                  <Trophy size={16} className="gdi-trophy-icon" />
+                  <h3>Cycle Auction Summary</h3>
                 </div>
-                
+
                 <div className="gdi-auction-info">
                   <div className="gdi-a-row">
-                    <span>Winner Name</span>
-                    <strong>{monthData.auctionWinner || 'nil'}</strong>
+                    <span>Declared Winner</span>
+                    <strong>{monthData.auctionWinner && monthData.auctionWinner !== 'N/A' ? monthData.auctionWinner : 'Not Declared'}</strong>
                   </div>
                   <div className="gdi-a-row">
-                    <span>Amount Taken</span>
+                    <span>Prize Amount Disbursed</span>
                     <strong className="gdi-a-amount">{formatCurrency(monthData.amountTaken)}</strong>
                   </div>
                   <div className="gdi-a-row">
                     <span>Auction Date</span>
-                    <strong>{formatDate(monthData.auctionDate)}</strong>
+                    <strong>{monthData.auctionDate ? formatDate(monthData.auctionDate) : '—'}</strong>
                   </div>
                 </div>
               </div>
-
             </>
           )}
         </div>
-        
+
         {/* Actions Footer */}
-        {!loading && (monthData.status === 'pending' || monthData.status === 'overdue') && (
+        {!loading && (
           <div className="gdi-footer">
-            <button className="gdi-btn-secondary">
-              <RiMessage2Line size={18} /> Contact Admin
+            <button
+              type="button"
+              className="gdi-btn-secondary"
+              onClick={() => {
+                onClose();
+                navigate('/user/chat');
+              }}
+            >
+              <MessageCircle size={16} />
+              <span>Message Admin</span>
             </button>
-            <button className="gdi-btn-primary">
-              <RiBankCardLine size={18} /> Pay Now
+            <button
+              type="button"
+              className="gdi-btn-primary"
+              onClick={() => {
+                onClose();
+                navigate('/user/group-card');
+              }}
+            >
+              <FileText size={16} />
+              <span>Open Full Passbook</span>
             </button>
           </div>
         )}

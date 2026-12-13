@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
+import { formatDate } from '../../../utils/formatters.js';
 import {
   Coins, Building2, TrendingUp, CircleDollarSign, CheckCircle2,
-  Calendar, ChevronRight, RefreshCw, Loader2, Landmark, Users,
-  Sparkles, ShieldCheck, AlertTriangle
+  Calendar, ChevronRight, RefreshCw, Landmark, Users,
+  Layers, AlertTriangle, Search, X
 } from 'lucide-react';
-import '../GroupCard/GroupCard.css';
 import './Portfolio.css';
 import GroupDetailedInfo from './GroupDetailedInfo.jsx';
 
@@ -18,21 +18,11 @@ const formatINR = (amt) => {
   }).format(Number(amt));
 };
 
-const formatDueDate = (dateStr) => {
-  if (!dateStr) return 'Standard Schedule';
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return String(dateStr);
-    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-  } catch {
-    return String(dateStr);
-  }
-};
-
 const Portfolio = () => {
   const [groups, setGroups] = useState([]);
   const [selectedGroupId, setSelectedGroupId] = useState(null);
-  const [activeTab, setActiveTab] = useState('active'); // 'active' | 'completed'
+  const [activeTab, setActiveTab] = useState('all'); // 'all' | 'active' | 'completed'
+  const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [detailGroup, setDetailGroup] = useState(null);
@@ -47,7 +37,7 @@ const Portfolio = () => {
       const groupList = data.data || [];
       setGroups(groupList);
       if (groupList.length > 0) {
-        setSelectedGroupId((prev) => (prev && groupList.some(g => g.id === prev) ? prev : groupList[0].id));
+        setSelectedGroupId((prev) => (prev && groupList.some((g) => g.id === prev) ? prev : groupList[0].id));
       }
     } catch (e) {
       setError(e.message);
@@ -75,7 +65,7 @@ const Portfolio = () => {
   const selectedPaid = Number(selectedGroup?.totalPaid) || 0;
   const selectedPool = Number(selectedGroup?.investmentAmount) || 0;
   const selectedRemaining = Math.max(0, selectedPool - selectedPaid);
-  const selectedProgress = selectedPool > 0 ? Math.min(100, Math.round((selectedPaid / selectedPool) * 100)) : 0;
+  const selectedMaturityPct = selectedPool > 0 ? Math.min(100, Math.round((selectedPaid / selectedPool) * 100)) : 0;
 
   const activeGroups = useMemo(() => {
     return groups.filter((g) => !['completed', 'paid'].includes(String(g.paymentStatus || '').toLowerCase()));
@@ -85,31 +75,58 @@ const Portfolio = () => {
     return groups.filter((g) => ['completed', 'paid'].includes(String(g.paymentStatus || '').toLowerCase()));
   }, [groups]);
 
-  const currentGroups = activeTab === 'active' ? activeGroups : completedGroups;
+  const currentGroups = useMemo(() => {
+    const base =
+      activeTab === 'active'
+        ? activeGroups
+        : activeTab === 'completed'
+        ? completedGroups
+        : groups;
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return base;
+    return base.filter((g) =>
+      String(g.groupName || g.group_name || '').toLowerCase().includes(q)
+    );
+  }, [activeTab, activeGroups, completedGroups, groups, searchQuery]);
 
   if (loading) {
     return (
-      <div className="gc-container" style={{ textAlign: 'center', padding: '80px 20px' }}>
-        <Loader2 size={38} className="gc-spin" color="#2E7D32" style={{ margin: '0 auto 16px' }} />
-        <h3 style={{ margin: 0, color: '#0B140E', fontSize: 18, fontWeight: 700 }}>
-          Loading Your Investment Portfolio...
-        </h3>
-        <p style={{ margin: '6px 0 0', color: '#64748b', fontSize: 13 }}>
-          Fetching active chit passbooks from central ledger
-        </p>
+      <div className="pf-container">
+        <div className="pf-kpi-grid">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="pf-kpi-card pf-skeleton-card">
+              <div className="pf-sk-line sm" />
+              <div className="pf-sk-line lg" />
+              <div className="pf-sk-line md" />
+            </div>
+          ))}
+        </div>
+        <div className="pf-cards-grid">
+          {[1, 2].map((n) => (
+            <div key={n} className="pf-scheme-card pf-skeleton-card">
+              <div className="pf-sk-line md" />
+              <div className="pf-sk-box" />
+              <div className="pf-sk-line sm" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="gc-container">
-        <div className="gc-empty-card">
-          <AlertTriangle size={44} color="#DC2626" />
-          <h3>Unable to Load Portfolio</h3>
+      <div className="pf-container">
+        <div className="pf-empty-card">
+          <div className="pf-empty-icon-wrap error">
+            <AlertTriangle size={26} />
+          </div>
+          <h3>Unable to Load Investment Portfolio</h3>
           <p>{error}</p>
-          <button type="button" className="gc-btn-secondary" onClick={load} style={{ marginTop: 12 }}>
-            <RefreshCw size={14} /> Try Again
+          <button type="button" className="pf-btn-primary" onClick={load}>
+            <RefreshCw size={14} />
+            <span>Try Again</span>
           </button>
         </div>
       </div>
@@ -117,127 +134,168 @@ const Portfolio = () => {
   }
 
   return (
-    <div className="gc-container">
-      {/* ── 1. Top Filter Tabs & Refresh Bar ── */}
-      <div className="gc-tabs-row" style={{ background: '#ffffff', padding: '12px 18px', borderRadius: '14px', border: '1px solid #E2E8F0', boxShadow: '0 1px 3px rgba(15, 23, 42, 0.03)' }}>
-        <div className="gc-tabs-group">
+    <div className="pf-container">
+      {/* ── 1. Compact Filter, Search & Refresh Toolbar ── */}
+      <div className="pf-toolbar-row">
+        <div className="pf-filter-pills" role="tablist" aria-label="Filter portfolio schemes">
           <button
             type="button"
-            className={`gc-tab-pill ${activeTab === 'active' ? 'active' : ''}`}
-            onClick={() => setActiveTab('active')}
+            role="tab"
+            aria-selected={activeTab === 'all'}
+            className={`pf-filter-pill ${activeTab === 'all' ? 'active' : ''}`}
+            onClick={() => setActiveTab('all')}
           >
-            Active Groups ({activeGroups.length})
+            All Schemes ({groups.length})
           </button>
           <button
             type="button"
-            className={`gc-tab-pill ${activeTab === 'completed' ? 'active' : ''}`}
+            role="tab"
+            aria-selected={activeTab === 'active'}
+            className={`pf-filter-pill ${activeTab === 'active' ? 'active' : ''}`}
+            onClick={() => setActiveTab('active')}
+          >
+            Active ({activeGroups.length})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'completed'}
+            className={`pf-filter-pill ${activeTab === 'completed' ? 'active' : ''}`}
             onClick={() => setActiveTab('completed')}
           >
             Completed ({completedGroups.length})
           </button>
         </div>
 
-        <button
-          type="button"
-          className="gc-btn-secondary"
-          onClick={load}
-          disabled={loading}
-          title="Refresh Portfolio Records"
-        >
-          <RefreshCw size={13} className={loading ? 'gc-spin' : ''} />
-          <span>Refresh</span>
-        </button>
+        <div className="pf-toolbar-actions">
+          {groups.length > 0 && (
+            <div className="pf-search-wrap">
+              <Search size={14} className="pf-search-icon" />
+              <input
+                type="text"
+                className="pf-search-input"
+                placeholder="Search enrolled scheme..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="pf-search-clear"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Clear scheme search"
+                >
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="pf-btn-refresh"
+            onClick={load}
+            disabled={loading}
+            title="Refresh Portfolio Records"
+          >
+            <RefreshCw size={13} className={loading ? 'pf-spin' : ''} />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
-      {/* ── 2. Top Hero KPI Metrics Row (Compact Style) ── */}
-      <div className="gc-kpi-grid compact">
+      {/* ── 2. Top Executive KPI Metrics Row ── */}
+      <div className="pf-kpi-grid">
         {/* Metric 1: Total Invested */}
-        <div className="gc-kpi-card compact highlight">
-          <div className="gc-kpi-top">
-            <span className="gc-kpi-label">Total Amount Invested</span>
-            <div className="gc-kpi-icon-wrap emerald">
+        <div className="pf-kpi-card">
+          <div className="pf-kpi-top">
+            <span className="pf-kpi-label">Total Amount Invested</span>
+            <div className="pf-kpi-icon-wrap forest">
               <Coins size={15} />
             </div>
           </div>
-          <div className="gc-kpi-value text-emerald">
+          <div className="pf-kpi-value emerald">
             {formatINR(totalInvested)}
           </div>
-          <div className="gc-kpi-meta">
-            <span className="gc-kpi-tag emerald">
-              {groups.length} Schemes
+          <div className="pf-kpi-meta">
+            <span className="pf-kpi-tag forest">
+              {groups.length} {groups.length === 1 ? 'Scheme' : 'Schemes'}
             </span>
-            <span className="gc-kpi-subtext">Overall Paid</span>
+            <span className="pf-kpi-subtext">Cumulative Remitted</span>
           </div>
         </div>
 
         {/* Metric 2: Paid in Selected Scheme */}
-        <div className="gc-kpi-card compact plan-spent">
-          <div className="gc-kpi-top">
-            <span className="gc-kpi-label" title={selectedGroup ? (selectedGroup.groupName || selectedGroup.group_name) : ''}>
+        <div className="pf-kpi-card">
+          <div className="pf-kpi-top">
+            <span
+              className="pf-kpi-label"
+              title={selectedGroup ? (selectedGroup.groupName || selectedGroup.group_name) : ''}
+            >
               Paid: <strong>{selectedGroup ? (selectedGroup.groupName || selectedGroup.group_name) : 'Select Scheme'}</strong>
             </span>
-            <div className="gc-kpi-icon-wrap blue">
+            <div className="pf-kpi-icon-wrap neutral">
               <CircleDollarSign size={15} />
             </div>
           </div>
-          <div className="gc-kpi-value text-blue">
+          <div className="pf-kpi-value">
             {formatINR(selectedPaid)}
           </div>
-          <div className="gc-kpi-meta">
-            <span className="gc-kpi-tag blue">
+          <div className="pf-kpi-meta">
+            <span className="pf-kpi-tag neutral">
               Target: {formatINR(selectedPool)}
             </span>
-            <span className="gc-kpi-subtext">Rem: {formatINR(selectedRemaining)}</span>
+            <span className="pf-kpi-subtext">Balance: {formatINR(selectedRemaining)}</span>
           </div>
         </div>
 
         {/* Metric 3: Subscribed Chit Pool Value */}
-        <div className="gc-kpi-card compact">
-          <div className="gc-kpi-top">
-            <span className="gc-kpi-label">Subscribed Chit Value</span>
-            <div className="gc-kpi-icon-wrap green">
+        <div className="pf-kpi-card">
+          <div className="pf-kpi-top">
+            <span className="pf-kpi-label">Subscribed Chit Value</span>
+            <div className="pf-kpi-icon-wrap neutral">
               <Building2 size={15} />
             </div>
           </div>
-          <div className="gc-kpi-value">
+          <div className="pf-kpi-value">
             {formatINR(totalPoolValue)}
           </div>
-          <div className="gc-kpi-meta">
-            <span className="gc-kpi-tag green">
+          <div className="pf-kpi-meta">
+            <span className="pf-kpi-tag forest">
               {activeGroups.length} Active
             </span>
-            <span className="gc-kpi-subtext">Total Maturity</span>
+            <span className="pf-kpi-subtext">Total Maturity Pool</span>
           </div>
         </div>
 
-        {/* Metric 4: Selected Scheme Progress */}
-        <div className="gc-kpi-card compact">
-          <div className="gc-kpi-top">
-            <span className="gc-kpi-label">Scheme Remittance</span>
-            <div className="gc-kpi-icon-wrap purple">
+        {/* Metric 4: Pool Remittance Ratio */}
+        <div className="pf-kpi-card">
+          <div className="pf-kpi-top">
+            <span className="pf-kpi-label">Maturity Remittance</span>
+            <div className="pf-kpi-icon-wrap forest">
               <TrendingUp size={15} />
             </div>
           </div>
-          <div className="gc-kpi-value text-purple">
-            {selectedProgress}%
+          <div className="pf-kpi-value emerald">
+            {selectedMaturityPct}%
           </div>
-          <div className="gc-kpi-meta">
-            <span className="gc-kpi-tag purple">
-              Cycle {selectedGroup?.currentMonth || 0}/{selectedGroup?.totalMonths || 20}
+          <div className="pf-kpi-meta">
+            <span className="pf-kpi-tag neutral">
+              Cycle {selectedGroup?.currentMonth || 0} of {selectedGroup?.totalMonths || 20}
             </span>
-            <span className="gc-kpi-subtext">Remitted</span>
+            <span className="pf-kpi-subtext">Of Pool Value</span>
           </div>
         </div>
       </div>
 
-      {/* ── 3. Quick-Inspect Scheme Selector Chips Strip ── */}
+      {/* ── 3. Quick-Inspect Scheme Selector Strip ── */}
       {groups.length > 0 && (
-        <div className="gc-plan-selector-strip">
-          <div className="gc-plan-strip-label">
-            <Sparkles size={13} color="#2E7D32" />
-            <span>Inspect Scheme Paid:</span>
+        <div className="pf-selector-strip">
+          <div className="pf-strip-label">
+            <Layers size={14} className="pf-strip-icon" />
+            <span>Inspect Scheme Ledger:</span>
           </div>
-          <div className="gc-plan-chips-scroll">
+          <div className="pf-chips-scroll">
             {groups.map((g) => {
               const isSelected = selectedGroupId === g.id;
               const spent = Number(g.totalPaid) || 0;
@@ -246,14 +304,14 @@ const Portfolio = () => {
                 <button
                   key={g.id}
                   type="button"
-                  className={`gc-plan-chip ${isSelected ? 'active' : ''}`}
+                  className={`pf-plan-chip ${isSelected ? 'active' : ''}`}
                   onClick={() => setSelectedGroupId(g.id)}
-                  title={`Inspect spent amount for ${g.groupName || g.group_name}`}
+                  title={`Inspect contribution summary for ${g.groupName || g.group_name}`}
                 >
-                  <span className="gc-plan-chip-dot" />
-                  <span className="gc-plan-chip-name">{g.groupName || g.group_name}</span>
-                  <strong className="gc-plan-chip-spent">{formatINR(spent)} paid</strong>
-                  <span className="gc-plan-chip-pool">({formatINR(pool)})</span>
+                  <span className="pf-plan-chip-dot" />
+                  <span className="pf-plan-chip-name">{g.groupName || g.group_name}</span>
+                  <strong className="pf-plan-chip-spent">{formatINR(spent)} paid</strong>
+                  <span className="pf-plan-chip-pool">of {formatINR(pool)}</span>
                 </button>
               );
             })}
@@ -261,22 +319,38 @@ const Portfolio = () => {
         </div>
       )}
 
-      {/* ── 5. Chit Cards Grid (EXACT UI AS IN AUCTION PAGE) ── */}
+      {/* ── 4. Enrolled Scheme Cards Grid ── */}
       {currentGroups.length === 0 ? (
-        <div className="gc-empty-card">
-          <Landmark size={44} color="#94a3b8" />
-          <h3>No Chit Groups Found</h3>
+        <div className="pf-empty-card">
+          <div className="pf-empty-icon-wrap">
+            <Landmark size={26} />
+          </div>
+          <h3>{searchQuery ? 'No Matching Schemes Found' : 'No Chit Groups Found'}</h3>
           <p>
-            {activeTab === 'active'
-              ? 'You have no active chit schemes in this category yet.'
-              : 'You have no completed chit schemes yet.'}
+            {searchQuery
+              ? 'No enrolled chit groups match your current search filter.'
+              : activeTab === 'active'
+              ? 'You have no active chit schemes in your portfolio yet.'
+              : activeTab === 'completed'
+              ? 'You have no completed chit schemes yet.'
+              : 'You have not joined any chit schemes yet.'}
           </p>
-          <a href="/user/join-group" className="gc-btn-join">
-            Join a Chit Group
-          </a>
+          {searchQuery ? (
+            <button
+              type="button"
+              className="pf-btn-primary"
+              onClick={() => setSearchQuery('')}
+            >
+              Clear Search
+            </button>
+          ) : (
+            <a href="/user/join-group" className="pf-btn-primary">
+              Join a Chit Group
+            </a>
+          )}
         </div>
       ) : (
-        <div className="gc-cards-grid">
+        <div className="pf-cards-grid">
           {currentGroups.map((group) => {
             const totalMonths = Number(group.totalMonths) || 20;
             const currentMonth = Number(group.currentMonth) || 1;
@@ -284,125 +358,138 @@ const Portfolio = () => {
             const poolValue = Number(group.investmentAmount) || 100000;
             const monthlyShare = Number(group.monthlyContribution) || Math.round(poolValue / totalMonths);
             const userPaid = Number(group.totalPaid) || 0;
-            const isPaid = ['completed', 'paid'].includes(String(group.paymentStatus || '').toLowerCase());
-            const isOverdue = String(group.paymentStatus || '').toLowerCase() === 'overdue';
-            const isPending = String(group.paymentStatus || '').toLowerCase() === 'pending';
+            const rawStatus = String(group.paymentStatus || '').toLowerCase();
+            const isPaid = ['completed', 'paid'].includes(rawStatus);
+            const isOverdue = rawStatus === 'overdue';
+            const isPending = rawStatus === 'pending';
 
-            const statusBg = isPaid ? '#E8F5E9' : (isOverdue ? '#FEF2F2' : (isPending ? '#FFFBEB' : '#EBF3ED'));
-            const statusColor = isPaid ? '#2E7D32' : (isOverdue ? '#DC2626' : (isPending ? '#D97706' : '#1B3322'));
-            const statusBorder = isPaid ? '#C8E6C9' : (isOverdue ? '#FECACA' : (isPending ? '#FDE68A' : '#C8DEC9'));
-            const statusDot = isPaid ? '#10B981' : (isOverdue ? '#EF4444' : (isPending ? '#F59E0B' : '#2E7D32'));
-            const statusLabel = isPaid ? 'COMPLETED' : (isOverdue ? 'OVERDUE' : (isPending ? 'PENDING' : 'ACTIVE'));
+            const statusClass = isPaid
+              ? 'completed'
+              : isOverdue
+              ? 'overdue'
+              : isPending
+              ? 'pending'
+              : 'active';
+            const statusLabel = isPaid
+              ? 'COMPLETED'
+              : isOverdue
+              ? 'DUE OVERDUE'
+              : isPending
+              ? 'PAYMENT DUE'
+              : 'ACTIVE';
             const isSelected = selectedGroupId === group.id;
+            const dueDisplay =
+              group.estimatedPayDate || group.endDate
+                ? formatDate(group.estimatedPayDate || group.endDate)
+                : 'Standard Schedule';
 
             return (
               <div
                 key={group.id}
-                className={`gc-card mg-enhanced-card ${isSelected ? 'selected' : ''}`}
+                className={`pf-scheme-card ${isSelected ? 'selected' : ''}`}
                 onClick={() => {
                   setSelectedGroupId(group.id);
                   setDetailGroup(group);
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setSelectedGroupId(group.id);
+                    setDetailGroup(group);
+                  }
+                }}
                 role="button"
                 tabIndex={0}
-                title="Click to view detailed monthly passbook statement"
+                title="Open monthly breakdown and auction statement"
               >
-                {/* Card Header (Exact Auction Page Header) */}
-                <div className="gc-card-header">
-                  <div className="gc-card-header-left">
-                    <h3 className="gc-card-title">{group.groupName || group.group_name}</h3>
-                    <div className="gc-card-badges-row">
-                      <span
-                        className="gc-badge-status"
-                        style={{
-                          background: statusBg,
-                          color: statusColor,
-                          borderColor: statusBorder,
-                        }}
-                      >
-                        <span className="gc-status-dot" style={{ background: statusDot }} />
+                {/* Card Header */}
+                <div className="pf-card-header">
+                  <div className="pf-card-header-left">
+                    <h3 className="pf-card-title">{group.groupName || group.group_name}</h3>
+                    <div className="pf-card-badges-row">
+                      <span className={`pf-status-pill ${statusClass}`}>
+                        <span className="pf-status-dot" />
                         {statusLabel}
                       </span>
-                      <span className="gc-badge-cycle">
+                      <span className="pf-cycle-pill">
                         <Calendar size={11} />
-                        {group.currentMonthDisplay ? `${group.currentMonthDisplay}${group.currentMonthName ? ` (${group.currentMonthName})` : ''}` : `Cycle ${currentMonth} of ${totalMonths}`}
+                        {group.currentMonthDisplay
+                          ? `${group.currentMonthDisplay}${group.currentMonthName ? ` (${group.currentMonthName})` : ''}`
+                          : `Cycle ${currentMonth} of ${totalMonths}`}
                       </span>
                     </div>
                   </div>
 
                   <button
                     type="button"
-                    className="gc-card-arrow-btn"
+                    className="pf-card-arrow-btn"
                     onClick={(e) => {
                       e.stopPropagation();
                       setSelectedGroupId(group.id);
                       setDetailGroup(group);
                     }}
-                    title="Open passbook"
+                    aria-label={`Open ${group.groupName || group.group_name} monthly breakdown`}
                   >
-                    <ChevronRight size={18} />
+                    <ChevronRight size={17} />
                   </button>
                 </div>
 
-                {/* Financial Matrix (Exact 4-Box Grid from Auction Page) */}
-                <div className="gc-card-metrics-grid">
-                  <div className="gc-metric-box">
-                    <span className="gc-metric-label">
-                      <Landmark size={12} color="#64748b" />
+                {/* Uniform 2x2 Financial Matrix */}
+                <div className="pf-metrics-box">
+                  <div className="pf-metric-item">
+                    <span className="pf-metric-lbl">
+                      <Landmark size={12} />
                       Chit Value
                     </span>
-                    <strong className="gc-metric-val">{formatINR(poolValue)}</strong>
+                    <strong className="pf-metric-val">{formatINR(poolValue)}</strong>
                   </div>
 
-                  <div className="gc-metric-box">
-                    <span className="gc-metric-label">
-                      <CircleDollarSign size={12} color="#64748b" />
+                  <div className="pf-metric-item">
+                    <span className="pf-metric-lbl">
+                      <CircleDollarSign size={12} />
                       Monthly Share
                     </span>
-                    <strong className="gc-metric-val">{formatINR(monthlyShare)}/mo</strong>
+                    <strong className="pf-metric-val">{formatINR(monthlyShare)}/mo</strong>
                   </div>
 
-                  <div className="gc-metric-box">
-                    <span className="gc-metric-label">
-                      <Users size={12} color="#64748b" />
-                      Total Members
+                  <div className="pf-metric-item">
+                    <span className="pf-metric-lbl">
+                      <Users size={12} />
+                      Subscribers
                     </span>
-                    <strong className="gc-metric-val">{group.totalMembers || totalMonths} Subs</strong>
+                    <strong className="pf-metric-val">{group.totalMembers || totalMonths} Members</strong>
                   </div>
 
-                  <div className="gc-metric-box highlight">
-                    <span className="gc-metric-label">
-                      <CheckCircle2 size={12} color="#15803d" />
+                  <div className="pf-metric-item">
+                    <span className="pf-metric-lbl">
+                      <CheckCircle2 size={12} className="pf-emerald-icon" />
                       My Total Paid
                     </span>
-                    <strong className="gc-metric-val text-emerald">{formatINR(userPaid)}</strong>
+                    <strong className="pf-metric-val emerald">{formatINR(userPaid)}</strong>
                   </div>
                 </div>
 
-                {/* Progress Bar (Exact Auction Page Progress) */}
-                <div className="gc-card-progress-section">
-                  <div className="gc-progress-header">
+                {/* Progress Bar */}
+                <div className="pf-progress-section">
+                  <div className="pf-progress-header">
                     <span>Cycle Progress</span>
                     <strong>{progressPercent}% Complete</strong>
                   </div>
-                  <div className="gc-progress-track">
+                  <div className="pf-progress-track">
                     <div
-                      className="gc-progress-bar"
-                      style={{
-                        width: `${progressPercent}%`,
-                        background: isPaid ? '#10B981' : 'linear-gradient(90deg, #1B3322 0%, #2E7D32 100%)'
-                      }}
+                      className={`pf-progress-fill ${isPaid ? 'completed' : ''}`}
+                      style={{ width: `${progressPercent}%` }}
                     />
                   </div>
                 </div>
 
-                {/* Card Footer (Exact Auction Page Footer) */}
-                <div className="gc-card-footer">
-                  <span className="gc-due-info">
-                    Next Due: <strong>{formatDueDate(group.estimatedPayDate || group.endDate)}</strong>
+                {/* Card Footer */}
+                <div className="pf-card-footer">
+                  <span className="pf-due-info">
+                    Maturity / Due: <strong>{dueDisplay}</strong>
                   </span>
-                  <span className="gc-click-cta">
-                    View Statement <ChevronRight size={13} />
+                  <span className="pf-enter-cta">
+                    View Statement <ChevronRight size={14} />
                   </span>
                 </div>
               </div>
@@ -411,7 +498,7 @@ const Portfolio = () => {
         </div>
       )}
 
-      {/* ── 6. Detailed Info Modal (Opens on Card Click) ── */}
+      {/* ── 5. Monthly Breakdown Side Drawer ── */}
       {detailGroup && (
         <GroupDetailedInfo
           group={detailGroup}

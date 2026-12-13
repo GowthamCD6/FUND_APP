@@ -1,14 +1,15 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
 import AuctionWebSocketService from '../../../services/AuctionWebSocketService.js';
+import { formatDate } from '../../../utils/formatters.js';
 import {
-  Gavel, Clock, Users, Trophy, Sparkles, Send,
+  Gavel, Clock, Users, Trophy, Sparkles,
   ShieldCheck, CheckCircle2, AlertCircle, RefreshCw, Loader2,
   ChevronRight, ArrowLeft, Crown, Bot, Zap, Calendar,
-  Coins, Building2, Info, X, History, Award, Check, Landmark,
-  CircleDollarSign, Layers
+  Coins, Info, X, History, Check, Landmark,
+  CircleDollarSign, Search
 } from 'lucide-react';
 import '../GroupCard/GroupCard.css';
 import './UserAuction.css';
@@ -56,9 +57,26 @@ const UserAuction = () => {
   // Groups and selection state
   const [userGroups, setUserGroups] = useState([]);
   const [loadingGroups, setLoadingGroups] = useState(true);
+  const [schemeFilter, setSchemeFilter] = useState('all'); // 'all' | 'active' | 'completed'
+  const [schemeSearch, setSchemeSearch] = useState('');
   const [selectedGroup, setSelectedGroup] = useState(null);
   const [targetGroupForModal, setTargetGroupForModal] = useState(null);
   const [showNotActiveModal, setShowNotActiveModal] = useState(false);
+
+  // Room feedback & inline notices (replaces browser alerts)
+  const [roomNotice, setRoomNotice] = useState(null);
+  const [showEligibilityInfo, setShowEligibilityInfo] = useState(false);
+  const [autoBidError, setAutoBidError] = useState('');
+
+  const notifyRoom = useCallback((type, text) => {
+    setRoomNotice({ type, text, id: Date.now() });
+  }, []);
+
+  useEffect(() => {
+    if (!roomNotice) return;
+    const timer = setTimeout(() => setRoomNotice(null), 4500);
+    return () => clearTimeout(timer);
+  }, [roomNotice]);
 
   // Auction Room States
   const [activeMode, setActiveMode] = useState('betting'); // 'betting' | 'random'
@@ -205,7 +223,7 @@ const UserAuction = () => {
         if (auctionData.hasJoined || autoJoinedFlag) setHasJoinedLuckyDraw(true);
         else setHasJoinedLuckyDraw(false);
       }
-    } catch (e) {
+    } catch {
       active = false;
     }
 
@@ -440,24 +458,27 @@ const UserAuction = () => {
     if (isSubmittingBid) return;
 
     if (!eligibility.isEligible && eligibility.checked) {
-      alert(`Not Eligible: ${eligibility.reason || 'You cannot place bids in this group.'}`);
+      notifyRoom('error', `Not Eligible: ${eligibility.reason || 'You cannot place bids in this group.'}`);
       return;
     }
 
     const targetBid = Number(customAmount !== null ? customAmount : bidInput);
     if (!targetBid || isNaN(targetBid) || targetBid <= 0) {
-      alert('Please enter a valid bid amount.');
+      notifyRoom('error', 'Please enter a valid bid amount.');
       return;
     }
 
     const currentLowest = getCurrentLowestBid();
     if (targetBid > currentLowest - 500) {
-      alert(`Your bid must be at least ₹500 lower than current lowest bid of ${formatINR(currentLowest)} (Max: ${formatINR(currentLowest - 500)}).`);
+      notifyRoom(
+        'error',
+        `Your bid must be at least ₹500 lower than ${formatINR(currentLowest)} (Max allowed: ${formatINR(currentLowest - 500)}).`
+      );
       return;
     }
 
     if (targetBid % 100 !== 0) {
-      alert('Bid amount must be in multiples of ₹100.');
+      notifyRoom('error', 'Bid amount must be entered in multiples of ₹100.');
       return;
     }
 
@@ -467,8 +488,10 @@ const UserAuction = () => {
 
       AuctionWebSocketService.placeBid(selectedGroup.id, targetBid, idempotencyKey);
       setBidInput('');
+      notifyRoom('success', `Bid of ${formatINR(targetBid)} submitted to the floor.`);
     } catch (err) {
-      alert('Failed to place bid. Please try again.');
+      console.error('Place bid error:', err);
+      notifyRoom('error', 'Failed to place bid. Please try again.');
     } finally {
       setIsSubmittingBid(false);
     }
@@ -483,14 +506,16 @@ const UserAuction = () => {
 
   const handleToggleAutoBid = () => {
     if (!eligibility.isEligible && eligibility.checked) {
-      alert(eligibility.reason || 'You are not eligible to set up auto-bid.');
+      notifyRoom('error', eligibility.reason || 'You are not eligible to configure auto-bid.');
       return;
     }
     if (autoBidActive) {
       AuctionWebSocketService.setAutoBid(selectedGroup.id, 0, false);
       setAutoBidActive(false);
       setActiveAutoBidFloor(null);
+      notifyRoom('info', 'Auto-bid disabled for this session.');
     } else {
+      setAutoBidError('');
       setShowAutoBidModal(true);
     }
   };
@@ -498,17 +523,19 @@ const UserAuction = () => {
   const handleSaveAutoBid = () => {
     const floor = parseFloat(autoBidFloor);
     if (isNaN(floor) || floor <= 0) {
-      alert('Please enter a valid floor amount.');
+      setAutoBidError('Please enter a valid floor prize amount.');
       return;
     }
     const currentLowest = getCurrentLowestBid();
     if (floor >= currentLowest) {
-      alert(`Floor amount must be lower than the current lowest bid (${formatINR(currentLowest)}).`);
+      setAutoBidError(`Floor amount must be lower than the current lowest bid (${formatINR(currentLowest)}).`);
       return;
     }
     AuctionWebSocketService.setAutoBid(selectedGroup.id, floor, true);
     setShowAutoBidModal(false);
+    setAutoBidError('');
     setAutoBidFloor('');
+    notifyRoom('success', `Auto-bid armed with floor limit ${formatINR(floor)}.`);
   };
 
   const handleJoinLuckyDraw = () => {
@@ -520,6 +547,7 @@ const UserAuction = () => {
         body: JSON.stringify({ groupId: selectedGroup.id, status: 'joined' }),
       }).catch(() => {});
       setHasJoinedLuckyDraw(true);
+      notifyRoom('success', 'Participation confirmed. Waiting for admin to begin.');
     } catch (e) {
       console.error(e);
     }
@@ -528,34 +556,104 @@ const UserAuction = () => {
   const handleBackToGroupList = () => {
     setSelectedGroup(null);
     setActiveMode('betting');
+    setRoomNotice(null);
+    setShowEligibilityInfo(false);
   };
 
+  const filteredGroups = useMemo(() => {
+    const q = schemeSearch.trim().toLowerCase();
+    return userGroups.filter((group) => {
+      const isPaid = ['completed', 'paid'].includes(String(group.status || '').toLowerCase());
+      if (schemeFilter === 'active' && isPaid) return false;
+      if (schemeFilter === 'completed' && !isPaid) return false;
+      if (!q) return true;
+      return String(group.name || '').toLowerCase().includes(q) || String(group.id || '').includes(q);
+    });
+  }, [userGroups, schemeFilter, schemeSearch]);
+
+  const activeSchemesCount = useMemo(
+    () => userGroups.filter((g) => !['completed', 'paid'].includes(String(g.status || '').toLowerCase())).length,
+    [userGroups]
+  );
+  const completedSchemesCount = useMemo(
+    () => userGroups.filter((g) => ['completed', 'paid'].includes(String(g.status || '').toLowerCase())).length,
+    [userGroups]
+  );
+
   // ══════════════════════════════════════════════════════════════
-  // RENDER VIEW 1: SELECT GROUP SCREEN (EXACT MEMBER CHIT CARD UI)
+  // RENDER VIEW 1: EXECUTIVE SCHEME SELECTION (No top banner card)
   // ══════════════════════════════════════════════════════════════
   if (!selectedGroup) {
     return (
-      <div className="gc-container">
-        {/* Header Banner matching Member Chit Card */}
-        <div className="gc-header-banner">
-          <div className="gc-header-left">
-            <div className="gc-header-icon-wrap">
-              <Gavel size={26} color="#ffffff" />
+      <div className="ua-container">
+        {/* Compact Filter + Search Toolbar (No bulky header card) */}
+        {!loadingGroups && userGroups.length > 0 && (
+          <div className="ua-toolbar-row">
+            <div className="ua-filter-pills" role="tablist" aria-label="Filter enrolled chit schemes">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={schemeFilter === 'all'}
+                className={`ua-filter-pill ${schemeFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setSchemeFilter('all')}
+              >
+                All Schemes ({userGroups.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={schemeFilter === 'active'}
+                className={`ua-filter-pill ${schemeFilter === 'active' ? 'active' : ''}`}
+                onClick={() => setSchemeFilter('active')}
+              >
+                Active ({activeSchemesCount})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={schemeFilter === 'completed'}
+                className={`ua-filter-pill ${schemeFilter === 'completed' ? 'active' : ''}`}
+                onClick={() => setSchemeFilter('completed')}
+              >
+                Completed ({completedSchemesCount})
+              </button>
             </div>
-            <div>
-              <div className="gc-title-row">
-                <h1 className="gc-header-title">Live Chit Fund Auction</h1>
-                <span className="gc-badge-live">
-                  <span className="gc-status-dot" style={{ background: '#2E7D32' }} />
-                  {userGroups.length} Enrolled Schemes
-                </span>
+
+            <div className="ua-toolbar-actions">
+              <div className="ua-search-wrap">
+                <Search size={14} className="ua-search-icon" />
+                <input
+                  type="text"
+                  className="ua-search-input"
+                  placeholder="Search enrolled scheme..."
+                  value={schemeSearch}
+                  onChange={(e) => setSchemeSearch(e.target.value)}
+                />
+                {schemeSearch && (
+                  <button
+                    type="button"
+                    className="ua-search-clear"
+                    onClick={() => setSchemeSearch('')}
+                    aria-label="Clear search"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
               </div>
-              <p className="gc-header-sub">
-                Select an enrolled chit group below to enter its live monthly reverse bidding floor
-              </p>
+
+              <button
+                type="button"
+                className="ua-refresh-btn"
+                onClick={fetchUserGroups}
+                disabled={loadingGroups}
+                title="Refresh enrolled schemes"
+              >
+                <RefreshCw size={14} className={loadingGroups ? 'ua-spin' : ''} />
+                <span>Refresh</span>
+              </button>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Content Body */}
         {loadingGroups ? (
@@ -566,6 +664,7 @@ const UserAuction = () => {
                   <div className="ua-sk-box title" />
                   <div className="ua-sk-box badge" />
                 </div>
+                <div className="ua-sk-box grid" />
                 <div className="ua-sk-box line" />
                 <div className="ua-sk-row">
                   <div className="ua-sk-box half" />
@@ -575,18 +674,37 @@ const UserAuction = () => {
             ))}
           </div>
         ) : userGroups.length === 0 ? (
-          <div className="gc-empty-card">
-            <Landmark size={44} color="#94a3b8" />
+          <div className="ua-empty-card">
+            <div className="ua-empty-icon-wrap">
+              <Landmark size={28} />
+            </div>
             <h3>No Chit Groups Enrolled</h3>
-            <p>You have not joined any active chit schemes yet to participate in monthly auctions.</p>
-            <a href="/user/join-group" className="gc-btn-join">
+            <p>You have not joined any active chit schemes yet to participate in monthly live auctions.</p>
+            <a href="/user/join-group" className="ua-btn-primary">
               Join a Chit Group
             </a>
           </div>
+        ) : filteredGroups.length === 0 ? (
+          <div className="ua-empty-card">
+            <div className="ua-empty-icon-wrap">
+              <Search size={24} />
+            </div>
+            <h3>No Matching Schemes</h3>
+            <p>No enrolled chit schemes match your current filter or search query.</p>
+            <button
+              type="button"
+              className="ua-btn-primary"
+              onClick={() => {
+                setSchemeFilter('all');
+                setSchemeSearch('');
+              }}
+            >
+              Reset Filters
+            </button>
+          </div>
         ) : (
-          /* Exact Member Chit Card Grid from GroupCard.jsx */
-          <div className="gc-cards-grid">
-            {userGroups.map((group) => {
+          <div className="ua-schemes-grid">
+            {filteredGroups.map((group) => {
               const totalMonths = Number(group.totalCycles) || 20;
               const currentMonth = Number(group.completedCycles) || 1;
               const progressPercent = Math.min(100, Math.max(0, Math.round((currentMonth / totalMonths) * 100)));
@@ -594,34 +712,32 @@ const UserAuction = () => {
               const monthlyShare = Number(group.monthlyAmount) || Math.round(poolValue / totalMonths);
               const userPaid = Number(group.collectedAmount) || 0;
               const isPaid = ['completed', 'paid'].includes(String(group.status || '').toLowerCase());
-              const statusColor = isPaid ? '#10B981' : '#2E7D32';
+              const formattedDue = group.nextDueDate ? formatDate(group.nextDueDate) : 'Standard Schedule';
 
               return (
                 <div
                   key={group.id}
-                  className="gc-card mg-enhanced-card"
+                  className="ua-scheme-card"
                   onClick={() => handleGroupSelect(group)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleGroupSelect(group);
+                    }
+                  }}
                   role="button"
                   tabIndex={0}
-                  title="Click to enter live auction floor"
                 >
                   {/* Card Header */}
-                  <div className="gc-card-header">
-                    <div className="gc-card-header-left">
-                      <h3 className="gc-card-title">{group.name}</h3>
-                      <div className="gc-card-badges-row">
-                        <span
-                          className="gc-badge-status"
-                          style={{
-                            background: isPaid ? '#E8F5E9' : '#EBF3ED',
-                            color: isPaid ? '#2E7D32' : '#1B3322',
-                            borderColor: isPaid ? '#C8E6C9' : '#C8DEC9'
-                          }}
-                        >
-                          <span className="gc-status-dot" style={{ background: statusColor }} />
+                  <div className="ua-card-header">
+                    <div className="ua-card-header-left">
+                      <h3 className="ua-card-title">{group.name}</h3>
+                      <div className="ua-card-badges-row">
+                        <span className={`ua-status-pill ${isPaid ? 'completed' : 'active'}`}>
+                          <span className="ua-status-dot" />
                           {isPaid ? 'COMPLETED' : 'ACTIVE'}
                         </span>
-                        <span className="gc-badge-cycle">
+                        <span className="ua-cycle-pill">
                           <Calendar size={11} />
                           Cycle {currentMonth} of {totalMonths}
                         </span>
@@ -630,76 +746,73 @@ const UserAuction = () => {
 
                     <button
                       type="button"
-                      className="gc-card-arrow-btn"
+                      className="ua-card-arrow-btn"
                       onClick={(e) => {
                         e.stopPropagation();
                         handleGroupSelect(group);
                       }}
-                      title="Enter Auction Floor"
+                      aria-label={`Enter ${group.name} auction floor`}
                     >
-                      <ChevronRight size={18} />
+                      <ChevronRight size={17} />
                     </button>
                   </div>
 
-                  {/* Financial Matrix (Exact 4-Box Grid from Member Chit Card) */}
-                  <div className="gc-card-metrics-grid">
-                    <div className="gc-metric-box">
-                      <span className="gc-metric-label">
-                        <Landmark size={12} color="#64748b" />
+                  {/* Uniform 2x2 Executive Financial Matrix */}
+                  <div className="ua-metrics-box">
+                    <div className="ua-metric-item">
+                      <span className="ua-metric-lbl">
+                        <Landmark size={12} />
                         Chit Value
                       </span>
-                      <strong className="gc-metric-val">{formatINR(poolValue)}</strong>
+                      <strong className="ua-metric-val">{formatINR(poolValue)}</strong>
                     </div>
 
-                    <div className="gc-metric-box">
-                      <span className="gc-metric-label">
-                        <CircleDollarSign size={12} color="#64748b" />
+                    <div className="ua-metric-item">
+                      <span className="ua-metric-lbl">
+                        <CircleDollarSign size={12} />
                         Monthly Share
                       </span>
-                      <strong className="gc-metric-val">{formatINR(monthlyShare)}/mo</strong>
+                      <strong className="ua-metric-val">{formatINR(monthlyShare)}/mo</strong>
                     </div>
 
-                    <div className="gc-metric-box">
-                      <span className="gc-metric-label">
-                        <Users size={12} color="#64748b" />
-                        Total Members
+                    <div className="ua-metric-item">
+                      <span className="ua-metric-lbl">
+                        <Users size={12} />
+                        Subscribers
                       </span>
-                      <strong className="gc-metric-val">{group.totalMembers} Subs</strong>
+                      <strong className="ua-metric-val">{group.totalMembers} Members</strong>
                     </div>
 
-                    <div className="gc-metric-box highlight">
-                      <span className="gc-metric-label">
-                        <CheckCircle2 size={12} color="#15803d" />
+                    <div className="ua-metric-item">
+                      <span className="ua-metric-lbl">
+                        <CheckCircle2 size={12} className="ua-emerald-icon" />
                         Total Paid
                       </span>
-                      <strong className="gc-metric-val text-emerald">{formatINR(userPaid)}</strong>
+                      <strong className="ua-metric-val emerald">{formatINR(userPaid)}</strong>
                     </div>
                   </div>
 
-                  {/* Progress Bar */}
-                  <div className="gc-card-progress-section">
-                    <div className="gc-progress-header">
+                  {/* Cycle Progress */}
+                  <div className="ua-progress-section">
+                    <div className="ua-progress-header">
                       <span>Cycle Progress</span>
                       <strong>{progressPercent}% Complete</strong>
                     </div>
-                    <div className="gc-progress-track">
+                    <div className="ua-progress-track">
                       <div
-                        className="gc-progress-bar"
-                        style={{
-                          width: `${progressPercent}%`,
-                          background: isPaid ? '#10B981' : 'linear-gradient(90deg, #1B3322 0%, #2E7D32 100%)'
-                        }}
+                        className={`ua-progress-fill ${isPaid ? 'completed' : ''}`}
+                        style={{ width: `${progressPercent}%` }}
                       />
                     </div>
                   </div>
 
                   {/* Card Footer */}
-                  <div className="gc-card-footer">
-                    <span className="gc-due-info">
-                      Next Due: <strong>{group.nextDueDate || 'Standard Schedule'}</strong>
+                  <div className="ua-card-footer">
+                    <span className="ua-due-info">
+                      Next Due: <strong>{formattedDue}</strong>
                     </span>
-                    <span className="gc-click-cta">
-                      Enter Auction <ChevronRight size={13} />
+                    <span className="ua-enter-cta">
+                      Enter Auction <ChevronRight size={14} />
                     </span>
                   </div>
                 </div>
@@ -709,7 +822,7 @@ const UserAuction = () => {
         )}
 
         {/* ══════════════════════════════════════════════════════════
-            AUCTION NOT ACTIVE / NOT HELD MODAL
+            AUCTION NOT ACTIVE / STANDBY MODAL
            ══════════════════════════════════════════════════════════ */}
         {showNotActiveModal && targetGroupForModal && !isAuctionActive && (
           <div
@@ -720,25 +833,35 @@ const UserAuction = () => {
             }}
           >
             <div className="ua-modal-not-active" onClick={(e) => e.stopPropagation()}>
-              <div className="ua-na-icon-wrapper">
-                <div className="ua-na-icon-circle">
-                  <Gavel size={28} />
-                </div>
+              <button
+                type="button"
+                className="ua-modal-close-x"
+                aria-label="Close dialog"
+                onClick={() => {
+                  setShowNotActiveModal(false);
+                  setTargetGroupForModal(null);
+                }}
+              >
+                <X size={16} />
+              </button>
+
+              <div className="ua-na-icon-circle">
+                <Gavel size={24} />
               </div>
 
               <div className="ua-na-badge-pill">
                 <span className="ua-na-dot" />
-                <span>Auction Not Held</span>
+                <span>Auction Standby</span>
               </div>
 
               <h2 className="ua-na-title">Auction Not Active</h2>
 
               <p className="ua-na-desc">
-                The auction for <strong>{targetGroupForModal?.name}</strong> is currently not held or in progress.
+                The live reverse auction for <strong>{targetGroupForModal?.name}</strong> is not open right now.
               </p>
 
               <p className="ua-na-subtext">
-                You are not permitted to enter the auction room right now. Please try again when the auction is officially started.
+                Entry opens automatically once the administrator initiates this month&apos;s auction session.
               </p>
 
               <button
@@ -749,7 +872,7 @@ const UserAuction = () => {
                   setTargetGroupForModal(null);
                 }}
               >
-                OK
+                Understood
               </button>
             </div>
           </div>
@@ -759,101 +882,130 @@ const UserAuction = () => {
   }
 
   // ══════════════════════════════════════════════════════════════
-  // RENDER VIEW 2: ACTIVE AUCTION ROOM (Seamlessly within gc-container)
+  // RENDER VIEW 2: EXECUTIVE LIVE AUCTION ROOM
   // ══════════════════════════════════════════════════════════════
   const effectiveLivePool = liveAmount !== null ? liveAmount : selectedGroup.groupAmount;
 
   return (
-    <div className="gc-container">
-      {/* Back Bar Navigation (Matching GroupCard.jsx Statement View) */}
-      <div className="gc-back-bar">
-        <button
-          type="button"
-          className="gc-btn-back"
-          onClick={handleBackToGroupList}
-        >
-          <ArrowLeft size={16} />
-          <span>Back to All Schemes</span>
-        </button>
-        <div className="gc-back-meta">
-          <span className="gc-viewing-badge">
-            <ShieldCheck size={14} color="#2E7D32" />
-            Live Auction Room #{selectedGroup.id}
-          </span>
+    <div className="ua-container">
+      {/* Room Header Bar + Mode Switcher */}
+      <div className="ua-room-topbar">
+        <div className="ua-room-topbar-left">
+          <button
+            type="button"
+            className="ua-btn-back"
+            onClick={handleBackToGroupList}
+          >
+            <ArrowLeft size={15} />
+            <span>All Schemes</span>
+          </button>
+
+          <div className="ua-room-identity">
+            <div className="ua-room-title-row">
+              <h2 className="ua-room-group-name">{selectedGroup.name}</h2>
+              <span className={`ua-room-status-pill ${isAuctionActive ? 'live' : 'setup'}`}>
+                <span className="ua-room-status-dot" />
+                {isAuctionActive ? 'Live Floor' : 'Standby Setup'}
+              </span>
+            </div>
+            <span className="ua-room-sub-meta">
+              Cycle {selectedGroup.completedCycles || 1} of {selectedGroup.totalCycles || 20} · Room #{selectedGroup.id}
+            </span>
+          </div>
+        </div>
+
+        <div className="ua-room-topbar-right">
           <div className="ua-room-cash-badge">
             <Coins size={15} />
-            <span>Prize Pot: {formatINR(effectiveLivePool)}</span>
+            <span>Prize Pot:</span>
+            <strong>{formatINR(effectiveLivePool)}</strong>
+          </div>
+
+          <div className="ua-mode-tabs-container" role="tablist" aria-label="Auction mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'betting'}
+              className={`ua-mode-tab ${activeMode === 'betting' ? 'active' : ''}`}
+              onClick={() => setActiveMode('betting')}
+            >
+              <Gavel size={14} />
+              <span>Betting Auction</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeMode === 'random'}
+              className={`ua-mode-tab ${activeMode === 'random' ? 'active' : ''}`}
+              onClick={() => setActiveMode('random')}
+            >
+              <Sparkles size={14} />
+              <span>Random Draw</span>
+            </button>
           </div>
         </div>
       </div>
 
-      {/* Mode Switcher Tabs */}
-      <div className="ua-mode-tabs-container">
-        <button
-          type="button"
-          className={`ua-mode-tab ${activeMode === 'betting' ? 'active' : ''}`}
-          onClick={() => setActiveMode('betting')}
-        >
-          <Gavel size={15} />
-          <span>Betting Auction</span>
-        </button>
-
-        <button
-          type="button"
-          className={`ua-mode-tab ${activeMode === 'random' ? 'active' : ''}`}
-          onClick={() => setActiveMode('random')}
-        >
-          <Sparkles size={15} />
-          <span>Random Auction</span>
-        </button>
-      </div>
+      {/* Inline Room Feedback Toast Banner (Replaces native alert popups) */}
+      {roomNotice && (
+        <div className={`ua-room-notice ${roomNotice.type}`}>
+          <div className="ua-rn-content">
+            {roomNotice.type === 'error' ? (
+              <AlertCircle size={16} />
+            ) : roomNotice.type === 'success' ? (
+              <CheckCircle2 size={16} />
+            ) : (
+              <Info size={16} />
+            )}
+            <span>{roomNotice.text}</span>
+          </div>
+          <button
+            type="button"
+            className="ua-rn-close"
+            onClick={() => setRoomNotice(null)}
+            aria-label="Dismiss notice"
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {/* TAB 1: BETTING AUCTION */}
       {activeMode === 'betting' ? (
-        <div className="ua-betting-layout">
+        <div className="ua-betting-shell">
           {auctionPhase === 'setup' && !isAuctionActive && (
-            <div style={{
-              background: hasJoinedLuckyDraw ? '#ECFDF5' : '#FFFBEB',
-              border: `1px solid ${hasJoinedLuckyDraw ? '#A7F3D0' : '#FDE68A'}`,
-              borderRadius: 12,
-              padding: '14px 16px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              flexWrap: 'wrap'
-            }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <Clock size={18} color={hasJoinedLuckyDraw ? '#059669' : '#D97706'} />
+            <div className={`ua-approval-banner ${hasJoinedLuckyDraw ? 'approved' : 'pending'}`}>
+              <div className="ua-approval-left">
+                <div className="ua-approval-icon">
+                  {hasJoinedLuckyDraw ? <CheckCircle2 size={18} /> : <Clock size={18} />}
+                </div>
                 <div>
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0F172A' }}>
-                    {hasJoinedLuckyDraw ? 'Approved & Joined! Waiting for Admin to start bidding...' : 'Auction Approval Pending'}
+                  <div className="ua-approval-title">
+                    {hasJoinedLuckyDraw
+                      ? 'Participation Confirmed — Awaiting Admin Start'
+                      : 'Auction Participation Approval Required'}
                   </div>
-                  <div style={{ fontSize: 12, color: '#64748B' }}>
-                    {hasJoinedLuckyDraw ? 'You will automatically enter live bidding as soon as the admin starts.' : 'Confirm your participation so the admin can begin live reverse bidding.'}
+                  <div className="ua-approval-sub">
+                    {hasJoinedLuckyDraw
+                      ? 'You will enter live reverse bidding automatically once the administrator opens the floor.'
+                      : 'Confirm your readiness below so the administrator can initiate the live bidding clock.'}
                   </div>
                 </div>
               </div>
               {!hasJoinedLuckyDraw && (
                 <button
                   type="button"
+                  className="ua-btn-approve-join"
                   onClick={handleJoinLuckyDraw}
-                  style={{
-                    padding: '8px 16px',
-                    borderRadius: 8,
-                    border: 'none',
-                    background: '#1B3322',
-                    color: '#FFFFFF',
-                    fontSize: 13,
-                    fontWeight: 700,
-                    cursor: 'pointer'
-                  }}
                 >
-                  Approve & Join
+                  <Check size={15} />
+                  <span>Approve & Join</span>
                 </button>
               )}
             </div>
           )}
+
           {antiSnipingAlert && (
             <div className="ua-anti-sniping-banner">
               <Zap size={16} />
@@ -862,285 +1014,310 @@ const UserAuction = () => {
           )}
 
           {eligibility.checked && (
-            <div
-              className={`ua-eligibility-card ${eligibility.isEligible ? 'eligible' : 'ineligible'}`}
-              onClick={() => {
-                alert(
-                  eligibility.isEligible
-                    ? 'Eligible Member: You have full clearance to place live bids.'
-                    : `Ineligible: ${eligibility.reason || 'Bidding is restricted for this group.'}`
-                );
-              }}
-            >
-              <div className="ua-elig-left">
-                {eligibility.isEligible ? (
-                  <CheckCircle2 size={15} color="#059669" />
-                ) : (
-                  <AlertCircle size={15} color="#DC2626" />
-                )}
-                <span>{eligibility.isEligible ? 'Eligible to Bid' : 'Ineligible to Bid'}</span>
-              </div>
-              <Info size={14} />
-            </div>
-          )}
-
-          <div className="ua-metrics-two-col">
-            <div className="ua-timer-card">
-              <Clock
-                size={22}
-                color={timeRemaining < 60 ? '#D32F2F' : '#2E7D32'}
-              />
-              <div className={`ua-timer-digits ${timeRemaining < 60 ? 'warning' : ''}`}>
-                {formatTime(timeRemaining)}
-              </div>
-              <div className="ua-timer-sub-row">
-                <span className="ua-clock-dot" />
-                <span>Server-Synced Clock</span>
-              </div>
-              {timeRemaining <= 30 && (
-                <div className="ua-sniping-notice-badge">
-                  <ShieldCheck size={11} color="#A3704C" />
-                  <span>Anti-sniping: bids &lt;30s add +30s</span>
-                </div>
-              )}
-            </div>
-
-            <div className="ua-lowest-bid-card">
-              <div className="ua-lb-header">
-                <Trophy size={15} color="#D97706" />
-                <span>Current Lowest Prize Bid</span>
-              </div>
-              <div className="ua-lb-amount">{formatINR(getCurrentLowestBid())}</div>
-              <div className="ua-lb-meta">
-                {myBid > 0 ? (
-                  <span className="ua-my-bid-text">
-                    Your best bid: <strong>{formatINR(myBid)}</strong>
-                  </span>
-                ) : (
-                  <span className="ua-my-bid-text subtle">You haven't bid yet</span>
-                )}
-                {activeAutoBidFloor && (
-                  <span className="ua-autobid-floor-badge">
-                    <Bot size={11} />
-                    Floor: {formatINR(activeAutoBidFloor)}
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <div className="ua-bidding-card">
-            <div className="ua-bidding-top">
-              <span className="ua-bidding-title">Place Your Bid</span>
-              <button
-                type="button"
-                className={`ua-btn-autobid-toggle ${autoBidActive ? 'active' : ''}`}
-                onClick={handleToggleAutoBid}
-              >
-                <Bot size={13} />
-                <span>{autoBidActive ? 'Auto-Bid ON' : 'Setup Auto-Bid'}</span>
-              </button>
-            </div>
-
-            <div className="ua-bid-input-container">
-              <span className="ua-currency-sym">₹</span>
-              <input
-                type="number"
-                className="ua-bid-text-input"
-                placeholder={`Max ${formatINR(getCurrentLowestBid() - 500)}`}
-                value={bidInput}
-                onChange={(e) => setBidInput(e.target.value)}
-                disabled={isSubmittingBid || !eligibility.isEligible}
-              />
-            </div>
-
-            <div className="ua-quick-bid-buttons">
-              <button
-                type="button"
-                className="ua-quick-btn"
-                onClick={() => handleQuickDecrement(1000)}
-                disabled={isSubmittingBid || !eligibility.isEligible}
-              >
-                -₹1,000
-              </button>
-              <button
-                type="button"
-                className="ua-quick-btn"
-                onClick={() => handleQuickDecrement(5000)}
-                disabled={isSubmittingBid || !eligibility.isEligible}
-              >
-                -₹5,000
-              </button>
-              <button
-                type="button"
-                className="ua-quick-btn"
-                onClick={() => handleQuickDecrement(10000)}
-                disabled={isSubmittingBid || !eligibility.isEligible}
-              >
-                -₹10,000
-              </button>
-            </div>
-
             <button
               type="button"
-              className="ua-btn-submit-bid"
-              onClick={() => handlePlaceBid()}
-              disabled={isSubmittingBid || !eligibility.isEligible || !bidInput}
+              className={`ua-eligibility-card ${eligibility.isEligible ? 'eligible' : 'ineligible'}`}
+              onClick={() => setShowEligibilityInfo((prev) => !prev)}
             >
-              {isSubmittingBid ? (
-                <>
-                  <Loader2 size={16} className="ua-spin" />
-                  <span>Submitting Bid...</span>
-                </>
-              ) : (
-                <>
-                  <Gavel size={16} />
-                  <span>Submit Bid</span>
-                </>
+              <div className="ua-elig-main">
+                <div className="ua-elig-left">
+                  {eligibility.isEligible ? (
+                    <ShieldCheck size={16} />
+                  ) : (
+                    <AlertCircle size={16} />
+                  )}
+                  <span>
+                    {eligibility.isEligible ? 'Verified Eligible to Bid' : 'Bidding Restricted for Account'}
+                  </span>
+                </div>
+                <span className="ua-elig-toggle-hint">
+                  <Info size={14} />
+                  <span>{showEligibilityInfo ? 'Hide Details' : 'Details'}</span>
+                </span>
+              </div>
+              {showEligibilityInfo && (
+                <div className="ua-elig-detail">
+                  {eligibility.isEligible
+                    ? 'Your installments and account standing are verified. You hold full clearance to submit bids in this cycle.'
+                    : eligibility.reason || 'Bidding clearance is restricted for this group.'}
+                </div>
               )}
             </button>
-          </div>
+          )}
 
-          <div className="ua-subtabs-card">
-            <div className="ua-subtabs-nav">
-              <button
-                type="button"
-                className={`ua-subtab-btn ${bettingTab === 'leaderboard' ? 'active' : ''}`}
-                onClick={() => setBettingTab('leaderboard')}
-              >
-                <Trophy size={13} />
-                <span>Leaderboard ({allBids.length})</span>
-              </button>
+          {/* 2-Column Executive Trading Floor */}
+          <div className="ua-betting-grid">
+            {/* LEFT: Clock, Lowest Bid & Bid Submission */}
+            <div className="ua-betting-primary">
+              <div className="ua-metrics-two-col">
+                <div className={`ua-timer-card ${timeRemaining < 60 ? 'urgent' : ''}`}>
+                  <div className="ua-card-kicker">
+                    <Clock size={14} />
+                    <span>Remaining Time</span>
+                  </div>
+                  <div className={`ua-timer-digits ${timeRemaining < 60 ? 'warning' : ''}`}>
+                    {formatTime(timeRemaining)}
+                  </div>
+                  <div className="ua-timer-sub-row">
+                    <span className="ua-clock-dot" />
+                    <span>Server-Synced Clock</span>
+                  </div>
+                  {timeRemaining <= 30 && (
+                    <div className="ua-sniping-notice-badge">
+                      <ShieldCheck size={11} />
+                      <span>Anti-sniping: bids &lt;30s add +30s</span>
+                    </div>
+                  )}
+                </div>
 
-              <button
-                type="button"
-                className={`ua-subtab-btn ${bettingTab === 'history' ? 'active' : ''}`}
-                onClick={() => setBettingTab('history')}
-              >
-                <History size={13} />
-                <span>Live History ({bidHistory.length})</span>
-              </button>
+                <div className="ua-lowest-bid-card">
+                  <div className="ua-lb-header">
+                    <Trophy size={14} className="ua-trophy-icon" />
+                    <span>Current Lowest Prize Bid</span>
+                  </div>
+                  <div className="ua-lb-amount">{formatINR(getCurrentLowestBid())}</div>
+                  <div className="ua-lb-meta">
+                    {myBid > 0 ? (
+                      <span className="ua-my-bid-pill active">
+                        Your best: <strong>{formatINR(myBid)}</strong>
+                      </span>
+                    ) : (
+                      <span className="ua-my-bid-pill">No personal bid yet</span>
+                    )}
+                    {activeAutoBidFloor && (
+                      <span className="ua-autobid-floor-badge">
+                        <Bot size={11} />
+                        Floor: {formatINR(activeAutoBidFloor)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
 
-              <button
-                type="button"
-                className={`ua-subtab-btn ${bettingTab === 'members' ? 'active' : ''}`}
-                onClick={() => setBettingTab('members')}
-              >
-                <Users size={13} />
-                <span>Members ({activeParticipantsList.length || participants.length})</span>
-              </button>
+              <div className="ua-bidding-card">
+                <div className="ua-bidding-top">
+                  <div>
+                    <h3 className="ua-bidding-title">Place Reverse Bid</h3>
+                    <span className="ua-bidding-subtitle">
+                      Enter a lower prize amount to win this cycle
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className={`ua-btn-autobid-toggle ${autoBidActive ? 'active' : ''}`}
+                    onClick={handleToggleAutoBid}
+                  >
+                    <Bot size={14} />
+                    <span>{autoBidActive ? 'Auto-Bid ON' : 'Setup Auto-Bid'}</span>
+                  </button>
+                </div>
+
+                <div className="ua-bid-input-container">
+                  <span className="ua-currency-sym">₹</span>
+                  <input
+                    type="number"
+                    className="ua-bid-text-input"
+                    placeholder={`Max ${formatINR(Math.max(0, getCurrentLowestBid() - 500))}`}
+                    value={bidInput}
+                    onChange={(e) => setBidInput(e.target.value)}
+                    disabled={isSubmittingBid || !eligibility.isEligible}
+                  />
+                </div>
+
+                <div className="ua-quick-bid-buttons">
+                  <button
+                    type="button"
+                    className="ua-quick-btn"
+                    onClick={() => handleQuickDecrement(1000)}
+                    disabled={isSubmittingBid || !eligibility.isEligible}
+                  >
+                    −₹1,000
+                  </button>
+                  <button
+                    type="button"
+                    className="ua-quick-btn"
+                    onClick={() => handleQuickDecrement(5000)}
+                    disabled={isSubmittingBid || !eligibility.isEligible}
+                  >
+                    −₹5,000
+                  </button>
+                  <button
+                    type="button"
+                    className="ua-quick-btn"
+                    onClick={() => handleQuickDecrement(10000)}
+                    disabled={isSubmittingBid || !eligibility.isEligible}
+                  >
+                    −₹10,000
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className="ua-btn-submit-bid"
+                  onClick={() => handlePlaceBid()}
+                  disabled={isSubmittingBid || !eligibility.isEligible || !bidInput}
+                >
+                  {isSubmittingBid ? (
+                    <>
+                      <Loader2 size={16} className="ua-spin" />
+                      <span>Submitting Bid...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Gavel size={16} />
+                      <span>Submit Bid</span>
+                    </>
+                  )}
+                </button>
+
+                <div className="ua-bid-rule-hint">
+                  Minimum decrement ₹500 · Bids must be in multiples of ₹100
+                </div>
+              </div>
             </div>
 
-            <div className="ua-subtabs-content">
-              {bettingTab === 'leaderboard' && (
-                <>
-                  {sortedBids.length === 0 ? (
-                    <div className="ua-subtab-empty">
-                      <Gavel size={26} color="#CBD5E1" />
-                      <p>No bids placed yet in this session</p>
-                    </div>
-                  ) : (
-                    <div className="ua-leaderboard-list">
-                      {sortedBids.map((item, idx) => (
-                        <div
-                          key={item.id ? `${item.id}-${idx}` : idx}
-                          className={`ua-leader-row ${idx === 0 ? 'top-rank' : ''}`}
-                        >
-                          <div className="ua-lr-left">
-                            <span className={`ua-rank-circle ${idx === 0 ? 'top' : ''}`}>
-                              #{idx + 1}
-                            </span>
-                            <div className="ua-avatar-circle">{item.avatar}</div>
-                            <div className="ua-lr-info">
-                              <span className="ua-lr-name">{item.name}</span>
-                              {item.isMe && <span className="ua-lr-me-tag">Your bid</span>}
+            {/* RIGHT: Order Book / History / Enrolled Subscribers */}
+            <div className="ua-subtabs-card">
+              <div className="ua-subtabs-nav">
+                <button
+                  type="button"
+                  className={`ua-subtab-btn ${bettingTab === 'leaderboard' ? 'active' : ''}`}
+                  onClick={() => setBettingTab('leaderboard')}
+                >
+                  <Trophy size={13} />
+                  <span>Leaderboard ({allBids.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`ua-subtab-btn ${bettingTab === 'history' ? 'active' : ''}`}
+                  onClick={() => setBettingTab('history')}
+                >
+                  <History size={13} />
+                  <span>History ({bidHistory.length})</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`ua-subtab-btn ${bettingTab === 'members' ? 'active' : ''}`}
+                  onClick={() => setBettingTab('members')}
+                >
+                  <Users size={13} />
+                  <span>Members ({activeParticipantsList.length || participants.length})</span>
+                </button>
+              </div>
+
+              <div className="ua-subtabs-content">
+                {bettingTab === 'leaderboard' && (
+                  <>
+                    {sortedBids.length === 0 ? (
+                      <div className="ua-subtab-empty">
+                        <Gavel size={26} />
+                        <p>No bids placed yet in this session</p>
+                      </div>
+                    ) : (
+                      <div className="ua-leaderboard-list">
+                        {sortedBids.map((item, idx) => (
+                          <div
+                            key={item.id ? `${item.id}-${idx}` : idx}
+                            className={`ua-leader-row ${idx === 0 ? 'top-rank' : ''}`}
+                          >
+                            <div className="ua-lr-left">
+                              <span className={`ua-rank-circle ${idx === 0 ? 'top' : ''}`}>
+                                #{idx + 1}
+                              </span>
+                              <div className="ua-avatar-circle">{item.avatar}</div>
+                              <div className="ua-lr-info">
+                                <span className="ua-lr-name">{item.name}</span>
+                                {item.isMe && <span className="ua-lr-me-tag">Your bid</span>}
+                              </div>
+                            </div>
+
+                            <div className="ua-lr-right">
+                              <strong className="ua-lr-bid">{formatINR(item.bid)}</strong>
+                              {idx === 0 && <Crown size={15} className="ua-crown-icon" />}
                             </div>
                           </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
 
-                          <div className="ua-lr-right">
-                            <strong className="ua-lr-bid">{formatINR(item.bid)}</strong>
-                            {idx === 0 && <Crown size={15} color="#D97706" />}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </>
-              )}
-
-              {bettingTab === 'history' && (
-                <>
-                  {bidHistory.length === 0 ? (
-                    <div className="ua-subtab-empty">
-                      <Clock size={26} color="#CBD5E1" />
-                      <p>No bid history recorded yet</p>
-                    </div>
-                  ) : (
-                    <div className="ua-history-list">
-                      {bidHistory.map((item, idx) => {
-                        const timeStr = item.bidTime
-                          ? new Date(item.bidTime).toLocaleTimeString([], {
-                              hour: '2-digit',
-                              minute: '2-digit',
-                              second: '2-digit',
-                            })
-                          : '';
-                        return (
-                          <div key={idx} className="ua-history-row">
-                            <div className="ua-hist-left">
-                              <div className="ua-hist-chevron">
-                                <ChevronRight size={13} color="#2E7D32" />
-                              </div>
-                              <div>
-                                <div className="ua-hist-name">
-                                  {item.name} {item.isMe && '(You)'}
+                {bettingTab === 'history' && (
+                  <>
+                    {bidHistory.length === 0 ? (
+                      <div className="ua-subtab-empty">
+                        <Clock size={26} />
+                        <p>No bid history recorded yet</p>
+                      </div>
+                    ) : (
+                      <div className="ua-history-list">
+                        {bidHistory.map((item, idx) => {
+                          const timeStr = item.bidTime
+                            ? new Date(item.bidTime).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                                second: '2-digit',
+                              })
+                            : '';
+                          return (
+                            <div key={idx} className="ua-history-row">
+                              <div className="ua-hist-left">
+                                <div className="ua-hist-chevron">
+                                  <ChevronRight size={13} />
                                 </div>
-                                <div className="ua-hist-time">{timeStr}</div>
+                                <div>
+                                  <div className="ua-hist-name">
+                                    {item.name} {item.isMe && <span className="ua-lr-me-tag">(You)</span>}
+                                  </div>
+                                  <div className="ua-hist-time">{timeStr}</div>
+                                </div>
                               </div>
+                              <strong className="ua-hist-val">{formatINR(item.bid)}</strong>
                             </div>
-                            <strong className="ua-hist-val">{formatINR(item.bid)}</strong>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </>
-              )}
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
 
-              {bettingTab === 'members' && (
-                <>
-                  {(activeParticipantsList.length > 0 ? activeParticipantsList : participants).length === 0 ? (
-                    <div className="ua-subtab-empty">
-                      <Users size={26} color="#CBD5E1" />
-                      <p>No participants enrolled in this session</p>
-                    </div>
-                  ) : (
-                    <div className="ua-members-list">
-                      {(activeParticipantsList.length > 0 ? activeParticipantsList : participants).map((m, idx) => {
-                        const name = m.name || m.userName || `Member #${idx + 1}`;
-                        const avatar = (name).substring(0, 2).toUpperCase();
-                        const hasBid = allBids.some((b) => String(b.id) === String(m.id || m.userId));
+                {bettingTab === 'members' && (
+                  <>
+                    {(activeParticipantsList.length > 0 ? activeParticipantsList : participants).length === 0 ? (
+                      <div className="ua-subtab-empty">
+                        <Users size={26} />
+                        <p>No participants enrolled in this session</p>
+                      </div>
+                    ) : (
+                      <div className="ua-members-list">
+                        {(activeParticipantsList.length > 0 ? activeParticipantsList : participants).map((m, idx) => {
+                          const name = m.name || m.userName || `Member #${idx + 1}`;
+                          const avatar = name.substring(0, 2).toUpperCase();
+                          const hasBid = allBids.some((b) => String(b.id) === String(m.id || m.userId));
 
-                        return (
-                          <div key={m.id || idx} className="ua-member-row">
-                            <div className="ua-mem-left">
-                              <div className="ua-avatar-circle">{avatar}</div>
-                              <div>
-                                <div className="ua-mem-name">{name}</div>
-                                <div className="ua-mem-role">Registered Chit Subscriber</div>
+                          return (
+                            <div key={m.id || idx} className="ua-member-row">
+                              <div className="ua-mem-left">
+                                <div className="ua-avatar-circle">{avatar}</div>
+                                <div>
+                                  <div className="ua-mem-name">{name}</div>
+                                  <div className="ua-mem-role">Registered Subscriber</div>
+                                </div>
                               </div>
-                            </div>
 
-                            <span className={`ua-mem-badge ${hasBid ? 'active' : ''}`}>
-                              {hasBid ? 'Bid Placed' : 'Observing'}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </>
-              )}
+                              <span className={`ua-mem-badge ${hasBid ? 'active' : ''}`}>
+                                {hasBid ? 'Bid Placed' : 'Observing'}
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -1149,10 +1326,13 @@ const UserAuction = () => {
         <div className="ua-random-layout">
           <div className="ua-dice-arena-card">
             <div className="ua-dice-top-bar">
-              <h2 className="ua-dice-title">Lucky Draw</h2>
+              <div>
+                <h2 className="ua-dice-title">Lucky Draw Floor</h2>
+                <span className="ua-dice-subtitle">Random verified draw among approved participants</span>
+              </div>
               <span className="ua-dice-count-badge">
                 <Users size={12} />
-                {participants.length} Participants
+                {participants.length} Enrolled
               </span>
             </div>
 
@@ -1183,12 +1363,12 @@ const UserAuction = () => {
 
             {luckyDrawWinner && (
               <div className="ua-lucky-winner-reveal">
-                <span className="ua-lw-label">Winner Rolled:</span>
+                <span className="ua-lw-label">Winning Roll:</span>
                 <div className="ua-lw-box">
                   <span className="ua-lw-num">{diceValue}</span>
                 </div>
                 <span className="ua-lw-name">
-                  Winner: {luckyDrawWinner?.name || 'Lucky Participant'}
+                  {luckyDrawWinner?.name || 'Lucky Participant'}
                 </span>
               </div>
             )}
@@ -1199,25 +1379,28 @@ const UserAuction = () => {
                 className="ua-btn-join-draw"
                 onClick={handleJoinLuckyDraw}
               >
-                <Sparkles size={16} />
+                <Sparkles size={15} />
                 <span>Join Lucky Draw</span>
               </button>
             )}
 
             {hasJoinedLuckyDraw && !isDiceRolling && !luckyDrawWinner && (
               <div className="ua-joined-confirmed-chip">
-                <Check size={14} color="#059669" />
-                <span>Joined Successfully! Waiting for Admin Roll</span>
+                <Check size={14} />
+                <span>Joined Successfully · Waiting for Admin Roll</span>
               </div>
             )}
           </div>
 
           <div className="ua-draw-participants-card">
-            <h3 className="ua-dp-title">Draw Participants</h3>
+            <div className="ua-dp-header">
+              <h3 className="ua-dp-title">Draw Participants</h3>
+              <span className="ua-dp-count">{participants.length}</span>
+            </div>
             <div className="ua-dp-grid">
               {(participants.length > 0 ? participants : Array.from({ length: 6 }, (_, i) => ({ id: i + 1, name: `Member ${i + 1}` }))).map((p, idx) => {
                 const name = p.name || `Member ${idx + 1}`;
-                const avatar = (name).substring(0, 2).toUpperCase();
+                const avatar = name.substring(0, 2).toUpperCase();
                 return (
                   <div key={p.id || idx} className="ua-dp-item">
                     <span className="ua-dp-num-pill">{idx + 1}</span>
@@ -1236,28 +1419,49 @@ const UserAuction = () => {
         <div className="ua-modal-overlay" onClick={() => setShowAutoBidModal(false)}>
           <div className="ua-autobid-modal" onClick={(e) => e.stopPropagation()}>
             <div className="ua-ab-header">
-              <Bot size={20} color="#2E7D32" />
-              <h3 className="ua-ab-title">Configure Auto-Bid</h3>
+              <div className="ua-ab-title-wrap">
+                <div className="ua-ab-icon-box">
+                  <Bot size={18} />
+                </div>
+                <h3 className="ua-ab-title">Configure Auto-Bid</h3>
+              </div>
+              <button
+                type="button"
+                className="ua-modal-close-x inline"
+                onClick={() => setShowAutoBidModal(false)}
+                aria-label="Close auto-bid dialog"
+              >
+                <X size={16} />
+              </button>
             </div>
 
             <p className="ua-ab-desc">
-              Proxy bidding automatically places bids for you whenever another member bids, dropping ₹500 down to your floor limit.
+              Proxy bidding automatically counters incoming bids by ₹500 down to your specified floor limit.
             </p>
 
             <div className="ua-ab-field">
-              <label>Floor Prize Money (Minimum you accept):</label>
+              <label>Floor Prize Money (Minimum accepted)</label>
               <div className="ua-ab-input-wrap">
                 <span className="ua-currency-sym">₹</span>
                 <input
                   type="number"
                   placeholder="e.g. 75000"
                   value={autoBidFloor}
-                  onChange={(e) => setAutoBidFloor(e.target.value)}
+                  onChange={(e) => {
+                    setAutoBidFloor(e.target.value);
+                    if (autoBidError) setAutoBidError('');
+                  }}
                 />
               </div>
               <span className="ua-ab-help">
-                Current lowest bid: {formatINR(getCurrentLowestBid())}
+                Current lowest bid: <strong>{formatINR(getCurrentLowestBid())}</strong>
               </span>
+              {autoBidError && (
+                <div className="ua-ab-error">
+                  <AlertCircle size={13} />
+                  <span>{autoBidError}</span>
+                </div>
+              )}
             </div>
 
             <div className="ua-ab-actions">
@@ -1285,7 +1489,9 @@ const UserAuction = () => {
         <div className="ua-modal-overlay" onClick={() => setShowWinnerModal(false)}>
           <div className="ua-winner-modal" onClick={(e) => e.stopPropagation()}>
             <div className="ua-wm-header">
-              <Trophy size={40} color="#D97706" />
+              <div className="ua-wm-trophy-badge">
+                <Trophy size={28} />
+              </div>
               <h2>Auction Concluded</h2>
               <p className="ua-wm-winner-name">
                 Winner: {auctionWinner?.name || luckyDrawWinner?.name || 'Declared Member'}
@@ -1317,11 +1523,11 @@ const UserAuction = () => {
                   </div>
                   <div className="ua-wm-row">
                     <span>Gross Dividend (Discount)</span>
-                    <span>{formatINR(summary.discountAmount)}</span>
+                    <strong>{formatINR(summary.discountAmount)}</strong>
                   </div>
                   <div className="ua-wm-row">
                     <span>Foreman Commission (5%)</span>
-                    <span>{formatINR(summary.commission)}</span>
+                    <strong>{formatINR(summary.commission)}</strong>
                   </div>
                   <div className="ua-wm-row highlight-dark">
                     <span>Net Dividend Distributed</span>
