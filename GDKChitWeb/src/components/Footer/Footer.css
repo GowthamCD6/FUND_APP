@@ -6,7 +6,7 @@
   background: linear-gradient(180deg, #061611 0%, #030D0A 100%);
   color: #FAF8F2;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
-  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Noto Sans Tamil', system-ui, -apple-system, sans-serif;
 }
 
 .lx-footer__top {

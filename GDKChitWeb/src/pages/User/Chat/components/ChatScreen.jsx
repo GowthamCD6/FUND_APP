@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { makeRequest, API_URL, tokenStore } from '../../../../api/apiClient.js';
 import { useAuth } from '../../../../context/AuthContext.jsx';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { parseChatTimestampMs } from '../../../../utils/chatSortUtils.js';
 import {
   Users as RiGroupLine, User as RiUserLine, Bot as RiBotLine, MoreVertical as RiMore2Fill,
@@ -23,6 +24,7 @@ const formatFileUrl = (url) => {
 
 const ChatScreen = ({ chat, onBack }) => {
   const { user } = useAuth();
+  const { t, language } = useLanguage();
   const [messages, setMessages] = useState([]);
   const [messageText, setMessageText] = useState('');
   const [loading, setLoading] = useState(true);
@@ -209,7 +211,7 @@ const ChatScreen = ({ chat, onBack }) => {
               {docName}
             </div>
             <span style={{ fontSize: 11, opacity: 0.8, display: 'flex', alignItems: 'center', gap: 4 }}>
-              <RiDownloadLine size={12} /> Download file
+              <RiDownloadLine size={12} /> {t('Download file')}
             </span>
           </div>
         </a>
@@ -243,11 +245,11 @@ const ChatScreen = ({ chat, onBack }) => {
     yesterday.setDate(yesterday.getDate() - 1);
 
     if (date.toDateString() === today.toDateString()) {
-      return 'Today';
+      return t('Today');
     } else if (date.toDateString() === yesterday.toDateString()) {
-      return 'Yesterday';
+      return t('Yesterday');
     } else {
-      return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+      return date.toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
     }
   };
 
@@ -330,7 +332,7 @@ const ChatScreen = ({ chat, onBack }) => {
           <div>
             <h3 className="chat-screen-name">{chat.chatName}</h3>
               <span className="chat-screen-status">
-                {chat.isBot ? 'Automated Alerts Bot' : chat.isGroup ? `${groupMembers.length || 'Chit'} members` : 'online'}
+                {chat.isBot ? t('Automated Alerts Bot') : chat.isGroup ? `${groupMembers.length || t('Chit')} ${t('members')}` : t('online')}
               </span>
             </div>
           </div>
@@ -345,7 +347,7 @@ const ChatScreen = ({ chat, onBack }) => {
               setSearchActive(!searchActive);
               if (searchActive) setSearchQuery('');
             }}
-            title="Search Messages"
+            title={t('Search Messages')}
           >
             <RiSearchLine size={20} />
           </button>
@@ -355,7 +357,7 @@ const ChatScreen = ({ chat, onBack }) => {
               type="button" 
               className="chat-header-icon-btn"
               onClick={() => setShowDropdown(!showDropdown)}
-              title="More Options"
+              title={t('More Options')}
             >
               <RiMore2Fill size={20} />
             </button>
@@ -366,14 +368,14 @@ const ChatScreen = ({ chat, onBack }) => {
                 <div className="chat-dropdown-menu">
                   {chat.isGroup && (
                     <button className="chat-dropdown-item" onClick={() => { setShowDropdown(false); fetchGroupMembers(); setShowGroupInfo(true); }}>
-                      <RiInformationLine size={16} /> Group Info
+                      <RiInformationLine size={16} /> {t('Group Info')}
                     </button>
                   )}
                   <button className="chat-dropdown-item" onClick={() => { setShowDropdown(false); loadMessages(true); }}>
-                    <RiRefreshLine size={15} style={{ color: '#2E7D32' }} /> Refresh Chat
+                    <RiRefreshLine size={15} style={{ color: '#2E7D32' }} /> {t('Refresh Chat')}
                   </button>
                   <button className="chat-dropdown-item danger" onClick={() => { setShowDropdown(false); setMessages([]); }}>
-                    <RiDeleteBinLine size={16} /> Clear Messages
+                    <RiDeleteBinLine size={16} /> {t('Clear Messages')}
                   </button>
                 </div>
               </>
@@ -389,7 +391,7 @@ const ChatScreen = ({ chat, onBack }) => {
             <RiSearchLine size={18} color="#9CA3AF" />
             <input 
               type="text" 
-              placeholder="Search in conversation..." 
+              placeholder={t('Search in conversation...')} 
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               autoFocus
@@ -406,7 +408,7 @@ const ChatScreen = ({ chat, onBack }) => {
       {/* Messages Area */}
       <div className="chat-screen-messages">
         {loading ? (
-          <div style={{ textAlign: 'center', marginTop: 20, color: 'var(--muted)' }}>Loading conversation...</div>
+          <div style={{ textAlign: 'center', marginTop: 20, color: 'var(--muted)' }}>{t('Loading conversation...')}</div>
         ) : filteredMessages.length > 0 ? (
           filteredMessages.map((msg, index) => {
             const showDate = shouldShowDateSeparator(msg, filteredMessages[index - 1]);
@@ -429,10 +431,10 @@ const ChatScreen = ({ chat, onBack }) => {
                       <span className="chat-message-time">{formatTime(msg.timestamp)}</span>
                       {msg.sender === 'user' && (
                         msg.status === 'read' 
-                          ? <RiCheckCheckLine size={14} color="#86EFAC" style={{ marginLeft: 2 }} title="Read" />
+                          ? <RiCheckCheckLine size={14} color="#86EFAC" style={{ marginLeft: 2 }} title={t('Read')} />
                           : msg.status === 'delivered'
-                            ? <RiCheckCheckLine size={14} color="rgba(255,255,255,0.7)" style={{ marginLeft: 2 }} title="Delivered" />
-                            : <RiCheckLine size={14} color="rgba(255,255,255,0.7)" style={{ marginLeft: 2 }} title="Sent" />
+                            ? <RiCheckCheckLine size={14} color="rgba(255,255,255,0.7)" style={{ marginLeft: 2 }} title={t('Delivered')} />
+                            : <RiCheckLine size={14} color="rgba(255,255,255,0.7)" style={{ marginLeft: 2 }} title={t('Sent')} />
                       )}
                     </div>
                   </div>
@@ -445,8 +447,8 @@ const ChatScreen = ({ chat, onBack }) => {
             <div className="chat-empty-icon">
               <RiUserLine size={36} />
             </div>
-            <h3>No messages yet</h3>
-            <p>Start the conversation with {chat.chatName}!</p>
+            <h3>{t('No messages yet')}</h3>
+            <p>{t('Start the conversation with {name}!', { name: chat.chatName })}</p>
           </div>
         )}
         <div ref={messagesEndRef} />
@@ -479,7 +481,7 @@ const ChatScreen = ({ chat, onBack }) => {
             <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#EBF3ED', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <RiImageLine size={20} color="#059669" />
             </div>
-            <span>Photo / Media</span>
+            <span>{t('Photo / Media')}</span>
           </button>
 
           <button 
@@ -490,7 +492,7 @@ const ChatScreen = ({ chat, onBack }) => {
             <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#EBF3ED', border: '1px solid #C8DEC9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <RiFileTextLine size={20} color="#1B3322" />
             </div>
-            <span>Document</span>
+            <span>{t('Document')}</span>
           </button>
         </div>
       )}
@@ -500,7 +502,7 @@ const ChatScreen = ({ chat, onBack }) => {
         {chat.isBot || chat.isReadOnly ? (
           <div className="chat-readonly-banner">
             <RiBotLine size={16} />
-            <span>Automated alerts channel · Use <strong>Admin Support</strong> if you need help from our team.</span>
+            <span>{t('Automated alerts channel · Use Admin Support if you need help from our team.')}</span>
           </div>
         ) : (
         <form className="chat-screen-input-wrapper" onSubmit={handleSendMessage}>
@@ -511,7 +513,7 @@ const ChatScreen = ({ chat, onBack }) => {
               setShowAttachments(!showAttachments);
               setShowEmojis(false);
             }}
-            title="Attach Media or File"
+            title={t('Attach Media or File')}
           >
             <RiPlusLine size={22} />
           </button>
@@ -519,7 +521,7 @@ const ChatScreen = ({ chat, onBack }) => {
           <input 
             type="text" 
             className="chat-input-box-redesign" 
-            placeholder={isUploading ? "Uploading attachment..." : "Type a message..."} 
+            placeholder={isUploading ? t('Uploading attachment...') : t('Type a message...')} 
             value={messageText}
             onChange={(e) => setMessageText(e.target.value)}
             disabled={isUploading}
@@ -532,7 +534,7 @@ const ChatScreen = ({ chat, onBack }) => {
               setShowEmojis(!showEmojis);
               setShowAttachments(false);
             }}
-            title="Insert Emoji"
+            title={t('Insert Emoji')}
           >
             <RiSmileLine size={22} />
           </button>
@@ -541,7 +543,7 @@ const ChatScreen = ({ chat, onBack }) => {
             type="submit" 
             className="chat-send-btn-redesign"
             disabled={!messageText.trim() || isUploading}
-            title="Send Message"
+            title={t('Send Message')}
           >
             <RiSendLine size={18} />
           </button>
@@ -557,7 +559,7 @@ const ChatScreen = ({ chat, onBack }) => {
               <button className="group-info-back-btn" onClick={() => setShowGroupInfo(false)}>
                 <RiArrowLeftLine size={24} />
               </button>
-              <h3 className="group-info-title">Group Info</h3>
+              <h3 className="group-info-title">{t('Group Info')}</h3>
             </div>
             <div className="group-info-content-scroll">
               <div className="group-info-hero">
@@ -572,7 +574,7 @@ const ChatScreen = ({ chat, onBack }) => {
                 </div>
                 <h4 className="group-info-name">{chat.chatName}</h4>
               </div>
-              <div className="group-info-members-header">{groupMembers.length} Members</div>
+              <div className="group-info-members-header">{groupMembers.length} {t('Members')}</div>
               <div className="group-info-members-list">
                 {groupMembers.map((member) => (
                   <div key={member.userId || member.id} className="group-info-member-card">
@@ -581,7 +583,7 @@ const ChatScreen = ({ chat, onBack }) => {
                     </div>
                     <div className="group-info-member-details">
                       <p className="group-info-member-name">{member.name}</p>
-                      <p className="group-info-member-phone">{member.phone || 'No phone'}</p>
+                      <p className="group-info-member-phone">{member.phone || t('No phone')}</p>
                     </div>
                   </div>
                 ))}

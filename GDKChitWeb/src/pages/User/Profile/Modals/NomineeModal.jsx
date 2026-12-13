@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { makeRequest } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { X, Check, Loader2, AlertCircle, HeartHandshake } from 'lucide-react';
 import './ProfileModals.css';
 
@@ -9,6 +10,7 @@ const RELATIONSHIPS = [
 ];
 
 const NomineeModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [formData, setFormData] = useState({
     nomineeName: '',
     nomineePhone: '',
@@ -51,11 +53,11 @@ const NomineeModal = ({ isOpen, onClose }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.nomineeName.trim()) {
-      setErrorMsg('Nominee name is required.');
+      setErrorMsg(t('Nominee name is required.'));
       return;
     }
     if (!formData.nomineePhone.trim() || formData.nomineePhone.length < 10) {
-      setErrorMsg('Please enter a valid 10-digit mobile number for nominee.');
+      setErrorMsg(t('Please enter a valid 10-digit mobile number for nominee.'));
       return;
     }
 
@@ -69,7 +71,7 @@ const NomineeModal = ({ isOpen, onClose }) => {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setSuccessMsg('Nominee information registered successfully!');
+        setSuccessMsg(t('Nominee information registered successfully!'));
         setTimeout(() => {
           setSuccessMsg('');
           onClose();
@@ -77,7 +79,7 @@ const NomineeModal = ({ isOpen, onClose }) => {
       } else {
         // Fallback: save locally
         localStorage.setItem('user_nominee_info', JSON.stringify(formData));
-        setSuccessMsg('Nominee information saved!');
+        setSuccessMsg(t('Nominee information saved!'));
         setTimeout(() => {
           setSuccessMsg('');
           onClose();
@@ -85,7 +87,7 @@ const NomineeModal = ({ isOpen, onClose }) => {
       }
     } catch {
       localStorage.setItem('user_nominee_info', JSON.stringify(formData));
-      setSuccessMsg('Nominee information saved!');
+      setSuccessMsg(t('Nominee information saved!'));
       setTimeout(() => {
         setSuccessMsg('');
         onClose();
@@ -106,11 +108,11 @@ const NomineeModal = ({ isOpen, onClose }) => {
               <HeartHandshake size={18} />
             </div>
             <div>
-              <h3 className="pm-title">Nominee Details</h3>
-              <p className="pm-subtitle">Designated beneficiary under the Chit Funds Act</p>
+              <h3 className="pm-title">{t('Nominee Details')}</h3>
+              <p className="pm-subtitle">{t('Designated beneficiary under the Chit Funds Act')}</p>
             </div>
           </div>
-          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close')}>
             <X size={17} />
           </button>
         </div>
@@ -118,13 +120,13 @@ const NomineeModal = ({ isOpen, onClose }) => {
         {loading ? (
           <div className="pm-loading">
             <Loader2 size={28} color="#1B3322" className="pm-spin" />
-            <p>Loading nominee details...</p>
+            <p>{t('Loading nominee details...')}</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="pm-form">
             <div className="pm-body">
               <p className="pm-desc">
-                In compliance with the Chit Funds Act, specify a designated beneficiary nominee for your registered chit accounts.
+                {t('In compliance with the Chit Funds Act, specify a designated beneficiary nominee for your registered chit accounts.')}
               </p>
 
               {successMsg && (
@@ -141,11 +143,11 @@ const NomineeModal = ({ isOpen, onClose }) => {
               )}
 
               <div className="pm-form-group">
-                <label className="pm-label">Nominee Full Name *</label>
+                <label className="pm-label">{t('Nominee Full Name *')}</label>
                 <input
                   type="text"
                   className="pm-input"
-                  placeholder="Enter Nominee's Name"
+                  placeholder={t("Enter Nominee's Name")}
                   value={formData.nomineeName}
                   onChange={(e) => setFormData({ ...formData, nomineeName: e.target.value })}
                   required
@@ -154,23 +156,23 @@ const NomineeModal = ({ isOpen, onClose }) => {
 
               <div className="pm-form-row">
                 <div className="pm-form-group">
-                  <label className="pm-label">Relationship *</label>
+                  <label className="pm-label">{t('Relationship *')}</label>
                   <select
                     className="pm-input"
                     value={formData.relationship}
                     onChange={(e) => setFormData({ ...formData, relationship: e.target.value })}
                   >
                     {RELATIONSHIPS.map((r) => (
-                      <option key={r} value={r}>{r}</option>
+                      <option key={r} value={r}>{t(r)}</option>
                     ))}
                   </select>
                 </div>
                 <div className="pm-form-group">
-                  <label className="pm-label">Nominee Contact Phone *</label>
+                  <label className="pm-label">{t('Nominee Contact Phone *')}</label>
                   <input
                     type="tel"
                     className="pm-input"
-                    placeholder="10-digit mobile number"
+                    placeholder={t('10-digit mobile number')}
                     maxLength={15}
                     value={formData.nomineePhone}
                     onChange={(e) => setFormData({ ...formData, nomineePhone: e.target.value.replace(/\D/g, '') })}
@@ -181,21 +183,21 @@ const NomineeModal = ({ isOpen, onClose }) => {
 
               <div className="pm-form-row">
                 <div className="pm-form-group">
-                  <label className="pm-label">Nominee Age</label>
+                  <label className="pm-label">{t('Nominee Age')}</label>
                   <input
                     type="number"
                     className="pm-input"
-                    placeholder="e.g. 28"
+                    placeholder={t('e.g. 28')}
                     value={formData.nomineeAge}
                     onChange={(e) => setFormData({ ...formData, nomineeAge: e.target.value })}
                   />
                 </div>
                 <div className="pm-form-group">
-                  <label className="pm-label">Nominee Residential Address</label>
+                  <label className="pm-label">{t('Nominee Residential Address')}</label>
                   <input
                     type="text"
                     className="pm-input"
-                    placeholder="City, State"
+                    placeholder={t('City, State')}
                     value={formData.nomineeAddress}
                     onChange={(e) => setFormData({ ...formData, nomineeAddress: e.target.value })}
                   />
@@ -205,16 +207,16 @@ const NomineeModal = ({ isOpen, onClose }) => {
 
             <div className="pm-footer">
               <button type="button" className="pm-btn-secondary" onClick={onClose}>
-                Cancel
+                {t('Cancel')}
               </button>
               <button type="submit" className="pm-btn-primary" disabled={saving}>
                 {saving ? (
                   <>
                     <Loader2 size={15} className="pm-spin" />
-                    <span>Saving...</span>
+                    <span>{t('Saving...')}</span>
                   </>
                 ) : (
-                  <span>Update Nominee</span>
+                  <span>{t('Update Nominee')}</span>
                 )}
               </button>
             </div>

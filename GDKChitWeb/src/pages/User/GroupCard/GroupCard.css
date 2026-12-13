@@ -1301,6 +1301,12 @@
   border: 1px solid #E5DEC9;
 }
 
+.gc-status-badge.overdue {
+  background: #FFF4F2;
+  color: #9B3025;
+  border: 1px solid #F0C4BE;
+}
+
 .gc-status-badge.upcoming {
   background: #F4F7F4;
   color: #6B7A6E;

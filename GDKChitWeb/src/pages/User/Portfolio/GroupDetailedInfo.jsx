@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
 import { formatDate } from '../../../utils/formatters.js';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import {
   ChevronLeft,
   ChevronRight,
@@ -31,6 +32,7 @@ const formatCurrency = (amount) => {
 
 const GroupDetailedInfo = ({ group, onClose }) => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
   const today = new Date();
   const [selectedDate, setSelectedDate] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [monthlyData, setMonthlyData] = useState({});
@@ -160,16 +162,13 @@ const GroupDetailedInfo = ({ group, onClose }) => {
       }
     }
     const total = group?.totalMonths || group?.duration || group?.totalCycles || null;
-    const monthName = selectedDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+    const monthName = selectedDate.toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN', { month: 'short', year: 'numeric' });
 
     if (monthNumber && monthNumber > 0) {
-      const s = ['th', 'st', 'nd', 'rd'];
-      const v = monthNumber % 100;
-      const ordinal = monthNumber + (s[(v - 20) % 10] || s[v] || s[0]);
       if (total) {
-        return `${ordinal} Month of ${total} (${monthName})`;
+        return t('Month {num} of {total} ({month})', { num: monthNumber, total, month: monthName });
       }
-      return `${ordinal} Month (${monthName})`;
+      return t('Month {num} ({month})', { num: monthNumber, month: monthName });
     }
     return monthName;
   };
@@ -179,15 +178,15 @@ const GroupDetailedInfo = ({ group, onClose }) => {
   return (
     <>
       <div className="gdi-overlay" onClick={onClose} />
-      <div className="gdi-panel" role="dialog" aria-modal="true" aria-label="Scheme monthly statement">
+      <div className="gdi-panel" role="dialog" aria-modal="true" aria-label={t('Scheme monthly statement')}>
         {/* Header */}
         <div className="gdi-header">
           <div>
-            <span className="gdi-kicker">Monthly Statement &amp; Auction Breakdown</span>
-            <h2 className="gdi-title">{group.groupName || group.name || 'Scheme Statement'}</h2>
-            <p className="gdi-subtitle">Cycle installments, dividend deductions &amp; auction outcome</p>
+            <span className="gdi-kicker">{t('Monthly Statement & Auction Breakdown')}</span>
+            <h2 className="gdi-title">{group.groupName || group.name || t('Scheme Statement')}</h2>
+            <p className="gdi-subtitle">{t('Cycle installments, dividend deductions & auction outcome')}</p>
           </div>
-          <button type="button" className="gdi-close-btn" onClick={onClose} aria-label="Close panel">
+          <button type="button" className="gdi-close-btn" onClick={onClose} aria-label={t('Close panel')}>
             <X size={18} />
           </button>
         </div>
@@ -197,7 +196,7 @@ const GroupDetailedInfo = ({ group, onClose }) => {
           {loading ? (
             <div className="gdi-loading">
               <Loader2 size={32} className="gdi-spin" />
-              <p>Loading monthly ledger data...</p>
+              <p>{t('Loading monthly ledger data...')}</p>
             </div>
           ) : (
             <>
@@ -209,17 +208,17 @@ const GroupDetailedInfo = ({ group, onClose }) => {
                   onClick={() => setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() - 1, 1))}
                   disabled={isPrevDisabled}
                 >
-                  <ChevronLeft size={18} /> Prev
+                  <ChevronLeft size={18} /> {t('Prev')}
                 </button>
 
                 <div className="gdi-month-display">
-                  <span className="gdi-month-label">Viewing Cycle</span>
+                  <span className="gdi-month-label">{t('Viewing Cycle')}</span>
                   <strong className="gdi-month-value">
-                    {selectedDate.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}
+                    {selectedDate.toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN', { month: 'long', year: 'numeric' })}
                   </strong>
                   {selectedDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) ===
                     today.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' }) && (
-                    <span className="gdi-current-badge">Current</span>
+                    <span className="gdi-current-badge">{t('Current')}</span>
                   )}
                 </div>
 
@@ -229,7 +228,7 @@ const GroupDetailedInfo = ({ group, onClose }) => {
                   onClick={() => setSelectedDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 1))}
                   disabled={isNextDisabled}
                 >
-                  Next <ChevronRight size={18} />
+                  {t('Next')} <ChevronRight size={18} />
                 </button>
               </div>
 
@@ -240,15 +239,15 @@ const GroupDetailedInfo = ({ group, onClose }) => {
                 </div>
                 <div className="gdi-status-text">
                   <div className="gdi-status-header-line">
-                    <span className="gdi-status-label">Remittance Status</span>
+                    <span className="gdi-status-label">{t('Remittance Status')}</span>
                     <span className="gdi-status-month-badge">{selectedMonthDisplay}</span>
                   </div>
                   <div className="gdi-status-val">
                     {effectiveStatus === 'paid'
-                      ? 'PAID'
+                      ? t('PAID')
                       : effectiveStatus === 'overdue'
-                      ? 'OVERDUE'
-                      : 'PENDING'}
+                      ? t('OVERDUE')
+                      : t('PENDING')}
                   </div>
                 </div>
 
@@ -257,13 +256,13 @@ const GroupDetailedInfo = ({ group, onClose }) => {
                     <>
                       <div className="gdi-extra-val">{monthData.daysPending}</div>
                       <div className="gdi-extra-label">
-                        {effectiveStatus === 'overdue' ? 'days overdue' : 'days left'}
+                        {effectiveStatus === 'overdue' ? t('days overdue') : t('days left')}
                       </div>
                     </>
                   )}
                   {effectiveStatus === 'paid' && monthData.paidDate && (
                     <>
-                      <div className="gdi-extra-label">Paid on</div>
+                      <div className="gdi-extra-label">{t('Paid on')}</div>
                       <div className="gdi-extra-val-date">{formatDate(monthData.paidDate)}</div>
                     </>
                   )}
@@ -273,12 +272,12 @@ const GroupDetailedInfo = ({ group, onClose }) => {
               {/* Payment Breakdown Card */}
               <div className="gdi-card">
                 <div className="gdi-card-header">
-                  <h3>Installment Breakdown</h3>
+                  <h3>{t('Installment Breakdown')}</h3>
                 </div>
 
                 <div className="gdi-breakdown-row main-amount">
                   <div className="gdi-b-label">
-                    {effectiveStatus === 'paid' ? 'Installment Remitted' : 'Installment Payable'}
+                    {effectiveStatus === 'paid' ? t('Installment Remitted') : t('Installment Payable')}
                   </div>
                   <div className="gdi-b-val highlight">{formatCurrency(amountToPayThisMonth)}</div>
                 </div>
@@ -286,7 +285,7 @@ const GroupDetailedInfo = ({ group, onClose }) => {
                 <div className="gdi-breakdown-grid">
                   <div className="gdi-b-item">
                     <div className="gdi-b-item-label">
-                      <TrendingDown size={13} /> Dividend Discount
+                      <TrendingDown size={13} /> {t('Dividend Discount')}
                     </div>
                     <div className="gdi-b-item-val">
                       {monthData.discount != null ? formatCurrency(monthData.discount) : '—'}
@@ -294,7 +293,7 @@ const GroupDetailedInfo = ({ group, onClose }) => {
                   </div>
                   <div className="gdi-b-item">
                     <div className="gdi-b-item-label">
-                      <Percent size={13} /> Foreman Commission
+                      <Percent size={13} /> {t('Foreman Commission')}
                     </div>
                     <div className="gdi-b-item-val">
                       {monthData.commission != null ? formatCurrency(monthData.commission) : '—'}
@@ -306,7 +305,7 @@ const GroupDetailedInfo = ({ group, onClose }) => {
                   <div className={`gdi-due-alert ${effectiveStatus}`}>
                     <Calendar size={15} />
                     <span>
-                      {effectiveStatus === 'overdue' ? 'Due date passed:' : 'Scheduled due date:'}{' '}
+                      {effectiveStatus === 'overdue' ? t('Due date passed:') : t('Scheduled due date:')}{' '}
                       <strong>{formatDate(effectiveDueDate)}</strong>
                     </span>
                   </div>
@@ -317,20 +316,20 @@ const GroupDetailedInfo = ({ group, onClose }) => {
               <div className="gdi-card">
                 <div className="gdi-card-header">
                   <Trophy size={16} className="gdi-trophy-icon" />
-                  <h3>Cycle Auction Summary</h3>
+                  <h3>{t('Cycle Auction Summary')}</h3>
                 </div>
 
                 <div className="gdi-auction-info">
                   <div className="gdi-a-row">
-                    <span>Declared Winner</span>
-                    <strong>{monthData.auctionWinner && monthData.auctionWinner !== 'N/A' ? monthData.auctionWinner : 'Not Declared'}</strong>
+                    <span>{t('Declared Winner')}</span>
+                    <strong>{monthData.auctionWinner && monthData.auctionWinner !== 'N/A' ? monthData.auctionWinner : t('Not Declared')}</strong>
                   </div>
                   <div className="gdi-a-row">
-                    <span>Prize Amount Disbursed</span>
+                    <span>{t('Prize Amount Disbursed')}</span>
                     <strong className="gdi-a-amount">{formatCurrency(monthData.amountTaken)}</strong>
                   </div>
                   <div className="gdi-a-row">
-                    <span>Auction Date</span>
+                    <span>{t('Auction Date')}</span>
                     <strong>{monthData.auctionDate ? formatDate(monthData.auctionDate) : '—'}</strong>
                   </div>
                 </div>
@@ -351,7 +350,7 @@ const GroupDetailedInfo = ({ group, onClose }) => {
               }}
             >
               <MessageCircle size={16} />
-              <span>Message Admin</span>
+              <span>{t('Message Admin')}</span>
             </button>
             <button
               type="button"
@@ -362,7 +361,7 @@ const GroupDetailedInfo = ({ group, onClose }) => {
               }}
             >
               <FileText size={16} />
-              <span>Open Full Passbook</span>
+              <span>{t('Open Full Passbook')}</span>
             </button>
           </div>
         )}

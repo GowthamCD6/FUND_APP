@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { makeRequest } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { KeyRound, X, Check, Copy, RefreshCw, Loader2, Clock } from 'lucide-react';
 import './ProfileModals.css';
 
 const OtpRequestsModal = ({ isOpen, onClose }) => {
+  const { t, language } = useLanguage();
   const [otpList, setOtpList] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState(null);
@@ -57,8 +59,8 @@ const OtpRequestsModal = ({ isOpen, onClose }) => {
               <KeyRound size={18} />
             </div>
             <div>
-              <h3 className="pm-title">Authorization OTP Requests</h3>
-              <p className="pm-subtitle">Single-use codes for administrative approvals</p>
+              <h3 className="pm-title">{t('Authorization OTP Requests')}</h3>
+              <p className="pm-subtitle">{t('Single-use codes for administrative approvals')}</p>
             </div>
           </div>
           <div className="pm-header-actions">
@@ -67,12 +69,12 @@ const OtpRequestsModal = ({ isOpen, onClose }) => {
               onClick={fetchOtps}
               disabled={loading}
               className="pm-icon-btn"
-              title="Refresh"
-              aria-label="Refresh OTP list"
+              title={t('Refresh')}
+              aria-label={t('Refresh OTP list')}
             >
               <RefreshCw size={15} className={loading ? 'pm-spin' : ''} />
             </button>
-            <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close">
+            <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close')}>
               <X size={17} />
             </button>
           </div>
@@ -80,18 +82,18 @@ const OtpRequestsModal = ({ isOpen, onClose }) => {
 
         <div className="pm-body">
           <p className="pm-desc">
-            Active single-use authentication codes generated for administrative approval and operations.
+            {t('Active single-use authentication codes generated for administrative approval and operations.')}
           </p>
 
           {loading ? (
             <div className="pm-loading">
               <Loader2 size={28} color="#1B3322" className="pm-spin" />
-              <p>Loading authorization OTPs...</p>
+              <p>{t('Loading authorization OTPs...')}</p>
             </div>
           ) : otpList.length === 0 ? (
             <div className="pm-empty">
               <KeyRound size={34} color="#C8DEC9" />
-              <p>No pending OTP requests found.</p>
+              <p>{t('No pending OTP requests found.')}</p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -113,15 +115,15 @@ const OtpRequestsModal = ({ isOpen, onClose }) => {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                         <span style={{ fontWeight: 700, fontSize: 14, color: '#0B140E' }}>
-                          {item.purpose || 'Verification Request'}
+                          {t(item.purpose || 'Verification Request')}
                         </span>
                         <span className={`pm-badge ${isActive ? 'success' : 'neutral'}`}>
-                          {item.status || 'ACTIVE'}
+                          {t(item.status || 'ACTIVE')}
                         </span>
                       </div>
                       <div style={{ fontSize: 12, color: '#6B7A6E', display: 'flex', alignItems: 'center', gap: 5 }}>
                         <Clock size={13} />
-                        <span>{item.createdAt ? new Date(item.createdAt).toLocaleTimeString() : 'Recent'}</span>
+                        <span>{item.createdAt ? new Date(item.createdAt).toLocaleTimeString(language === 'ta' ? 'ta-IN' : 'en-IN') : t('Recent')}</span>
                       </div>
                     </div>
 
@@ -147,12 +149,12 @@ const OtpRequestsModal = ({ isOpen, onClose }) => {
                         {copiedId === item.id ? (
                           <>
                             <Check size={14} />
-                            <span>Copied</span>
+                            <span>{t('Copied')}</span>
                           </>
                         ) : (
                           <>
                             <Copy size={14} />
-                            <span>Copy</span>
+                            <span>{t('Copy')}</span>
                           </>
                         )}
                       </button>
@@ -166,7 +168,7 @@ const OtpRequestsModal = ({ isOpen, onClose }) => {
 
         <div className="pm-footer">
           <button type="button" className="pm-btn-secondary" onClick={onClose}>
-            Close
+            {t('Close')}
           </button>
         </div>
       </div>

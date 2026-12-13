@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { AlertCircle, X, Check, Shield } from 'lucide-react';
 import './ProfileModals.css';
 
 const SecurityModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [passcodeEnabled, setPasscodeEnabled] = useState(
     localStorage.getItem('webPasscodeEnabled') === 'true'
   );
@@ -19,17 +21,17 @@ const SecurityModal = ({ isOpen, onClose }) => {
     e.preventDefault();
     if (passcodeEnabled) {
       if (pinCode.length !== 4) {
-        setErrorMsg('PIN code must be exactly 4 digits.');
+        setErrorMsg(t('PIN code must be exactly 4 digits.'));
         return;
       }
       if (pinCode !== confirmPin) {
-        setErrorMsg('PIN codes do not match.');
+        setErrorMsg(t('PIN codes do not match.'));
         return;
       }
     }
     localStorage.setItem('webPasscodeEnabled', String(passcodeEnabled));
     localStorage.setItem('webPasscodePIN', pinCode);
-    setSuccessMsg('Security permissions & session PIN updated!');
+    setSuccessMsg(t('Security permissions & session PIN updated!'));
     setTimeout(() => {
       setSuccessMsg('');
       onClose();
@@ -47,11 +49,11 @@ const SecurityModal = ({ isOpen, onClose }) => {
               <Shield size={18} />
             </div>
             <div>
-              <h3 className="pm-title">Security &amp; Permissions</h3>
-              <p className="pm-subtitle">Protect portal sessions with a 4-digit PIN lock</p>
+              <h3 className="pm-title">{t('Security & Permissions')}</h3>
+              <p className="pm-subtitle">{t('Protect portal sessions with a 4-digit PIN lock')}</p>
             </div>
           </div>
-          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close')}>
             <X size={17} />
           </button>
         </div>
@@ -59,7 +61,7 @@ const SecurityModal = ({ isOpen, onClose }) => {
         <form onSubmit={handleSave} className="pm-form">
           <div className="pm-body">
             <p className="pm-desc">
-              Protect your portal session with local 4-digit PIN authentication to prevent unauthorized physical access.
+              {t('Protect your portal session with local 4-digit PIN authentication to prevent unauthorized physical access.')}
             </p>
 
             {successMsg && (
@@ -86,13 +88,13 @@ const SecurityModal = ({ isOpen, onClose }) => {
             >
               <div>
                 <div style={{ fontWeight: 700, fontSize: 14, color: '#0B140E' }}>
-                  Enable Session PIN Lock
+                  {t('Enable Session PIN Lock')}
                 </div>
                 <div style={{ fontSize: 12.5, color: '#6B7A6E', marginTop: 2 }}>
-                  Requires 4-digit PIN verification on tab wake-up
+                  {t('Requires 4-digit PIN verification on tab wake-up')}
                 </div>
               </div>
-              <label className="pm-switch" aria-label="Enable Session PIN Lock">
+              <label className="pm-switch" aria-label={t('Enable Session PIN Lock')}>
                 <input
                   type="checkbox"
                   checked={passcodeEnabled}
@@ -105,7 +107,7 @@ const SecurityModal = ({ isOpen, onClose }) => {
             {passcodeEnabled && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div className="pm-form-group">
-                  <label className="pm-label">New 4-Digit Passcode PIN</label>
+                  <label className="pm-label">{t('New 4-Digit Passcode PIN')}</label>
                   <input
                     type="password"
                     maxLength={4}
@@ -119,7 +121,7 @@ const SecurityModal = ({ isOpen, onClose }) => {
                 </div>
 
                 <div className="pm-form-group">
-                  <label className="pm-label">Confirm 4-Digit Passcode PIN</label>
+                  <label className="pm-label">{t('Confirm 4-Digit Passcode PIN')}</label>
                   <input
                     type="password"
                     maxLength={4}
@@ -137,10 +139,10 @@ const SecurityModal = ({ isOpen, onClose }) => {
 
           <div className="pm-footer">
             <button type="button" className="pm-btn-secondary" onClick={onClose}>
-              Cancel
+              {t('Cancel')}
             </button>
             <button type="submit" className="pm-btn-primary">
-              Save Security Settings
+              {t('Save Security Settings')}
             </button>
           </div>
         </form>

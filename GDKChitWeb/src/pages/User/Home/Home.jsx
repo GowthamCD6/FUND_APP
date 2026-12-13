@@ -221,6 +221,8 @@ const UserHome = () => {
   // State
   const [portfolio, setPortfolio] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState(false);
+  const [dashboardRetry, setDashboardRetry] = useState(0);
 
   // Active scheme filter tab
   const [activePlanTab, setActivePlanTab] = useState('all');
@@ -232,40 +234,54 @@ const UserHome = () => {
   const [showLanguageModal, setShowLanguageModal] = useState(false);
   const [showComplianceModal, setShowComplianceModal] = useState(false);
 
-  // Security Passcode Settings
-  const [passcodeEnabled, setPasscodeEnabled] = useState(
-    localStorage.getItem('webPasscodeEnabled') === 'true'
-  );
-  const [pinInput, setPinInput] = useState(
-    localStorage.getItem('webPasscodePIN') || '1234'
-  );
-  const [securitySavedToast, setSecuritySavedToast] = useState(false);
-
   // Language state
   const [langToast, setLangToast] = useState(false);
 
-  const displayName = user?.name || user?.username || 'Member';
+  const displayName = user?.name || user?.username || t('Member');
 
-  // Load user data & portfolio
   useEffect(() => {
+    localStorage.removeItem('webPasscodePIN');
+    localStorage.removeItem('webPasscodeEnabled');
+  }, []);
+
+  // Load the portfolio only through the authenticated user endpoint.
+  useEffect(() => {
+    const controller = new AbortController();
+
     const loadDashboardData = async () => {
       setLoading(true);
-      try {
-        const resPort = await makeRequest('/user/portfolio');
-        const dataPort = await resPort.json();
+      setDashboardError(false);
 
-        if (dataPort.success && Array.isArray(dataPort.data)) {
-          setPortfolio(dataPort.data);
+      try {
+        const response = await makeRequest('/user/portfolio', {
+          signal: controller.signal,
+        });
+        if (!response.ok) {
+          throw new Error('Portfolio request failed');
         }
-      } catch (err) {
-        console.error('Error fetching dashboard data:', err);
+
+        const payload = await response.json();
+        if (payload?.success !== true || !Array.isArray(payload.data)) {
+          throw new Error('Portfolio response was invalid');
+        }
+
+        setPortfolio(payload.data);
+      } catch {
+        if (!controller.signal.aborted) {
+          setPortfolio([]);
+          setDashboardError(true);
+        }
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
     loadDashboardData();
-  }, []);
+
+    return () => controller.abort();
+  }, [dashboardRetry]);
 
   // Compute metrics
   const totalPaid = portfolio.reduce(
@@ -276,26 +292,12 @@ const UserHome = () => {
   const primaryGroup = portfolio[0];
   const nextDue = primaryGroup
     ? formatINR(primaryGroup.monthlyContribution || Math.round((Number(primaryGroup.investmentAmount) || 100000) / 20))
-    : 'All Accounts Paid';
+    : t('All Accounts Paid');
 
   // Filter schemes
   const filteredSchemes = activePlanTab === 'all'
     ? ALL_CHIT_PLANS
     : ALL_CHIT_PLANS.filter((p) => p.filterKey === activePlanTab);
-
-  // Handle security pin save
-  const handleSaveSecurity = (e) => {
-    e.preventDefault();
-    if (pinInput.length === 4) {
-      localStorage.setItem('webPasscodeEnabled', String(passcodeEnabled));
-      localStorage.setItem('webPasscodePIN', pinInput);
-      setSecuritySavedToast(true);
-      setTimeout(() => {
-        setSecuritySavedToast(false);
-        setShowSecurityModal(false);
-      }, 1500);
-    }
-  };
 
   // Handle language switch
   const handleLanguageChange = (lang) => {
@@ -314,7 +316,7 @@ const UserHome = () => {
         <div className="uh-header-left">
           <div className="uh-welcome-pill">
             <Sparkles size={13} />
-            <span>ஸ்ரீ பெரியநாயகி அம்மன் CHIT FUNDS • Est. 1999</span>
+            <span>{t('Sri Periyanayagi Amman Chit Funds · Est. 1999')}</span>
           </div>
           <h1 className="uh-name">{t('Welcome Back!')} {displayName}</h1>
           <p className="uh-subtitle">{t('Official Member Dashboard • Regulated Chit Savings & Reverse Auctions')}</p>
@@ -332,17 +334,29 @@ const UserHome = () => {
           <div
             className="uh-portfolio-pill"
             onClick={() => navigate('/user/portfolio')}
-            title="Inspect your Chit Portfolio"
+            title={t('Inspect your Chit Portfolio')}
           >
             <div>
               <div className="uh-portfolio-pill-label">{t('Total Amount Invested')}</div>
-              <div className="uh-portfolio-pill-value">{formatINR(totalPaid)}</div>
+              <div className="uh-portfolio-pill-value" aria-busy={loading}>
+                {loading ? t('Loading…') : dashboardError ? t('Unavailable') : formatINR(totalPaid)}
+              </div>
             </div>
             <ArrowRight size={16} color="#1B3322" />
           </div>
 
         </div>
       </div>
+
+      {dashboardError && (
+        <div className="uh-dashboard-error" role="alert">
+          <AlertCircle size={18} aria-hidden="true" />
+          <span>{t('Your portfolio could not be verified. Financial figures are hidden until it loads successfully.')}</span>
+          <button type="button" onClick={() => setDashboardRetry((attempt) => attempt + 1)}>
+            {t('Retry')}
+          </button>
+        </div>
+      )}
 
       {/* ── ACCOUNT OVERVIEW METRICS (4 CARDS) ── */}
       <div className="uh-metrics-grid">
@@ -354,10 +368,10 @@ const UserHome = () => {
             </div>
           </div>
           <div className="uh-metric-value" aria-busy={loading}>
-            {loading ? <span className="uh-metric-loading" /> : <>{activeCount} {t('active')}</>}
+            {loading ? <span className="uh-metric-loading" /> : dashboardError ? t('Unavailable') : <>{activeCount} {t('active')}</>}
           </div>
           <p className="uh-metric-subtext">
-            <span>{t('Total Groups')}: {portfolio.length}</span>
+            <span>{t('Total Groups')}: {dashboardError ? t('Unavailable') : portfolio.length}</span>
             <ChevronRight size={14} style={{ marginLeft: 'auto' }} />
           </p>
         </div>
@@ -370,7 +384,7 @@ const UserHome = () => {
             </div>
           </div>
           <div className="uh-metric-value" style={{ color: '#059669' }}>
-            {loading ? <span className="uh-metric-loading" /> : formatINR(totalPaid)}
+            {loading ? <span className="uh-metric-loading" /> : dashboardError ? t('Unavailable') : formatINR(totalPaid)}
           </div>
           <p className="uh-metric-subtext">
             <CheckCircle2 size={13} color="#059669" />
@@ -386,10 +400,10 @@ const UserHome = () => {
             </div>
           </div>
           <div className="uh-metric-value" aria-busy={loading}>
-            {loading ? <span className="uh-metric-loading" /> : nextDue}
+            {loading ? <span className="uh-metric-loading" /> : dashboardError ? t('Unavailable') : nextDue}
           </div>
           <p className="uh-metric-subtext">
-            {primaryGroup ? primaryGroup.groupName || t('Primary Group') : t('All accounts settled')}
+            {dashboardError ? t('Not available') : primaryGroup ? primaryGroup.groupName || t('Primary Group') : t('All accounts settled')}
           </p>
         </div>
 
@@ -413,7 +427,7 @@ const UserHome = () => {
       <div>
         <h2 className="uh-section-title">
           <Landmark size={20} color="#1B3322" />
-          <span>Chit Fund Core Operations</span>
+          <span>{t('Chit Fund Core Operations')}</span>
         </h2>
         <div className="uh-actions-grid">
           <div className="uh-action-card" onClick={() => navigate('/user/join-group')}>
@@ -424,11 +438,11 @@ const UserHome = () => {
               <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
-              <h3 className="uh-action-title">Join a Chit Group</h3>
-              <p className="uh-action-desc">Enroll in new chit circles using your administrator invitation code or browse open groups.</p>
+              <h3 className="uh-action-title">{t('Join a Chit Group')}</h3>
+              <p className="uh-action-desc">{t('Enroll in new chit circles using your administrator invitation code or browse open groups.')}</p>
             </div>
             <div className="uh-action-footer">
-              <span>Open Registration</span>
+              <span>{t('Open Registration')}</span>
               <ArrowRight size={14} />
             </div>
           </div>
@@ -441,11 +455,11 @@ const UserHome = () => {
               <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
-              <h3 className="uh-action-title">Digital Passbook & Ledger</h3>
-              <p className="uh-action-desc">Inspect your complete 20-month installments, dividend distribution, and print official statements.</p>
+              <h3 className="uh-action-title">{t('Digital Passbook & Ledger')}</h3>
+              <p className="uh-action-desc">{t('Inspect your complete 20-month installments, dividend distribution, and print official statements.')}</p>
             </div>
             <div className="uh-action-footer" style={{ color: '#059669' }}>
-              <span>View Passbook</span>
+              <span>{t('View Passbook')}</span>
               <ArrowRight size={14} />
             </div>
           </div>
@@ -458,11 +472,11 @@ const UserHome = () => {
               <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
-              <h3 className="uh-action-title">Live Reverse Auction</h3>
-              <p className="uh-action-desc">Enter the real-time bidding console to bid down for this month's prize money payout.</p>
+              <h3 className="uh-action-title">{t('Live Reverse Auction')}</h3>
+              <p className="uh-action-desc">{t("Enter the real-time bidding console to bid down for this month's prize money payout.")}</p>
             </div>
             <div className="uh-action-footer" style={{ color: '#dc2626' }}>
-              <span>Auction Arena</span>
+              <span>{t('Auction Arena')}</span>
               <ArrowRight size={14} />
             </div>
           </div>
@@ -475,11 +489,11 @@ const UserHome = () => {
               <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
-              <h3 className="uh-action-title">Smart Finance & Loans</h3>
-              <p className="uh-action-desc">Micro-credit solutions for shopkeeper 100-day cash flow and personal 10-week needs.</p>
+              <h3 className="uh-action-title">{t('Smart Finance & Loans')}</h3>
+              <p className="uh-action-desc">{t('Micro-credit solutions for shopkeeper 100-day cash flow and personal 10-week needs.')}</p>
             </div>
             <div className="uh-action-footer" style={{ color: '#6d28d9' }}>
-              <span>Calculate Loan</span>
+              <span>{t('Calculate Loan')}</span>
               <ArrowRight size={14} />
             </div>
           </div>
@@ -492,11 +506,11 @@ const UserHome = () => {
               <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
-              <h3 className="uh-action-title">Notifications & Activity</h3>
-              <p className="uh-action-desc">Check payment due reminders, auction outcomes, and official announcements.</p>
+              <h3 className="uh-action-title">{t('Notifications & Activity')}</h3>
+              <p className="uh-action-desc">{t('Check payment due reminders, auction outcomes, and official announcements.')}</p>
             </div>
             <div className="uh-action-footer" style={{ color: '#db2777' }}>
-              <span>View Alerts</span>
+              <span>{t('View Alerts')}</span>
               <ArrowRight size={14} />
             </div>
           </div>
@@ -509,11 +523,11 @@ const UserHome = () => {
               <ArrowRight size={18} color="#94a3b8" />
             </div>
             <div>
-              <h3 className="uh-action-title">Chit Messages & Support</h3>
-              <p className="uh-action-desc">Direct communications with group members and branch support administration.</p>
+              <h3 className="uh-action-title">{t('Chit Messages & Support')}</h3>
+              <p className="uh-action-desc">{t('Direct communications with group members and branch support administration.')}</p>
             </div>
             <div className="uh-action-footer" style={{ color: '#059669' }}>
-              <span>Open Chat</span>
+              <span>{t('Open Chat')}</span>
               <ArrowRight size={14} />
             </div>
           </div>
@@ -526,19 +540,19 @@ const UserHome = () => {
           <div>
             <h2 className="uh-section-title" style={{ margin: 0 }}>
               <Award size={20} color="#1B3322" />
-              <span>Official 20-Month Chit Schemes</span>
+              <span>{t('Official 20-Month Chit Schemes')}</span>
             </h2>
           </div>
 
           {/* Scheme Filter Tabs */}
           <div className="uh-schemes-tabs">
             {[
-              { id: 'all', label: 'All Schemes' },
-              { id: '1lakh', label: '1 Lakh' },
-              { id: '2lakh', label: '2 Lakh' },
-              { id: '3lakh', label: '3 Lakh' },
-              { id: '5lakh', label: '5 Lakh' },
-              { id: '10lakh', label: '10 Lakh' }
+              { id: 'all', label: t('All Schemes') },
+              { id: '1lakh', label: t('1 Lakh') },
+              { id: '2lakh', label: t('2 Lakh') },
+              { id: '3lakh', label: t('3 Lakh') },
+              { id: '5lakh', label: t('5 Lakh') },
+              { id: '10lakh', label: t('10 Lakh') }
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -577,31 +591,31 @@ const UserHome = () => {
                         }}
                       >
                         <Sparkles size={11} />
-                        <span>{plan.badge}</span>
+                        <span>{t(plan.badge)}</span>
                       </div>
 
-                      <h3 className="uh-scheme-name">{plan.name}</h3>
-                      <p className="uh-scheme-desc">{plan.description}</p>
+                      <h3 className="uh-scheme-name">{t(plan.name)}</h3>
+                      <p className="uh-scheme-desc">{t(plan.description)}</p>
 
                       <div className="uh-scheme-financials">
                         <div>
-                          <div className="uh-scheme-fin-lbl">Total Chit Pool</div>
+                          <div className="uh-scheme-fin-lbl">{t('Total Chit Pool')}</div>
                           <div className="uh-scheme-fin-val" style={{ color: 'var(--primary)' }}>
                             {plan.amount}
                           </div>
                         </div>
                         <div>
-                          <div className="uh-scheme-fin-lbl">Monthly Deposit</div>
+                          <div className="uh-scheme-fin-lbl">{t('Monthly Deposit')}</div>
                           <div className="uh-scheme-fin-val">
-                            {plan.monthly} <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--muted)' }}>/mo</span>
+                            {plan.monthly} <span style={{ fontSize: 11, fontWeight: 500, color: 'var(--muted)' }}>{t('/mo')}</span>
                           </div>
                         </div>
                         <div>
-                          <div className="uh-scheme-fin-lbl">Duration</div>
-                          <div className="uh-scheme-fin-val">{plan.duration}</div>
+                          <div className="uh-scheme-fin-lbl">{t('Duration')}</div>
+                          <div className="uh-scheme-fin-val">{t(plan.duration)}</div>
                         </div>
                         <div>
-                          <div className="uh-scheme-fin-lbl">Est. Payout</div>
+                          <div className="uh-scheme-fin-lbl">{t('Est. Payout')}</div>
                           <div className="uh-scheme-fin-val" style={{ color: '#059669' }}>
                             {plan.returnAmt}
                           </div>
@@ -615,13 +629,13 @@ const UserHome = () => {
                         onClick={() => setSelectedSchemeDetail(plan)}
                       >
                         <Info size={14} />
-                        <span>View Breakdown</span>
+                        <span>{t('View Breakdown')}</span>
                       </button>
                       <button
                         className="uh-scheme-btn-join"
                         onClick={() => navigate('/user/join-group')}
                       >
-                        <span>Enroll</span>
+                        <span>{t('Enroll')}</span>
                         <ArrowRight size={14} />
                       </button>
                     </div>
@@ -637,16 +651,16 @@ const UserHome = () => {
       <div>
         <h2 className="uh-section-title">
           <Globe size={20} color="#1B3322" />
-          <span>Explore DK ChitFunds Portal</span>
+          <span>{t('Explore DK ChitFunds Portal')}</span>
         </h2>
         <div className="uh-explore-grid">
           {/* Card 1: Location */}
           <div className="uh-explore-card" onClick={() => setShowLocationModal(true)}>
             <div className="uh-explore-info">
-              <h3 className="uh-explore-title">Branch Location</h3>
-              <p className="uh-explore-sub">Registered office & branch directions in Tiruppur & Coimbatore</p>
+              <h3 className="uh-explore-title">{t('Branch Location')}</h3>
+              <p className="uh-explore-sub">{t('Registered office & branch directions in Tiruppur & Coimbatore')}</p>
               <span className="uh-explore-action">
-                <span>View Details</span>
+                <span>{t('View Details')}</span>
                 <ChevronRight size={14} />
               </span>
             </div>
@@ -656,10 +670,10 @@ const UserHome = () => {
           {/* Card 2: Biometrics / Passcode Security */}
           <div className="uh-explore-card" onClick={() => setShowSecurityModal(true)}>
             <div className="uh-explore-info">
-              <h3 className="uh-explore-title">Session Security</h3>
-              <p className="uh-explore-sub">Configure 4-digit PIN lock for web session privacy & protection</p>
+              <h3 className="uh-explore-title">{t('Session Security')}</h3>
+              <p className="uh-explore-sub">{t('Review safe sign-in practices for your account and shared devices')}</p>
               <span className="uh-explore-action">
-                <span>Configure PIN</span>
+                <span>{t('Security details')}</span>
                 <ChevronRight size={14} />
               </span>
             </div>
@@ -669,10 +683,10 @@ const UserHome = () => {
           {/* Card 3: Digital Passbook & Ledger */}
           <div className="uh-explore-card" onClick={() => navigate('/user/group-card')}>
             <div className="uh-explore-info">
-              <h3 className="uh-explore-title">Online Passbook</h3>
-              <p className="uh-explore-sub">Real-time ledger updates, receipts, and statement print export</p>
+              <h3 className="uh-explore-title">{t('Online Passbook')}</h3>
+              <p className="uh-explore-sub">{t('Real-time ledger updates, receipts, and statement print export')}</p>
               <span className="uh-explore-action">
-                <span>Inspect Passbook</span>
+                <span>{t('Inspect Passbook')}</span>
                 <ChevronRight size={14} />
               </span>
             </div>
@@ -683,7 +697,7 @@ const UserHome = () => {
           <div className="uh-explore-card" onClick={() => setShowLanguageModal(true)}>
             <div className="uh-explore-info">
               <h3 className="uh-explore-title">{t('Language')}</h3>
-              <p className="uh-explore-sub">{t('Switch between Tamil (தமிழ்) and English preference seamlessly') || 'Switch between Tamil (தமிழ்) and English preference seamlessly'}</p>
+              <p className="uh-explore-sub">{t('Switch between Tamil (தமிழ்) and English preference seamlessly')}</p>
               <span className="uh-explore-action">
                 <span>{language === 'ta' ? 'தமிழ் (Tamil)' : 'English'}</span>
                 <ChevronRight size={14} />
@@ -699,7 +713,7 @@ const UserHome = () => {
         <div className="uh-milestone-card">
           <div>
             <h3 className="uh-milestone-val">500+</h3>
-            <p className="uh-milestone-lbl">Active Members</p>
+            <p className="uh-milestone-lbl">{t('Active Members')}</p>
           </div>
           <img src={activeMembersImg} alt="Active Members" className="uh-milestone-img" />
         </div>
@@ -707,7 +721,7 @@ const UserHome = () => {
         <div className="uh-milestone-card">
           <div>
             <h3 className="uh-milestone-val">100%</h3>
-            <p className="uh-milestone-lbl">Trust & Audit Score</p>
+            <p className="uh-milestone-lbl">{t('Trust & Audit Score')}</p>
           </div>
           <img src={trustImg} alt="Trust Score" className="uh-milestone-img" />
         </div>
@@ -715,7 +729,7 @@ const UserHome = () => {
         <div className="uh-milestone-card">
           <div>
             <h3 className="uh-milestone-val">25+</h3>
-            <p className="uh-milestone-lbl">Years Legacy (1999)</p>
+            <p className="uh-milestone-lbl">{t('Years Legacy (1999)')}</p>
           </div>
           <img src={yearsLegacyImg} alt="Years Legacy" className="uh-milestone-img" />
         </div>
@@ -723,7 +737,7 @@ const UserHome = () => {
         <div className="uh-milestone-card">
           <div>
             <h3 className="uh-milestone-val">₹50Cr+</h3>
-            <p className="uh-milestone-lbl">Funds Managed</p>
+            <p className="uh-milestone-lbl">{t('Funds Managed')}</p>
           </div>
           <img src={fundMgmtImg} alt="Funds Managed" className="uh-milestone-img" />
         </div>
@@ -736,11 +750,11 @@ const UserHome = () => {
           <div className="uh-comm-left">
             <div className="uh-comm-pill" style={{ background: '#DCFCE7', color: '#15803D' }}>
               <Users size={12} />
-              <span>Official Community</span>
+              <span>{t('Official Community')}</span>
             </div>
-            <h3 className="uh-comm-title">WhatsApp Member Community</h3>
+            <h3 className="uh-comm-title">{t('WhatsApp Member Community')}</h3>
             <p className="uh-comm-desc">
-              Receive live auction alerts, monthly cycle results, and important dividend notifications directly on WhatsApp.
+              {t('Receive live auction alerts, monthly cycle results, and important dividend notifications directly on WhatsApp.')}
             </p>
             <a
               href="https://chat.whatsapp.com"
@@ -749,7 +763,7 @@ const UserHome = () => {
               className="uh-comm-btn"
               style={{ background: '#25D366', color: '#ffffff' }}
             >
-              <span>Join WhatsApp Group</span>
+              <span>{t('Join WhatsApp Group')}</span>
               <ExternalLink size={14} />
             </a>
           </div>
@@ -760,11 +774,11 @@ const UserHome = () => {
           <div className="uh-comm-left">
             <div className="uh-comm-pill" style={{ background: '#FCE7F3', color: '#BE185D' }}>
               <Sparkles size={12} />
-              <span>Social Updates</span>
+              <span>{t('Social Updates')}</span>
             </div>
-            <h3 className="uh-comm-title">Follow Us on Instagram</h3>
+            <h3 className="uh-comm-title">{t('Follow Us on Instagram')}</h3>
             <p className="uh-comm-desc">
-              Discover savings strategies, auction winner testimonials, and customer milestone celebrations.
+              {t('Discover savings strategies, auction winner testimonials, and customer milestone celebrations.')}
             </p>
             <a
               href="https://instagram.com"
@@ -773,7 +787,7 @@ const UserHome = () => {
               className="uh-comm-btn"
               style={{ background: '#1B3322', color: '#ffffff' }}
             >
-              <span>Follow @DKChitFunds</span>
+              <span>{t('Follow @DKChitFunds')}</span>
               <ExternalLink size={14} />
             </a>
           </div>
@@ -785,24 +799,24 @@ const UserHome = () => {
         <div className="uh-ins-content">
           <div className="uh-ins-badge">
             <ShieldCheck size={12} />
-            <span>Guaranteed & Regulated</span>
+            <span>{t('Guaranteed & Regulated')}</span>
           </div>
-          <h3 className="uh-ins-title">Your Savings. Insured & Protected.</h3>
+          <h3 className="uh-ins-title">{t('Your Savings. Insured & Protected.')}</h3>
           <p className="uh-ins-desc">
-            Sri Periyanayagi Amman Chit Funds operates strictly under the Chit Funds Act, 1982. Every chit cycle is registered with the State Chit Registrar and supported by mandatory bank guarantees.
+            {t('Sri Periyanayagi Amman Chit Funds operates strictly under the Chit Funds Act, 1982. Every chit cycle is registered with the State Chit Registrar and supported by mandatory bank guarantees.')}
           </p>
           <div className="uh-ins-badges-row">
             <div className="uh-ins-item">
               <CheckCircle2 size={15} color="#2E7D32" />
-              <span>RBI Recognized Compliance</span>
+              <span>{t('RBI Recognized Compliance')}</span>
             </div>
             <div className="uh-ins-item">
               <CheckCircle2 size={15} color="#2E7D32" />
-              <span>100% Auction Transparency</span>
+              <span>{t('100% Auction Transparency')}</span>
             </div>
             <div className="uh-ins-item">
               <CheckCircle2 size={15} color="#2E7D32" />
-              <span>Guaranteed On-Time Payout</span>
+              <span>{t('Guaranteed On-Time Payout')}</span>
             </div>
           </div>
         </div>
@@ -810,7 +824,7 @@ const UserHome = () => {
         <div className="uh-ins-actions">
           <img src={bankLockerImg} alt="Bank Locker Security" className="uh-ins-img" />
           <button className="uh-ins-btn" onClick={() => setShowComplianceModal(true)}>
-            Compliance Details
+            {t('Compliance Details')}
           </button>
         </div>
       </div>
@@ -832,9 +846,9 @@ const UserHome = () => {
                     letterSpacing: '0.04em'
                   }}
                 >
-                  {selectedSchemeDetail.badge}
+                  {t(selectedSchemeDetail.badge)}
                 </span>
-                <h3 className="uh-modal-title">{selectedSchemeDetail.name}</h3>
+                <h3 className="uh-modal-title">{t(selectedSchemeDetail.name)}</h3>
               </div>
               <button
                 className="uh-modal-close-btn"
@@ -846,7 +860,7 @@ const UserHome = () => {
 
             <div className="uh-modal-body">
               <p style={{ margin: 0, fontSize: 14, color: 'var(--muted)', lineHeight: 1.5 }}>
-                {selectedSchemeDetail.description}
+                {t(selectedSchemeDetail.description)}
               </p>
 
               {/* Financial Box */}
@@ -863,7 +877,7 @@ const UserHome = () => {
               >
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
-                    Total Gross Value
+                    {t('Total Gross Value')}
                   </div>
                   <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--primary)' }}>
                     {selectedSchemeDetail.amount}
@@ -871,7 +885,7 @@ const UserHome = () => {
                 </div>
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
-                    Monthly Deposit
+                    {t('Monthly Deposit')}
                   </div>
                   <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text)' }}>
                     {selectedSchemeDetail.monthly}
@@ -879,15 +893,15 @@ const UserHome = () => {
                 </div>
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
-                    Tenure
+                    {t('Tenure')}
                   </div>
                   <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text)' }}>
-                    {selectedSchemeDetail.duration} ({selectedSchemeDetail.members})
+                    {t(selectedSchemeDetail.duration)} ({t(selectedSchemeDetail.members)})
                   </div>
                 </div>
                 <div>
                   <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--muted)', textTransform: 'uppercase' }}>
-                    Est. Minimum Payout
+                    {t('Est. Minimum Payout')}
                   </div>
                   <div style={{ fontSize: 15, fontWeight: 700, color: '#059669' }}>
                     {selectedSchemeDetail.returnAmt}
@@ -898,7 +912,7 @@ const UserHome = () => {
               {/* Ideal For */}
               <div>
                 <h4 style={{ margin: '0 0 8px 0', fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
-                  Ideal For:
+                  {t('Ideal For')}:
                 </h4>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                   {selectedSchemeDetail.idealFor.map((item, idx) => (
@@ -914,7 +928,7 @@ const UserHome = () => {
                         color: 'var(--text)'
                       }}
                     >
-                      {item}
+                      {t(item)}
                     </span>
                   ))}
                 </div>
@@ -923,13 +937,13 @@ const UserHome = () => {
               {/* Key Highlights */}
               <div>
                 <h4 style={{ margin: '0 0 8px 0', fontSize: 14, fontWeight: 700, color: 'var(--text)' }}>
-                  Scheme Highlights & Protections:
+                  {t('Scheme Highlights & Protections')}:
                 </h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {selectedSchemeDetail.highlights.map((h, idx) => (
                     <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: 'var(--text)' }}>
                       <CheckCircle2 size={16} color="#059669" style={{ flexShrink: 0 }} />
-                      <span>{h}</span>
+                      <span>{t(h)}</span>
                     </div>
                   ))}
                 </div>
@@ -950,7 +964,7 @@ const UserHome = () => {
                 }}
                 onClick={() => setSelectedSchemeDetail(null)}
               >
-                Close
+                {t('Close')}
               </button>
               <button
                 style={{
@@ -971,7 +985,7 @@ const UserHome = () => {
                   navigate('/user/join-group');
                 }}
               >
-                <span>Join this Scheme</span>
+                <span>{t('Join this Scheme')}</span>
                 <ArrowRight size={16} />
               </button>
             </div>
@@ -986,7 +1000,7 @@ const UserHome = () => {
         <div className="uh-modal-backdrop" onClick={() => setShowLocationModal(false)}>
           <div className="uh-modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="uh-modal-header">
-              <h3 className="uh-modal-title">Registered Office & Branch Locations</h3>
+              <h3 className="uh-modal-title">{t('Registered Office & Branch Locations')}</h3>
               <button className="uh-modal-close-btn" onClick={() => setShowLocationModal(false)}>
                 <X size={18} />
               </button>
@@ -1005,13 +1019,13 @@ const UserHome = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                   <MapPin size={18} color="var(--primary)" />
                   <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>
-                    Tiruppur Registered Headquarters
+                    {t('Tiruppur Registered Headquarters')}
                   </span>
                 </div>
                 <p style={{ margin: '0 0 10px 0', fontSize: 13.5, color: 'var(--muted)', lineHeight: 1.5 }}>
-                  Sri Periyanayagi Amman Chit Funds Pvt Ltd<br />
-                  No. 42, Kumaran Road, Near Railway Station,<br />
-                  Tiruppur, Tamil Nadu — 641601
+                  {t('Sri Periyanayagi Amman Chit Funds Pvt Ltd')}<br />
+                  {t('No. 42, Kumaran Road, Near Railway Station,')}<br />
+                  {t('Tiruppur, Tamil Nadu — 641601')}
                 </p>
                 <div style={{ display: 'flex', gap: 16, fontSize: 13, color: 'var(--text)' }}>
                   <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -1037,16 +1051,16 @@ const UserHome = () => {
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
                   <MapPin size={18} color="#059669" />
                   <span style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>
-                    Coimbatore Regional Branch
+                    {t('Coimbatore Regional Branch')}
                   </span>
                 </div>
                 <p style={{ margin: '0 0 10px 0', fontSize: 13.5, color: 'var(--muted)', lineHeight: 1.5 }}>
-                  108, Cross Cut Road, Gandhipuram,<br />
-                  Coimbatore, Tamil Nadu — 641012
+                  {t('108, Cross Cut Road, Gandhipuram,')}<br />
+                  {t('Coimbatore, Tamil Nadu — 641012')}
                 </p>
                 <div style={{ fontSize: 13, color: 'var(--text)', display: 'flex', alignItems: 'center', gap: 4 }}>
                   <Clock size={14} color="var(--muted)" />
-                  <span>Working Hours: Mon – Sat: 9:30 AM – 6:30 PM</span>
+                  <span>{t('Working Hours: Mon – Sat: 9:30 AM – 6:30 PM')}</span>
                 </div>
               </div>
             </div>
@@ -1064,7 +1078,7 @@ const UserHome = () => {
                 }}
                 onClick={() => setShowLocationModal(false)}
               >
-                Close
+                {t('Close')}
               </button>
               <a
                 href="https://maps.google.com/?q=Tiruppur+Tamil+Nadu"
@@ -1083,7 +1097,7 @@ const UserHome = () => {
                   gap: 6
                 }}
               >
-                <span>Open in Google Maps</span>
+                <span>{t('Open in Google Maps')}</span>
                 <ExternalLink size={14} />
               </a>
             </div>
@@ -1092,131 +1106,42 @@ const UserHome = () => {
       )}
 
       {/* ============================================================
-          MODAL 3: WEB PASSCODE & SECURITY SETTINGS
+          MODAL 3: SESSION SECURITY INFORMATION
           ============================================================ */}
       {showSecurityModal && (
         <div className="uh-modal-backdrop" onClick={() => setShowSecurityModal(false)}>
           <div className="uh-modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="uh-modal-header">
-              <h3 className="uh-modal-title">Web Session Passcode Protection</h3>
+              <h3 className="uh-modal-title">{t('Session Security')}</h3>
               <button className="uh-modal-close-btn" onClick={() => setShowSecurityModal(false)}>
                 <X size={18} />
               </button>
             </div>
 
-            <form onSubmit={handleSaveSecurity}>
-              <div className="uh-modal-body">
-                <p style={{ margin: 0, fontSize: 13.5, color: 'var(--muted)', lineHeight: 1.5 }}>
-                  Configure your 4-digit security PIN to protect your active portal sessions from unauthorized physical access.
-                </p>
-
-                {/* Enable toggle */}
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: 16,
-                    background: 'var(--surface2)',
-                    borderRadius: 'var(--radius)',
-                    border: '1px solid var(--border)'
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text)' }}>
-                      Require 4-Digit Passcode on Wakeup
-                    </div>
-                    <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-                      Prompts for your security PIN when reloading or unlocking the portal
-                    </div>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={passcodeEnabled}
-                    onChange={(e) => setPasscodeEnabled(e.target.checked)}
-                    style={{ width: 20, height: 20, cursor: 'pointer', accentColor: 'var(--primary)' }}
-                  />
-                </div>
-
-                {/* PIN Input */}
+            <div className="uh-modal-body">
+              <div className="uh-security-notice">
+                <ShieldCheck size={22} aria-hidden="true" />
                 <div>
-                  <label style={{ display: 'block', fontSize: 13, fontWeight: 700, marginBottom: 6, color: 'var(--text)' }}>
-                    Set 4-Digit PIN Code
-                  </label>
-                  <input
-                    type="password"
-                    maxLength={4}
-                    value={pinInput}
-                    onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ''))}
-                    placeholder="Enter 4 digits"
-                    style={{
-                      width: '100%',
-                      padding: '12px 16px',
-                      fontSize: 18,
-                      fontWeight: 700,
-                      letterSpacing: '8px',
-                      textAlign: 'center',
-                      borderRadius: 'var(--radius)',
-                      border: '1px solid var(--border)',
-                      outline: 'none',
-                      background: 'var(--surface)'
-                    }}
-                  />
+                  <strong>{t('Private data is loaded from authenticated endpoints.')}</strong>
+                  <p>
+                    {t('The old browser-only PIN did not lock the account or protect API requests, so it has been removed instead of storing a PIN in browser storage.')}
+                  </p>
                 </div>
-
-                {securitySavedToast && (
-                  <div
-                    style={{
-                      padding: '10px 14px',
-                      background: '#ecfdf5',
-                      color: '#059669',
-                      borderRadius: 'var(--radius)',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6
-                    }}
-                  >
-                    <CheckCircle2 size={16} />
-                    <span>Security PIN preferences updated successfully!</span>
-                  </div>
-                )}
               </div>
+              <p className="uh-security-guidance">
+                {t('Use a unique account password and sign out after using a shared device. Your dashboard figures are shown only after the server verifies your session.')}
+              </p>
+            </div>
 
-              <div className="uh-modal-footer">
-                <button
-                  type="button"
-                  style={{
-                    padding: '9px 18px',
-                    background: 'var(--surface)',
-                    border: '1px solid var(--border)',
-                    borderRadius: 'var(--radius)',
-                    fontWeight: 600,
-                    fontSize: 13.5,
-                    cursor: 'pointer'
-                  }}
-                  onClick={() => setShowSecurityModal(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  style={{
-                    padding: '9px 22px',
-                    background: 'var(--primary)',
-                    color: '#ffffff',
-                    border: 'none',
-                    borderRadius: 'var(--radius)',
-                    fontWeight: 700,
-                    fontSize: 13.5,
-                    cursor: 'pointer'
-                  }}
-                >
-                  Save Passcode
-                </button>
-              </div>
-            </form>
+            <div className="uh-modal-footer">
+              <button
+                type="button"
+                className="uh-security-dismiss"
+                onClick={() => setShowSecurityModal(false)}
+              >
+                {t('Got it')}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1228,7 +1153,7 @@ const UserHome = () => {
         <div className="uh-modal-backdrop" onClick={() => setShowLanguageModal(false)}>
           <div className="uh-modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="uh-modal-header">
-              <h3 className="uh-modal-title">Language & Regional Preferences</h3>
+              <h3 className="uh-modal-title">{t('Language & Regional Preferences')}</h3>
               <button className="uh-modal-close-btn" onClick={() => setShowLanguageModal(false)}>
                 <X size={18} />
               </button>
@@ -1252,7 +1177,7 @@ const UserHome = () => {
                 >
                   <div>
                     <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>English</div>
-                    <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>Standard banking terminology</div>
+                    <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>{t('Standard banking terminology')}</div>
                   </div>
                   {language === 'en' && <CheckCircle2 size={20} color="var(--primary)" />}
                 </div>
@@ -1294,7 +1219,7 @@ const UserHome = () => {
                   }}
                 >
                   <Check size={16} />
-                  <span>Language preference saved!</span>
+                  <span>{t('Language preference saved!')}</span>
                 </div>
               )}
             </div>
@@ -1312,7 +1237,7 @@ const UserHome = () => {
                 }}
                 onClick={() => setShowLanguageModal(false)}
               >
-                Close
+                {t('Close')}
               </button>
             </div>
           </div>
@@ -1326,7 +1251,7 @@ const UserHome = () => {
         <div className="uh-modal-backdrop" onClick={() => setShowComplianceModal(false)}>
           <div className="uh-modal-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="uh-modal-header">
-              <h3 className="uh-modal-title">Legal Compliance & Security Safeguards</h3>
+              <h3 className="uh-modal-title">{t('Legal Compliance & Security Safeguards')}</h3>
               <button className="uh-modal-close-btn" onClick={() => setShowComplianceModal(false)}>
                 <X size={18} />
               </button>
@@ -1336,28 +1261,28 @@ const UserHome = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div style={{ padding: 14, background: '#f8faff', borderRadius: 'var(--radius)', border: '1px solid #c7d2fe' }}>
                   <div style={{ fontWeight: 700, fontSize: 14.5, color: '#312e81', marginBottom: 4 }}>
-                    Central Chit Funds Act, 1982
+                    {t('Central Chit Funds Act, 1982')}
                   </div>
                   <div style={{ fontSize: 13, color: '#4338ca', lineHeight: 1.5 }}>
-                    Operated under registration with the Registrar of Chits, Government of Tamil Nadu. Every chit circle is sanctioned before public invitation.
+                    {t('Operated under registration with the Registrar of Chits, Government of Tamil Nadu. Every chit circle is sanctioned before public invitation.')}
                   </div>
                 </div>
 
                 <div style={{ padding: 14, background: '#f8faff', borderRadius: 'var(--radius)', border: '1px solid #c7d2fe' }}>
                   <div style={{ fontWeight: 700, fontSize: 14.5, color: '#312e81', marginBottom: 4 }}>
-                    100% Fixed Deposit Guarantee
+                    {t('100% Fixed Deposit Guarantee')}
                   </div>
                   <div style={{ fontSize: 13, color: '#4338ca', lineHeight: 1.5 }}>
-                    Mandatory 100% security deposit pledged with nationalized banks in the name of the Chit Registrar for each group to ensure full subscriber safety.
+                    {t('Mandatory 100% security deposit pledged with nationalized banks in the name of the Chit Registrar for each group to ensure full subscriber safety.')}
                   </div>
                 </div>
 
                 <div style={{ padding: 14, background: '#f8faff', borderRadius: 'var(--radius)', border: '1px solid #c7d2fe' }}>
                   <div style={{ fontWeight: 700, fontSize: 14.5, color: '#312e81', marginBottom: 4 }}>
-                    Transparent Reverse Auction Audit
+                    {t('Transparent Reverse Auction Audit')}
                   </div>
                   <div style={{ fontSize: 13, color: '#4338ca', lineHeight: 1.5 }}>
-                    All reverse bids are broadcast in real-time. Prize money disbursements are settled directly into the winner's authenticated bank account.
+                    {t("All reverse bids are broadcast in real-time. Prize money disbursements are settled directly into the winner's authenticated bank account.")}
                   </div>
                 </div>
               </div>
@@ -1377,7 +1302,7 @@ const UserHome = () => {
                 }}
                 onClick={() => setShowComplianceModal(false)}
               >
-                Understood
+                {t('Understood')}
               </button>
             </div>
           </div>

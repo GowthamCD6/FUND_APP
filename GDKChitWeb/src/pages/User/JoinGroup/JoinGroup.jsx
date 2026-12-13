@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Lottie from 'lottie-react';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import joinAnimation from '../../../animation/join a group.json';
 import {
   KeyRound, Users, ShieldCheck, CheckCircle2, AlertCircle, ArrowRight,
@@ -12,13 +13,23 @@ import './JoinGroup.css';
 const formatINR = (amt) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(amt) || 0);
 
+const containsControlCharacters = (value) =>
+  Array.from(value).some((character) => {
+    const characterCode = character.charCodeAt(0);
+    return characterCode <= 0x1f || characterCode === 0x7f;
+  });
+
 const JoinGroup = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
+  const groupCodeInputRef = useRef(null);
   const [groupCode, setGroupCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [availableGroups, setAvailableGroups] = useState([]);
   const [userPortfolio, setUserPortfolio] = useState([]);
-  const [loadingAvailable, setLoadingAvailable] = useState(false);
+  const [loadingAvailable, setLoadingAvailable] = useState(true);
+  const [directoryError, setDirectoryError] = useState(null);
+  const [directoryRetry, setDirectoryRetry] = useState(0);
 
   // Directory Filter & Search
   const [filterTier, setFilterTier] = useState('all'); // 'all' | '50k' | '100k' | '200k'
@@ -36,37 +47,60 @@ const JoinGroup = () => {
 
   // Fetch active/available chit groups & current user portfolio
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchAllData = async () => {
       setLoadingAvailable(true);
       try {
-        const [groupsRes, portfolioRes] = await Promise.allSettled([
-          makeRequest('/user/groups'),
-          makeRequest('/user/portfolio'),
+        const [groupsRes, portfolioRes] = await Promise.all([
+          makeRequest('/user/groups', { signal: controller.signal }),
+          makeRequest('/user/portfolio', { signal: controller.signal }),
         ]);
-
-        if (groupsRes.status === 'fulfilled') {
-          const gData = await safeJson(groupsRes.value);
-          if (gData.success && Array.isArray(gData.data)) {
-            setAvailableGroups(
-              gData.data.filter((g) => g.status !== 'completed' && g.status !== 'Completed')
-            );
-          }
+        if (!groupsRes.ok || !portfolioRes.ok) {
+          throw new Error('Unable to verify group directory');
         }
 
-        if (portfolioRes.status === 'fulfilled') {
-          const pData = await safeJson(portfolioRes.value);
-          if (pData.success && Array.isArray(pData.data)) {
-            setUserPortfolio(pData.data);
-          }
+        const [gData, pData] = await Promise.all([
+          safeJson(groupsRes),
+          safeJson(portfolioRes),
+        ]);
+        if (
+          gData?.success !== true ||
+          !Array.isArray(gData.data) ||
+          pData?.success !== true ||
+          !Array.isArray(pData.data)
+        ) {
+          throw new Error('Group directory response was invalid');
         }
-      } catch (err) {
-        console.warn('Failed to load available groups:', err);
+
+        if (!controller.signal.aborted) {
+          setAvailableGroups(
+            gData.data.filter(
+              (group) => !['completed', 'closed', 'inactive', 'cancelled', 'canceled'].includes(
+                String(group.status || '').toLowerCase()
+              )
+            )
+          );
+          setUserPortfolio(pData.data);
+          setDirectoryError(null);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setAvailableGroups([]);
+          setUserPortfolio([]);
+          setDirectoryError('Unable to load verified group information. Please retry.');
+        }
       } finally {
-        setLoadingAvailable(false);
+        if (!controller.signal.aborted) {
+          setLoadingAvailable(false);
+        }
       }
     };
+
     fetchAllData();
-  }, []);
+
+    return () => controller.abort();
+  }, [directoryRetry]);
 
   // Set of enrolled group IDs for quick membership detection
   const enrolledGroupIds = useMemo(() => {
@@ -90,23 +124,22 @@ const JoinGroup = () => {
       if (searchQuery.trim()) {
         const q = searchQuery.toLowerCase().trim();
         const name = (grp.group_name || grp.name || '').toLowerCase();
-        const code = (grp.groupCode || grp.group_code || '').toLowerCase();
         const amtStr = String(amount);
-        return name.includes(q) || code.includes(q) || amtStr.includes(q);
+        return name.includes(q) || amtStr.includes(q);
       }
 
       return true;
     });
   }, [availableGroups, filterTier, searchQuery]);
 
-  const handleJoin = async (codeToJoin = null) => {
-    const code = (codeToJoin || groupCode).trim().toUpperCase();
-    if (!code) {
+  const handleJoin = async () => {
+    const code = groupCode.trim().toUpperCase();
+    if (!code || code.length > 380 || containsControlCharacters(code)) {
       setModalState({
         isOpen: true,
         type: 'error',
-        title: 'Group Code Required',
-        message: 'Please enter a valid scheme access code issued by your administrator.',
+        title: t('Group Code Required'),
+        message: t('Please enter a valid scheme access code issued by your administrator.'),
         errorType: 'MISSING_CODE',
       });
       return;
@@ -119,52 +152,50 @@ const JoinGroup = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ groupCode: code }),
       });
-      const result = await res.json();
+      const result = await safeJson(res);
 
-      if (result.success) {
+      if (
+        res.ok &&
+        result?.success === true &&
+        result.data &&
+        typeof result.data === 'object' &&
+        !Array.isArray(result.data)
+      ) {
         setModalState({
           isOpen: true,
           type: 'success',
-          title: 'Scheme Enrollment Confirmed',
-          message: result.message || 'You have successfully joined the chit fund group.',
+          title: t('Scheme Enrollment Confirmed'),
+          message: result.message || t('You have successfully joined the chit fund group.'),
           data: result.data,
           errorType: null,
         });
         setGroupCode('');
-
-        // Refresh portfolio in background
-        makeRequest('/user/portfolio')
-          .then((r) => safeJson(r))
-          .then((d) => {
-            if (d.success && Array.isArray(d.data)) setUserPortfolio(d.data);
-          })
-          .catch(() => {});
       } else {
         const errorTitle =
-          result.errorType === 'GROUP_FULL'
-            ? 'Group at Full Capacity'
-            : result.errorType === 'ALREADY_MEMBER'
-            ? 'Already an Active Member'
-            : result.errorType === 'GROUP_COMPLETED'
-            ? 'Scheme Already Concluded'
-            : result.errorType === 'INVALID_CODE'
-            ? 'Invalid Scheme Code'
-            : 'Enrollment Unsuccessful';
+          result?.errorType === 'GROUP_FULL'
+            ? t('Group at Full Capacity')
+            : result?.errorType === 'ALREADY_MEMBER'
+            ? t('Already an Active Member')
+            : result?.errorType === 'GROUP_COMPLETED'
+            ? t('Scheme Already Concluded')
+            : result?.errorType === 'INVALID_CODE'
+            ? t('Invalid Scheme Code')
+            : t('Enrollment Unsuccessful');
 
         setModalState({
           isOpen: true,
           type: 'error',
           title: errorTitle,
-          message: result.message || 'Could not join scheme with provided authorization code.',
-          errorType: result.errorType,
+          message: result?.message || t('Could not join scheme with provided authorization code.'),
+          errorType: result?.errorType || null,
         });
       }
-    } catch (err) {
+    } catch {
       setModalState({
         isOpen: true,
         type: 'error',
-        title: 'Network Communication Error',
-        message: err.message || 'Unable to connect to the central chit ledger server. Please try again.',
+        title: t('Network Communication Error'),
+        message: t('Unable to securely verify the invitation code. Please try again.'),
         errorType: 'NETWORK_ERROR',
       });
     } finally {
@@ -193,10 +224,10 @@ const JoinGroup = () => {
               <LockKeyhole size={22} />
             </div>
             <div>
-              <span className="jg-portal-kicker">Authorized Enrollment</span>
-              <h2 className="jg-portal-title">Enter Scheme Access Code</h2>
+              <span className="jg-portal-kicker">{t('Authorized Enrollment')}</span>
+              <h2 className="jg-portal-title">{t('Enter Scheme Access Code')}</h2>
               <p className="jg-portal-desc">
-                Verify your official administrative group code to activate your digital chit passbook.
+                {t('Verify your official administrative group code to activate your digital chit passbook.')}
               </p>
             </div>
           </div>
@@ -221,10 +252,10 @@ const JoinGroup = () => {
             <div className="jg-input-group">
               <div className="jg-label-row">
                 <label className="jg-input-label" htmlFor="groupCodeInput">
-                  Official Chit Group Code
+                  {t('Official Chit Group Code')}
                 </label>
                 {groupCode && (
-                  <span className="jg-char-badge">{groupCode.length} chars</span>
+                  <span className="jg-char-badge">{groupCode.length} {t('chars')}</span>
                 )}
               </div>
 
@@ -232,12 +263,13 @@ const JoinGroup = () => {
                 <KeyRound size={17} className="jg-input-icon" />
                 <input
                   id="groupCodeInput"
+                  ref={groupCodeInputRef}
                   type="text"
                   className="jg-input"
-                  placeholder="e.g. DK50K or GRP1"
+                  placeholder={t('e.g. DK50K or GRP1')}
                   value={groupCode}
                   onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
-                  maxLength={20}
+                  maxLength={380}
                   disabled={loading}
                   autoComplete="off"
                   spellCheck="false"
@@ -247,8 +279,8 @@ const JoinGroup = () => {
                     type="button"
                     className="jg-clear-btn"
                     onClick={() => setGroupCode('')}
-                    title="Clear Code"
-                    aria-label="Clear code"
+                    title={t('Clear Code')}
+                    aria-label={t('Clear code')}
                   >
                     <X size={13} />
                   </button>
@@ -264,12 +296,12 @@ const JoinGroup = () => {
               {loading ? (
                 <>
                   <Loader2 size={17} className="jg-spin" />
-                  <span>Verifying Code &amp; Provisioning Passbook...</span>
+                  <span>{t('Verifying Code & Provisioning Passbook...')}</span>
                 </>
               ) : (
                 <>
                   <ShieldCheck size={17} />
-                  <span>Verify Code &amp; Join Scheme</span>
+                  <span>{t('Verify Code & Join Scheme')}</span>
                   <ArrowRight size={16} />
                 </>
               )}
@@ -279,7 +311,7 @@ const JoinGroup = () => {
           <div className="jg-info-banner">
             <Info size={16} className="jg-info-icon" />
             <div className="jg-info-text">
-              <strong>Need an exclusive group code?</strong> Group invitation codes are authorized by Sri Periyanayagi Amman Chit Funds upon member identity verification. Contact your branch administrator for assistance.
+              <strong>{t('Need an exclusive group code?')}</strong> {t('Group invitation codes are authorized by Sri Periyanayagi Amman Chit Funds upon member identity verification. Contact your branch administrator for assistance.')}
             </div>
           </div>
         </div>
@@ -288,20 +320,20 @@ const JoinGroup = () => {
         <div className="jg-directory-card">
           <div className="jg-directory-header">
             <div>
-              <div className="jg-dir-pretitle">Live Central Ledger</div>
+              <div className="jg-dir-pretitle">{t('Live Central Ledger')}</div>
               <h2 className="jg-directory-title">
                 <Layers size={18} className="jg-dir-title-icon" />
-                Active Chit Schemes
+                {t('Active Chit Schemes')}
               </h2>
             </div>
             <span className="jg-directory-count-badge">
-              {availableGroups.length} Enrolling Plans
+              {t('{count} Enrolling Plans', { count: availableGroups.length })}
             </span>
           </div>
 
           {/* Directory Filter Pills & Search */}
           <div className="jg-directory-toolbar">
-            <div className="jg-dir-filter-pills" role="tablist" aria-label="Filter schemes by pool tier">
+            <div className="jg-dir-filter-pills" role="tablist" aria-label={t('Filter schemes by pool tier')}>
               <button
                 type="button"
                 role="tab"
@@ -309,7 +341,7 @@ const JoinGroup = () => {
                 className={`jg-dir-pill ${filterTier === 'all' ? 'active' : ''}`}
                 onClick={() => setFilterTier('all')}
               >
-                All Schemes
+                {t('All Schemes')}
               </button>
               <button
                 type="button"
@@ -318,7 +350,7 @@ const JoinGroup = () => {
                 className={`jg-dir-pill ${filterTier === '50k' ? 'active' : ''}`}
                 onClick={() => setFilterTier('50k')}
               >
-                ₹50K Plans
+                {t('₹50K Plans')}
               </button>
               <button
                 type="button"
@@ -327,7 +359,7 @@ const JoinGroup = () => {
                 className={`jg-dir-pill ${filterTier === '100k' ? 'active' : ''}`}
                 onClick={() => setFilterTier('100k')}
               >
-                ₹1 Lakh Plans
+                {t('₹1 Lakh Plans')}
               </button>
               <button
                 type="button"
@@ -336,7 +368,7 @@ const JoinGroup = () => {
                 className={`jg-dir-pill ${filterTier === '200k' ? 'active' : ''}`}
                 onClick={() => setFilterTier('200k')}
               >
-                ₹2 Lakh+
+                {t('₹2 Lakh+')}
               </button>
             </div>
 
@@ -344,7 +376,7 @@ const JoinGroup = () => {
               <Search size={14} className="jg-dir-search-icon" />
               <input
                 type="text"
-                placeholder="Search scheme name or code..."
+                placeholder={t('Search scheme name or amount...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -353,7 +385,7 @@ const JoinGroup = () => {
                   type="button"
                   className="jg-dir-search-clear"
                   onClick={() => setSearchQuery('')}
-                  aria-label="Clear scheme search"
+                  aria-label={t('Clear scheme search')}
                 >
                   <X size={13} />
                 </button>
@@ -375,16 +407,34 @@ const JoinGroup = () => {
                 </div>
               ))}
             </div>
+          ) : directoryError ? (
+            <div className="jg-empty-directory" role="alert">
+              <div className="jg-empty-icon-wrap">
+                <AlertCircle size={24} />
+              </div>
+              <h4>{t('Group information unavailable')}</h4>
+              <p>{t(directoryError)}</p>
+              <button
+                type="button"
+                className="jg-btn-submit"
+                onClick={() => {
+                  setDirectoryError(null);
+                  setDirectoryRetry((attempt) => attempt + 1);
+                }}
+              >
+                {t('Retry')}
+              </button>
+            </div>
           ) : filteredGroups.length === 0 ? (
             <div className="jg-empty-directory">
               <div className="jg-empty-icon-wrap">
                 <Users size={24} />
               </div>
-              <h4>No matching chit schemes found</h4>
+              <h4>{t('No matching chit schemes found')}</h4>
               <p>
                 {searchQuery || filterTier !== 'all'
-                  ? 'Try clearing your search query or filter tier above.'
-                  : 'Enter your exclusive administrative code on the left to enroll.'}
+                  ? t('Try clearing your search query or filter tier above.')
+                  : t('Enter your exclusive administrative code on the left to enroll.')}
               </p>
             </div>
           ) : (
@@ -393,13 +443,14 @@ const JoinGroup = () => {
                 const pool = Number(grp.group_amount || grp.groupAmount || grp.total_amount || 50000);
                 const duration = Number(grp.duration || grp.total_months || grp.totalMonths || 20);
                 const monthly = Number(grp.monthly_amount || grp.monthlyAmount) || Math.round(pool / duration);
-                const totalMembers = Number(grp.total_members || grp.totalMembers || 20);
-                const currentMembers = Number(grp.current_members || grp.currentMembers || 1);
+                const totalMembers = Number(grp.total_members ?? grp.totalMembers ?? 20);
+                const currentMembers = Number(grp.current_members ?? grp.currentMembers ?? 0);
                 const remainingSlots = Math.max(0, totalMembers - currentMembers);
-                const percentFull = Math.min(100, Math.round((currentMembers / totalMembers) * 100));
-                const code = grp.groupCode || grp.group_code || `GRP${grp.id}`;
+                const percentFull = totalMembers > 0
+                  ? Math.min(100, Math.round((currentMembers / totalMembers) * 100))
+                  : 0;
                 const isMember = enrolledGroupIds.has(String(grp.id));
-                const isFull = remainingSlots === 0;
+                const isFull = totalMembers > 0 && remainingSlots === 0;
 
                 return (
                   <div key={grp.id} className={`jg-scheme-card ${isMember ? 'enrolled' : ''}`}>
@@ -414,7 +465,7 @@ const JoinGroup = () => {
                             {grp.group_name || grp.name}
                           </h3>
                           <span className="jg-scheme-id-tag">
-                            Code: <strong>{code}</strong>
+                            {t('Group ID')}: <strong>#{grp.id}</strong>
                           </span>
                         </div>
                       </div>
@@ -423,16 +474,16 @@ const JoinGroup = () => {
                         {isMember ? (
                           <span className="jg-badge-status enrolled">
                             <CheckCircle2 size={12} />
-                            Already Enrolled
+                            {t('Already Enrolled')}
                           </span>
                         ) : isFull ? (
                           <span className="jg-badge-status full">
-                            Group Full
+                            {t('Group Full')}
                           </span>
                         ) : (
                           <span className="jg-badge-status open">
                             <span className="jg-micro-pulse" />
-                            {remainingSlots} Slots Open
+                            {t('{count} Slots Open', { count: remainingSlots })}
                           </span>
                         )}
                       </div>
@@ -441,21 +492,21 @@ const JoinGroup = () => {
                     {/* 4-Metric Executive Grid */}
                     <div className="jg-scheme-metrics-grid">
                       <div className="jg-metric-box">
-                        <span className="jg-metric-label">Scheme Target</span>
+                        <span className="jg-metric-label">{t('Scheme Target')}</span>
                         <strong className="jg-metric-value">{formatINR(pool)}</strong>
                       </div>
                       <div className="jg-metric-box">
-                        <span className="jg-metric-label">Monthly Share</span>
-                        <strong className="jg-metric-value">{formatINR(monthly)}/mo</strong>
+                        <span className="jg-metric-label">{t('Monthly Share')}</span>
+                        <strong className="jg-metric-value">{formatINR(monthly)}{t('/mo')}</strong>
                       </div>
                       <div className="jg-metric-box">
-                        <span className="jg-metric-label">Tenure Duration</span>
-                        <strong className="jg-metric-value">{duration} Months</strong>
+                        <span className="jg-metric-label">{t('Tenure Duration')}</span>
+                        <strong className="jg-metric-value">{duration} {t('Months')}</strong>
                       </div>
                       <div className="jg-metric-box">
-                        <span className="jg-metric-label">Member Capacity</span>
+                        <span className="jg-metric-label">{t('Member Capacity')}</span>
                         <strong className="jg-metric-value text-emerald">
-                          {currentMembers} / {totalMembers} Slots
+                          {currentMembers} / {totalMembers} {t('Slots')}
                         </strong>
                       </div>
                     </div>
@@ -463,8 +514,8 @@ const JoinGroup = () => {
                     {/* Occupancy Progress Bar */}
                     <div className="jg-scheme-progress-section">
                       <div className="jg-progress-meta">
-                        <span>Enrollment Capacity</span>
-                        <strong>{percentFull}% Filled</strong>
+                        <span>{t('Enrollment Capacity')}</span>
+                        <strong>{t('{pct}% Filled', { pct: percentFull })}</strong>
                       </div>
                       <div className="jg-progress-track">
                         <div
@@ -483,7 +534,7 @@ const JoinGroup = () => {
                           onClick={() => navigate('/user/group-card')}
                         >
                           <Eye size={14} />
-                          <span>View Scheme Passbook</span>
+                          <span>{t('View Scheme Passbook')}</span>
                         </button>
                       ) : isFull ? (
                         <button
@@ -491,16 +542,16 @@ const JoinGroup = () => {
                           className="jg-btn-action full"
                           disabled
                         >
-                          <span>Full • Waitlist Only</span>
+                          <span>{t('Full • Waitlist Only')}</span>
                         </button>
                       ) : (
                         <button
                           type="button"
                           className="jg-btn-action join"
-                          onClick={() => handleJoin(code)}
+                          onClick={() => groupCodeInputRef.current?.focus()}
                           disabled={loading}
                         >
-                          <span>Auto-fill & Join</span>
+                          <span>{t('Enter Invitation Code')}</span>
                           <ArrowRight size={14} />
                         </button>
                       )}
@@ -528,7 +579,7 @@ const JoinGroup = () => {
               )}
             </div>
 
-            <div className="jg-modal-org-label">PERIYANAYAGI AMMAN CHIT FUNDS</div>
+            <div className="jg-modal-org-label">{t('PERIYANAYAGI AMMAN CHIT FUNDS')}</div>
             <h3 className="jg-modal-title">{modalState.title}</h3>
             <p className="jg-modal-desc">{modalState.message}</p>
 
@@ -537,19 +588,19 @@ const JoinGroup = () => {
               <div className="jg-modal-certificate">
                 <div className="jg-cert-badge">
                   <ShieldCheck size={14} />
-                  <span>OFFICIAL ENROLLMENT CERTIFICATE</span>
+                  <span>{t('OFFICIAL ENROLLMENT CERTIFICATE')}</span>
                 </div>
 
                 <div className="jg-cert-grid">
                   {modalState.data.groupName && (
                     <div className="jg-cert-row">
-                      <span>Chit Scheme</span>
+                      <span>{t('Chit Scheme')}</span>
                       <strong>{modalState.data.groupName}</strong>
                     </div>
                   )}
                   {modalState.data.groupAmount && (
                     <div className="jg-cert-row">
-                      <span>Scheme Target</span>
+                      <span>{t('Scheme Target')}</span>
                       <strong className="text-emerald">
                         {formatINR(modalState.data.groupAmount)}
                       </strong>
@@ -557,21 +608,21 @@ const JoinGroup = () => {
                   )}
                   {modalState.data.duration && (
                     <div className="jg-cert-row">
-                      <span>Duration</span>
-                      <strong>{modalState.data.duration} Months</strong>
+                      <span>{t('Duration')}</span>
+                      <strong>{modalState.data.duration} {t('Months')}</strong>
                     </div>
                   )}
                   {modalState.data.totalMembers && (
                     <div className="jg-cert-row">
-                      <span>Allocated Slot</span>
-                      <strong>Slot #{modalState.data.currentMembers || 1} of {modalState.data.totalMembers}</strong>
+                      <span>{t('Allocated Slot')}</span>
+                      <strong>{t('Slot #{cur} of {total}', { cur: modalState.data.currentMembers || 1, total: modalState.data.totalMembers })}</strong>
                     </div>
                   )}
                 </div>
 
                 <div className="jg-cert-footer">
                   <Check size={13} />
-                  <span>Digital Passbook Ledger issued to your account</span>
+                  <span>{t('Digital Passbook Ledger issued to your account')}</span>
                 </div>
               </div>
             )}
@@ -586,14 +637,14 @@ const JoinGroup = () => {
                     onClick={() => handleModalClose(true)}
                   >
                     <Eye size={16} />
-                    <span>Open My Digital Passbook</span>
+                    <span>{t('Open My Digital Passbook')}</span>
                   </button>
                   <button
                     type="button"
                     className="jg-modal-btn secondary"
                     onClick={() => handleModalClose(false)}
                   >
-                    Close & Stay Here
+                    {t('Close & Stay Here')}
                   </button>
                 </>
               ) : (
@@ -602,7 +653,7 @@ const JoinGroup = () => {
                   className="jg-modal-btn error"
                   onClick={() => handleModalClose(false)}
                 >
-                  Close & Try Again
+                  {t('Close & Try Again')}
                 </button>
               )}
             </div>

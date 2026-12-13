@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { makeRequest } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   ShieldCheck, ArrowLeft, KeyRound, Copy, Check, Clock,
   AlertCircle, RefreshCw, Loader2, CheckCircle2
@@ -9,6 +10,7 @@ import './ProfilePages.css';
 
 const OTPRequests = () => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -26,7 +28,7 @@ const OTPRequests = () => {
         setRequests([]);
       }
     } catch (e) {
-      setError(e.message || 'Failed to fetch OTP requests');
+      setError(e.message || t('Failed to fetch OTP requests'));
     } finally {
       setLoading(false);
     }
@@ -62,9 +64,9 @@ const OTPRequests = () => {
           <ArrowLeft size={18} />
         </button>
         <div>
-          <h2 className="pp-title">Authorization OTP Requests</h2>
+          <h2 className="pp-title">{t('Authorization OTP Requests')}</h2>
           <p className="pp-subtitle">
-            Secure verification OTP codes issued for chit actions, auction payouts, and changes.
+            {t('Secure verification OTP codes issued for chit actions, auction payouts, and changes.')}
           </p>
         </div>
       </div>
@@ -72,7 +74,7 @@ const OTPRequests = () => {
       <div className="pp-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
           <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: 'var(--text)' }}>
-            Active & Recent OTPs
+            {t('Active & Recent OTPs')}
           </h3>
           <button
             onClick={fetchRequests}
@@ -91,21 +93,21 @@ const OTPRequests = () => {
             }}
           >
             <RefreshCw size={14} className={loading ? 'spin' : ''} />
-            Refresh
+            {t('Refresh')}
           </button>
         </div>
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '40px 0', color: 'var(--muted)' }}>
             <Loader2 size={32} className="spin" style={{ margin: '0 auto 12px' }} />
-            <p style={{ margin: 0 }}>Checking for new OTP requests...</p>
+            <p style={{ margin: 0 }}>{t('Checking for new OTP requests...')}</p>
           </div>
         ) : requests.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '48px 0', color: 'var(--muted)' }}>
             <KeyRound size={48} color="var(--subtle)" style={{ margin: '0 auto 14px' }} />
-            <h4 style={{ margin: '0 0 6px', color: 'var(--text)', fontSize: 16 }}>No Pending OTP Requests</h4>
+            <h4 style={{ margin: '0 0 6px', color: 'var(--text)', fontSize: 16 }}>{t('No Pending OTP Requests')}</h4>
             <p style={{ margin: 0, fontSize: 13.5 }}>
-              Whenever admin requires your authorization, verification OTPs will appear here instantly.
+              {t('Whenever admin requires your authorization, verification OTPs will appear here instantly.')}
             </p>
           </div>
         ) : (
@@ -128,7 +130,7 @@ const OTPRequests = () => {
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--text)' }}>
-                      {req.group_name || `Group #${req.group_id}`}
+                      {req.group_name || t('Group #{id}', { id: req.group_id })}
                     </span>
                     <span
                       style={{
@@ -151,11 +153,11 @@ const OTPRequests = () => {
                             : '#15803d',
                       }}
                     >
-                      {req.status}
+                      {t(req.status)}
                     </span>
                   </div>
                   <div style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-                    Expires: {req.expires_at ? new Date(req.expires_at).toLocaleTimeString() : 'In 10 mins'}
+                    {t('Expires: {time}', { time: req.expires_at ? new Date(req.expires_at).toLocaleTimeString(language === 'ta' ? 'ta-IN' : 'en-IN') : t('In 10 mins') })}
                   </div>
                 </div>
 
@@ -192,7 +194,7 @@ const OTPRequests = () => {
                     }}
                   >
                     {copiedId === req.id ? <Check size={16} /> : <Copy size={16} />}
-                    {copiedId === req.id ? 'Copied' : 'Copy'}
+                    {copiedId === req.id ? t('Copied') : t('Copy')}
                   </button>
                 </div>
               </div>

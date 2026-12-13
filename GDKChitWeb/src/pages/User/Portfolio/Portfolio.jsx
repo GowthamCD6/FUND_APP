@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
 import { formatDate } from '../../../utils/formatters.js';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import {
   Coins, Building2, TrendingUp, CircleDollarSign, CheckCircle2,
   Calendar, ChevronRight, RefreshCw, Landmark, Users,
@@ -19,6 +20,7 @@ const formatINR = (amt) => {
 };
 
 const Portfolio = () => {
+  const { t } = useLanguage();
   const [groups, setGroups] = useState([]);
   const [selectedGroupId, setSelectedGroupId] = useState(null);
   const [activeTab, setActiveTab] = useState('all'); // 'all' | 'active' | 'completed'
@@ -33,7 +35,7 @@ const Portfolio = () => {
       setError(null);
       const res = await makeRequest('/user/portfolio');
       const data = await safeJson(res);
-      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to load portfolio');
+      if (!res.ok || !data?.success) throw new Error(data?.message || t('Failed to load portfolio'));
       const groupList = data.data || [];
       setGroups(groupList);
       if (groupList.length > 0) {
@@ -122,11 +124,11 @@ const Portfolio = () => {
           <div className="pf-empty-icon-wrap error">
             <AlertTriangle size={26} />
           </div>
-          <h3>Unable to Load Investment Portfolio</h3>
-          <p>{error}</p>
+          <h3>{t('Unable to Load Investment Portfolio')}</h3>
+          <p>{t(error)}</p>
           <button type="button" className="pf-btn-primary" onClick={load}>
             <RefreshCw size={14} />
-            <span>Try Again</span>
+            <span>{t('Try Again')}</span>
           </button>
         </div>
       </div>
@@ -137,7 +139,7 @@ const Portfolio = () => {
     <div className="pf-container">
       {/* ── 1. Compact Filter, Search & Refresh Toolbar ── */}
       <div className="pf-toolbar-row">
-        <div className="pf-filter-pills" role="tablist" aria-label="Filter portfolio schemes">
+        <div className="pf-filter-pills" role="tablist" aria-label={t('Filter portfolio schemes')}>
           <button
             type="button"
             role="tab"
@@ -145,7 +147,7 @@ const Portfolio = () => {
             className={`pf-filter-pill ${activeTab === 'all' ? 'active' : ''}`}
             onClick={() => setActiveTab('all')}
           >
-            All Schemes ({groups.length})
+            {t('All Schemes')} ({groups.length})
           </button>
           <button
             type="button"
@@ -154,7 +156,7 @@ const Portfolio = () => {
             className={`pf-filter-pill ${activeTab === 'active' ? 'active' : ''}`}
             onClick={() => setActiveTab('active')}
           >
-            Active ({activeGroups.length})
+            {t('Active')} ({activeGroups.length})
           </button>
           <button
             type="button"
@@ -163,7 +165,7 @@ const Portfolio = () => {
             className={`pf-filter-pill ${activeTab === 'completed' ? 'active' : ''}`}
             onClick={() => setActiveTab('completed')}
           >
-            Completed ({completedGroups.length})
+            {t('Completed')} ({completedGroups.length})
           </button>
         </div>
 
@@ -174,7 +176,7 @@ const Portfolio = () => {
               <input
                 type="text"
                 className="pf-search-input"
-                placeholder="Search enrolled scheme..."
+                placeholder={t('Search enrolled scheme...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -183,7 +185,7 @@ const Portfolio = () => {
                   type="button"
                   className="pf-search-clear"
                   onClick={() => setSearchQuery('')}
-                  aria-label="Clear scheme search"
+                  aria-label={t('Clear scheme search')}
                 >
                   <X size={13} />
                 </button>
@@ -196,10 +198,10 @@ const Portfolio = () => {
             className="pf-btn-refresh"
             onClick={load}
             disabled={loading}
-            title="Refresh Portfolio Records"
+            title={t('Refresh Portfolio Records')}
           >
             <RefreshCw size={13} className={loading ? 'pf-spin' : ''} />
-            <span>Refresh</span>
+            <span>{t('Refresh')}</span>
           </button>
         </div>
       </div>
@@ -209,7 +211,7 @@ const Portfolio = () => {
         {/* Metric 1: Total Invested */}
         <div className="pf-kpi-card">
           <div className="pf-kpi-top">
-            <span className="pf-kpi-label">Total Amount Invested</span>
+            <span className="pf-kpi-label">{t('Total Amount Invested')}</span>
             <div className="pf-kpi-icon-wrap forest">
               <Coins size={15} />
             </div>
@@ -219,9 +221,9 @@ const Portfolio = () => {
           </div>
           <div className="pf-kpi-meta">
             <span className="pf-kpi-tag forest">
-              {groups.length} {groups.length === 1 ? 'Scheme' : 'Schemes'}
+              {groups.length} {groups.length === 1 ? t('Scheme') : t('Schemes')}
             </span>
-            <span className="pf-kpi-subtext">Cumulative Remitted</span>
+            <span className="pf-kpi-subtext">{t('Cumulative Remitted')}</span>
           </div>
         </div>
 
@@ -232,7 +234,7 @@ const Portfolio = () => {
               className="pf-kpi-label"
               title={selectedGroup ? (selectedGroup.groupName || selectedGroup.group_name) : ''}
             >
-              Paid: <strong>{selectedGroup ? (selectedGroup.groupName || selectedGroup.group_name) : 'Select Scheme'}</strong>
+              {t('Paid')}: <strong>{selectedGroup ? (selectedGroup.groupName || selectedGroup.group_name) : t('Select Scheme')}</strong>
             </span>
             <div className="pf-kpi-icon-wrap neutral">
               <CircleDollarSign size={15} />
@@ -243,16 +245,16 @@ const Portfolio = () => {
           </div>
           <div className="pf-kpi-meta">
             <span className="pf-kpi-tag neutral">
-              Target: {formatINR(selectedPool)}
+              {t('Target')}: {formatINR(selectedPool)}
             </span>
-            <span className="pf-kpi-subtext">Balance: {formatINR(selectedRemaining)}</span>
+            <span className="pf-kpi-subtext">{t('Balance')}: {formatINR(selectedRemaining)}</span>
           </div>
         </div>
 
         {/* Metric 3: Subscribed Chit Pool Value */}
         <div className="pf-kpi-card">
           <div className="pf-kpi-top">
-            <span className="pf-kpi-label">Subscribed Chit Value</span>
+            <span className="pf-kpi-label">{t('Subscribed Chit Value')}</span>
             <div className="pf-kpi-icon-wrap neutral">
               <Building2 size={15} />
             </div>
@@ -262,16 +264,16 @@ const Portfolio = () => {
           </div>
           <div className="pf-kpi-meta">
             <span className="pf-kpi-tag forest">
-              {activeGroups.length} Active
+              {activeGroups.length} {t('Active')}
             </span>
-            <span className="pf-kpi-subtext">Total Maturity Pool</span>
+            <span className="pf-kpi-subtext">{t('Total Maturity Pool')}</span>
           </div>
         </div>
 
         {/* Metric 4: Pool Remittance Ratio */}
         <div className="pf-kpi-card">
           <div className="pf-kpi-top">
-            <span className="pf-kpi-label">Maturity Remittance</span>
+            <span className="pf-kpi-label">{t('Maturity Remittance')}</span>
             <div className="pf-kpi-icon-wrap forest">
               <TrendingUp size={15} />
             </div>
@@ -281,9 +283,9 @@ const Portfolio = () => {
           </div>
           <div className="pf-kpi-meta">
             <span className="pf-kpi-tag neutral">
-              Cycle {selectedGroup?.currentMonth || 0} of {selectedGroup?.totalMonths || 20}
+              {t('Cycle {cur} of {total}', { cur: selectedGroup?.currentMonth || 0, total: selectedGroup?.totalMonths || 20 })}
             </span>
-            <span className="pf-kpi-subtext">Of Pool Value</span>
+            <span className="pf-kpi-subtext">{t('Of Pool Value')}</span>
           </div>
         </div>
       </div>
@@ -293,7 +295,7 @@ const Portfolio = () => {
         <div className="pf-selector-strip">
           <div className="pf-strip-label">
             <Layers size={14} className="pf-strip-icon" />
-            <span>Inspect Scheme Ledger:</span>
+            <span>{t('Inspect Scheme Ledger:')}</span>
           </div>
           <div className="pf-chips-scroll">
             {groups.map((g) => {
@@ -306,12 +308,12 @@ const Portfolio = () => {
                   type="button"
                   className={`pf-plan-chip ${isSelected ? 'active' : ''}`}
                   onClick={() => setSelectedGroupId(g.id)}
-                  title={`Inspect contribution summary for ${g.groupName || g.group_name}`}
+                  title={t('Inspect contribution summary for {group}', { group: g.groupName || g.group_name })}
                 >
                   <span className="pf-plan-chip-dot" />
                   <span className="pf-plan-chip-name">{g.groupName || g.group_name}</span>
-                  <strong className="pf-plan-chip-spent">{formatINR(spent)} paid</strong>
-                  <span className="pf-plan-chip-pool">of {formatINR(pool)}</span>
+                  <strong className="pf-plan-chip-spent">{formatINR(spent)} {t('paid')}</strong>
+                  <span className="pf-plan-chip-pool">{t('of')} {formatINR(pool)}</span>
                 </button>
               );
             })}
@@ -325,15 +327,15 @@ const Portfolio = () => {
           <div className="pf-empty-icon-wrap">
             <Landmark size={26} />
           </div>
-          <h3>{searchQuery ? 'No Matching Schemes Found' : 'No Chit Groups Found'}</h3>
+          <h3>{searchQuery ? t('No Matching Schemes Found') : t('No Chit Groups Found')}</h3>
           <p>
             {searchQuery
-              ? 'No enrolled chit groups match your current search filter.'
+              ? t('No enrolled chit groups match your current search filter.')
               : activeTab === 'active'
-              ? 'You have no active chit schemes in your portfolio yet.'
+              ? t('You have no active chit schemes in your portfolio yet.')
               : activeTab === 'completed'
-              ? 'You have no completed chit schemes yet.'
-              : 'You have not joined any chit schemes yet.'}
+              ? t('You have no completed chit schemes yet.')
+              : t('You have not joined any chit schemes yet.')}
           </p>
           {searchQuery ? (
             <button
@@ -341,11 +343,11 @@ const Portfolio = () => {
               className="pf-btn-primary"
               onClick={() => setSearchQuery('')}
             >
-              Clear Search
+              {t('Clear Search')}
             </button>
           ) : (
             <a href="/user/join-group" className="pf-btn-primary">
-              Join a Chit Group
+              {t('Join a Chit Group')}
             </a>
           )}
         </div>
@@ -371,17 +373,17 @@ const Portfolio = () => {
               ? 'pending'
               : 'active';
             const statusLabel = isPaid
-              ? 'COMPLETED'
+              ? t('COMPLETED')
               : isOverdue
-              ? 'DUE OVERDUE'
+              ? t('DUE OVERDUE')
               : isPending
-              ? 'PAYMENT DUE'
-              : 'ACTIVE';
+              ? t('PAYMENT DUE')
+              : t('ACTIVE');
             const isSelected = selectedGroupId === group.id;
             const dueDisplay =
               group.estimatedPayDate || group.endDate
                 ? formatDate(group.estimatedPayDate || group.endDate)
-                : 'Standard Schedule';
+                : t('Standard Schedule');
 
             return (
               <div
@@ -400,7 +402,7 @@ const Portfolio = () => {
                 }}
                 role="button"
                 tabIndex={0}
-                title="Open monthly breakdown and auction statement"
+                title={t('Open monthly breakdown and auction statement')}
               >
                 {/* Card Header */}
                 <div className="pf-card-header">
@@ -415,7 +417,7 @@ const Portfolio = () => {
                         <Calendar size={11} />
                         {group.currentMonthDisplay
                           ? `${group.currentMonthDisplay}${group.currentMonthName ? ` (${group.currentMonthName})` : ''}`
-                          : `Cycle ${currentMonth} of ${totalMonths}`}
+                          : t('Cycle {cur} of {total}', { cur: currentMonth, total: totalMonths })}
                       </span>
                     </div>
                   </div>
@@ -439,7 +441,7 @@ const Portfolio = () => {
                   <div className="pf-metric-item">
                     <span className="pf-metric-lbl">
                       <Landmark size={12} />
-                      Chit Value
+                      {t('Chit Value')}
                     </span>
                     <strong className="pf-metric-val">{formatINR(poolValue)}</strong>
                   </div>
@@ -447,23 +449,23 @@ const Portfolio = () => {
                   <div className="pf-metric-item">
                     <span className="pf-metric-lbl">
                       <CircleDollarSign size={12} />
-                      Monthly Share
+                      {t('Monthly Share')}
                     </span>
-                    <strong className="pf-metric-val">{formatINR(monthlyShare)}/mo</strong>
+                    <strong className="pf-metric-val">{formatINR(monthlyShare)}{t('/mo')}</strong>
                   </div>
 
                   <div className="pf-metric-item">
                     <span className="pf-metric-lbl">
                       <Users size={12} />
-                      Subscribers
+                      {t('Subscribers')}
                     </span>
-                    <strong className="pf-metric-val">{group.totalMembers || totalMonths} Members</strong>
+                    <strong className="pf-metric-val">{group.totalMembers || totalMonths} {t('Members')}</strong>
                   </div>
 
                   <div className="pf-metric-item">
                     <span className="pf-metric-lbl">
                       <CheckCircle2 size={12} className="pf-emerald-icon" />
-                      My Total Paid
+                      {t('My Total Paid')}
                     </span>
                     <strong className="pf-metric-val emerald">{formatINR(userPaid)}</strong>
                   </div>
@@ -472,8 +474,8 @@ const Portfolio = () => {
                 {/* Progress Bar */}
                 <div className="pf-progress-section">
                   <div className="pf-progress-header">
-                    <span>Cycle Progress</span>
-                    <strong>{progressPercent}% Complete</strong>
+                    <span>{t('Cycle Progress')}</span>
+                    <strong>{t('{pct}% Complete', { pct: progressPercent })}</strong>
                   </div>
                   <div className="pf-progress-track">
                     <div
@@ -486,10 +488,10 @@ const Portfolio = () => {
                 {/* Card Footer */}
                 <div className="pf-card-footer">
                   <span className="pf-due-info">
-                    Maturity / Due: <strong>{dueDisplay}</strong>
+                    {t('Maturity / Due')}: <strong>{dueDisplay}</strong>
                   </span>
                   <span className="pf-enter-cta">
-                    View Statement <ChevronRight size={14} />
+                    {t('View Statement')} <ChevronRight size={14} />
                   </span>
                 </div>
               </div>

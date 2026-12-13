@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { makeRequest } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { X, Building2, Phone, Navigation, Compass, RefreshCw, Check, Copy } from 'lucide-react';
 import './ProfileModals.css';
 
@@ -29,6 +30,7 @@ const DEFAULT_OFFICES = [
 ];
 
 const AdminLocationModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [locations, setLocations] = useState(DEFAULT_OFFICES);
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
@@ -78,11 +80,11 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
               <Building2 size={18} />
             </div>
             <div>
-              <h3 className="pm-title">Registered Branch Locations</h3>
-              <p className="pm-subtitle">Official DK Chit Fund headquarters and branch offices</p>
+              <h3 className="pm-title">{t('Registered Branch Locations')}</h3>
+              <p className="pm-subtitle">{t('Official DK Chit Fund headquarters and branch offices')}</p>
             </div>
           </div>
-          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={17} />
           </button>
         </div>
@@ -90,7 +92,7 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
         <div className="pm-body">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 12.5, color: '#6B7A6E', fontWeight: 600 }}>
-              Authorized Locations ({locations.length})
+              {t('Authorized Locations ({count})', { count: locations.length })}
             </span>
             <button
               type="button"
@@ -100,7 +102,7 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
               style={{ padding: '5px 11px', fontSize: 12 }}
             >
               <RefreshCw size={13} className={loading ? 'pm-spin' : ''} />
-              <span>Refresh</span>
+              <span>{t('Refresh')}</span>
             </button>
           </div>
 
@@ -115,14 +117,14 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
                     <h4 style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: '#0B140E' }}>
-                      {loc.name}
+                      {t(loc.name)}
                     </h4>
                     {loc.isHQ && (
-                      <span className="pm-badge forest">HEADQUARTERS</span>
+                      <span className="pm-badge forest">{t('HEADQUARTERS')}</span>
                     )}
                   </div>
                   <p style={{ margin: 0, fontSize: 13, color: '#334136', lineHeight: 1.5 }}>
-                    {loc.address || loc.location}
+                    {t(loc.address || loc.location)}
                   </p>
 
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 10, fontSize: 12, color: '#6B7A6E' }}>
@@ -139,7 +141,7 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
                     {loc.timing && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
                         <span style={{ color: '#2E7D32', fontWeight: 700 }}>•</span>
-                        <span>{loc.timing}</span>
+                        <span>{t(loc.timing)}</span>
                       </div>
                     )}
                   </div>
@@ -152,7 +154,7 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
                       style={{ flex: 1, padding: '8px 12px', fontSize: 12.5 }}
                     >
                       <Navigation size={13} />
-                      <span>Open Google Maps</span>
+                      <span>{t('Open Google Maps')}</span>
                     </button>
                     <button
                       type="button"
@@ -161,7 +163,7 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
                       style={{ padding: '8px 14px', fontSize: 12.5 }}
                     >
                       {copiedId === loc.id ? <Check size={13} /> : <Copy size={13} />}
-                      <span>{copiedId === loc.id ? 'Copied' : 'Copy Info'}</span>
+                      <span>{copiedId === loc.id ? t('Copied') : t('Copy Info')}</span>
                     </button>
                   </div>
                 </div>
@@ -172,7 +174,7 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
 
         <div className="pm-footer">
           <button type="button" className="pm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
-            Done
+            {t('Done')}
           </button>
         </div>
       </div>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Lottie from 'lottie-react';
 import { useAuth } from '../../../context/AuthContext.jsx';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import financeAnimation from '../../../animation/Finance.json';
 import personalFinanceImg from '../../../assets/Finance/personal-finance.png';
 import shopFinanceImg from '../../../assets/Finance/shop-finance.png';
@@ -144,6 +145,7 @@ const FAQS = [
 
 const Finance = () => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [expandedFAQ, setExpandedFAQ] = useState(0);
   const [applyModal, setApplyModal] = useState({ isOpen: false, product: null });
   const [supportModal, setSupportModal] = useState(false);
@@ -197,15 +199,15 @@ const Finance = () => {
     const numericAmount = Number(formData.amount);
 
     if (!cleanName) {
-      setFormError('Please enter your full name.');
+      setFormError(t('Please enter your full name.'));
       return;
     }
     if (cleanPhone.length !== 10) {
-      setFormError('Please enter a valid 10-digit mobile number.');
+      setFormError(t('Please enter a valid 10-digit mobile number.'));
       return;
     }
     if (!numericAmount || numericAmount < 10000 || numericAmount > 500000) {
-      setFormError('Requested amount must be between ₹10,000 and ₹5,00,000.');
+      setFormError(t('Requested amount must be between ₹10,000 and ₹5,00,000.'));
       return;
     }
 
@@ -237,17 +239,15 @@ const Finance = () => {
         <div className="fin-hero-content">
           <div className="fin-hero-tag">
             <Sparkles size={13} color="#F4E4B7" />
-            <span>Sister Business Division · Sri Periyanayagi Amman Finance</span>
+            <span>{t('Sister Business Division · Sri Periyanayagi Amman Finance')}</span>
           </div>
 
           <h1 className="fin-hero-title">
-            Smart Micro-Finance &amp; Working Capital Loans
+            {t('Smart Micro-Finance & Working Capital Loans')}
           </h1>
 
           <p className="fin-hero-desc">
-            Our dedicated personal &amp; merchant lending arm built alongside DK Chit Funds—offering
-            instant digital evaluation, transparent 100-day daily or 10-week weekend collections, and
-            zero pre-closure charges.
+            {t('Our dedicated personal & merchant lending arm built alongside DK Chit Funds—offering instant digital evaluation, transparent 100-day daily or 10-week weekend collections, and zero pre-closure charges.')}
           </p>
 
           <div className="fin-hero-actions">
@@ -256,7 +256,7 @@ const Finance = () => {
               className="fin-btn-primary"
               onClick={() => handleApply({ title: 'Personal Credit Loan', defaultTenure: '10' })}
             >
-              <span>Apply for Loan</span>
+              <span>{t('Apply for Loan')}</span>
               <ArrowRight size={15} />
             </button>
             <button
@@ -265,7 +265,7 @@ const Finance = () => {
               onClick={() => setSupportModal(true)}
             >
               <Phone size={14} />
-              <span>Financier Hotline</span>
+              <span>{t('Financier Hotline')}</span>
             </button>
           </div>
         </div>
@@ -284,20 +284,20 @@ const Finance = () => {
         {/* Division Trust Bar */}
         <div className="fin-hero-stats">
           <div className="fin-hero-stat">
-            <span className="fin-hero-stat-val">24–48 Hrs</span>
-            <span className="fin-hero-stat-label">Priority Approval</span>
+            <span className="fin-hero-stat-val">{t('24–48 Hrs')}</span>
+            <span className="fin-hero-stat-label">{t('Priority Approval')}</span>
           </div>
           <div className="fin-hero-stat">
-            <span className="fin-hero-stat-val">100 Days / 10 Wks</span>
-            <span className="fin-hero-stat-label">Structured Schedules</span>
+            <span className="fin-hero-stat-val">{t('100 Days / 10 Wks')}</span>
+            <span className="fin-hero-stat-label">{t('Structured Schedules')}</span>
           </div>
           <div className="fin-hero-stat">
             <span className="fin-hero-stat-val">₹10K – ₹5L</span>
-            <span className="fin-hero-stat-label">Credit Facility Range</span>
+            <span className="fin-hero-stat-label">{t('Credit Facility Range')}</span>
           </div>
           <div className="fin-hero-stat">
-            <span className="fin-hero-stat-val">Zero Fees</span>
-            <span className="fin-hero-stat-label">Early Pre-Closure</span>
+            <span className="fin-hero-stat-val">{t('Zero Fees')}</span>
+            <span className="fin-hero-stat-label">{t('Early Pre-Closure')}</span>
           </div>
         </div>
       </section>
@@ -308,15 +308,15 @@ const Finance = () => {
           <div>
             <h2 className="fin-section-title">
               <Coins size={18} color="#1B3322" />
-              <span>Loan Products</span>
+              <span>{t('Loan Products')}</span>
             </h2>
             <p className="fin-section-sub">
-              Choose the credit facility designed for your household or retail business cash flow
+              {t('Choose the credit facility designed for your household or retail business cash flow')}
             </p>
           </div>
           <span className="fin-division-pill">
             <Building2 size={13} />
-            <span>DK Finance Division</span>
+            <span>{t('DK Finance Division')}</span>
           </span>
         </div>
 
@@ -329,30 +329,30 @@ const Finance = () => {
               <div>
                 <div className="fin-prod-top">
                   <div className="fin-prod-art-box">
-                    <img src={prod.image} alt={prod.title} className="fin-prod-art-img" />
+                    <img src={prod.image} alt={t(prod.title)} className="fin-prod-art-img" />
                   </div>
                   <div className="fin-prod-heading">
                     <span className={`fin-prod-badge${prod.featured ? ' forest' : ''}`}>
-                      {prod.badge}
+                      {t(prod.badge)}
                     </span>
-                    <h3 className="fin-prod-title">{prod.title}</h3>
+                    <h3 className="fin-prod-title">{t(prod.title)}</h3>
                   </div>
                   <div className="fin-prod-rate-box">
                     <span className="fin-prod-rate">{prod.rate}</span>
-                    <span className="fin-prod-rate-sub">{prod.rateNote}</span>
+                    <span className="fin-prod-rate-sub">{t(prod.rateNote)}</span>
                   </div>
                 </div>
 
-                <p className="fin-prod-desc">{prod.desc}</p>
+                <p className="fin-prod-desc">{t(prod.desc)}</p>
 
                 <div className="fin-prod-specs">
                   <div className="fin-spec-col">
-                    <span className="fin-spec-label">Credit Limit</span>
+                    <span className="fin-spec-label">{t('Credit Limit')}</span>
                     <strong className="fin-spec-val">{prod.limitText}</strong>
                   </div>
                   <div className="fin-spec-col end">
-                    <span className="fin-spec-label">Collection Cycle</span>
-                    <strong className="fin-spec-val">{prod.tenureText}</strong>
+                    <span className="fin-spec-label">{t('Collection Cycle')}</span>
+                    <strong className="fin-spec-val">{t(prod.tenureText)}</strong>
                   </div>
                 </div>
 
@@ -360,7 +360,7 @@ const Finance = () => {
                   {prod.points.map((pt, i) => (
                     <li key={i}>
                       <Check size={14} color="#2E7D32" />
-                      <span>{pt}</span>
+                      <span>{t(pt)}</span>
                     </li>
                   ))}
                 </ul>
@@ -371,7 +371,7 @@ const Finance = () => {
                 className={`fin-btn-prod-apply${prod.featured ? ' solid' : ''}`}
                 onClick={() => handleApply(prod)}
               >
-                <span>{prod.ctaLabel}</span>
+                <span>{t(prod.ctaLabel)}</span>
                 <ArrowRight size={14} />
               </button>
             </div>
@@ -386,9 +386,9 @@ const Finance = () => {
             <Calculator size={20} />
           </div>
           <div>
-            <h2 className="fin-card-title">Instant Repayment Estimator</h2>
+            <h2 className="fin-card-title">{t('Instant Repayment Estimator')}</h2>
             <p className="fin-card-sub">
-              Adjust your required amount and toggle between Personal (10 Weeks) and Shopkeeper (100 Days) plans
+              {t('Adjust your required amount and toggle between Personal (10 Weeks) and Shopkeeper (100 Days) plans')}
             </p>
           </div>
         </div>
@@ -397,7 +397,7 @@ const Finance = () => {
           <div className="fin-calc-controls">
             <div className="fin-calc-group">
               <div className="fin-calc-label-row">
-                <span className="fin-calc-label">Borrow Amount</span>
+                <span className="fin-calc-label">{t('Borrow Amount')}</span>
                 <span className="fin-calc-val-pill">{formatINR(calcAmount)}</span>
               </div>
               <input
@@ -406,7 +406,7 @@ const Finance = () => {
                 max="500000"
                 step="5000"
                 value={calcAmount}
-                aria-label="Borrow amount"
+                aria-label={t('Borrow amount')}
                 aria-valuetext={formatINR(calcAmount)}
                 onChange={(e) => setCalcAmount(Number(e.target.value))}
                 className="fin-range-slider"
@@ -431,7 +431,7 @@ const Finance = () => {
             </div>
 
             <div className="fin-calc-group">
-              <span className="fin-calc-label">Repayment Schedule Model</span>
+              <span className="fin-calc-label">{t('Repayment Schedule Model')}</span>
               <div className="fin-type-toggles">
                 <button
                   type="button"
@@ -439,7 +439,7 @@ const Finance = () => {
                   onClick={() => setCalcType('personal')}
                 >
                   <UserCheck size={16} />
-                  <span>Personal (10 Weeks)</span>
+                  <span>{t('Personal (10 Weeks)')}</span>
                 </button>
                 <button
                   type="button"
@@ -447,7 +447,7 @@ const Finance = () => {
                   onClick={() => setCalcType('shopkeeper')}
                 >
                   <Briefcase size={16} />
-                  <span>Shopkeeper (100 Days)</span>
+                  <span>{t('Shopkeeper (100 Days)')}</span>
                 </button>
               </div>
             </div>
@@ -455,32 +455,34 @@ const Finance = () => {
 
           <div className="fin-calc-summary">
             <div className="fin-summary-header">
-              <span className="fin-summary-kicker">ESTIMATED INSTALLMENT</span>
+              <span className="fin-summary-kicker">{t('ESTIMATED INSTALLMENT')}</span>
               <div className="fin-summary-large-val">
-                {formatINR(calcInstallment)} <small>/{calcUnitLabel}</small>
+                {formatINR(calcInstallment)} <small>/{t(calcUnitLabel)}</small>
               </div>
               <span className="fin-summary-tenure">
-                Over {calcTenureCount} {calcType === 'shopkeeper' ? 'Daily Cycles' : 'Weekend Cycles'}
+                {calcType === 'shopkeeper'
+                  ? t('Over {count} Daily Cycles', { count: calcTenureCount })
+                  : t('Over {count} Weekend Cycles', { count: calcTenureCount })}
               </span>
             </div>
 
             <div className="fin-summary-breakdown">
               <div className="fin-breakdown-row">
-                <span>Principal Disbursal</span>
+                <span>{t('Principal Disbursal')}</span>
                 <strong>{formatINR(calcAmount)}</strong>
               </div>
               <div className="fin-breakdown-row">
-                <span>Flat Service Charge</span>
+                <span>{t('Flat Service Charge')}</span>
                 <strong className="text-forest">25% ({formatINR(calcTotalRepay - calcAmount)})</strong>
               </div>
               <div className="fin-breakdown-row total">
-                <span>Total Repayment</span>
+                <span>{t('Total Repayment')}</span>
                 <strong>{formatINR(calcTotalRepay)}</strong>
               </div>
             </div>
 
             <p className="fin-summary-disclaimer">
-              Indicative calculation only. Final sanction terms are confirmed during approval review.
+              {t('Indicative calculation only. Final sanction terms are confirmed during approval review.')}
             </p>
 
             <button
@@ -493,7 +495,7 @@ const Finance = () => {
                 })
               }
             >
-              <span>Apply with This Calculation</span>
+              <span>{t('Apply with This Calculation')}</span>
               <ArrowRight size={14} />
             </button>
           </div>
@@ -506,13 +508,13 @@ const Finance = () => {
           <div>
             <h2 className="fin-section-title">
               <Clock size={18} color="#1B3322" />
-              <span>Collection Schedule</span>
+              <span>{t('Collection Schedule')}</span>
             </h2>
             <p className="fin-section-sub">
-              Tap a schedule below to review complete repayment rules or connect directly with our financier
+              {t('Tap a schedule below to review complete repayment rules or connect directly with our financier')}
             </p>
           </div>
-          <span className="fin-important-badge">IMPORTANT</span>
+          <span className="fin-important-badge">{t('IMPORTANT')}</span>
         </div>
 
         <div className="fin-schedules-grid">
@@ -530,12 +532,12 @@ const Finance = () => {
               }
             >
               <div className="fin-sched-art">
-                <img src={sched.image} alt={sched.title} />
+                <img src={sched.image} alt={t(sched.title)} />
               </div>
               <div className="fin-sched-info">
-                <span className="fin-sched-pill">{sched.pill}</span>
-                <h3 className="fin-sched-title">{sched.title}</h3>
-                <p className="fin-sched-desc">{sched.shortDesc}</p>
+                <span className="fin-sched-pill">{t(sched.pill)}</span>
+                <h3 className="fin-sched-title">{t(sched.title)}</h3>
+                <p className="fin-sched-desc">{t(sched.shortDesc)}</p>
               </div>
               <ChevronRight size={18} className="fin-sched-chevron" />
             </button>
@@ -549,10 +551,10 @@ const Finance = () => {
           <div>
             <h2 className="fin-section-title">
               <ShieldCheck size={18} color="#1B3322" />
-              <span>Why DK Finance?</span>
+              <span>{t('Why DK Finance?')}</span>
             </h2>
             <p className="fin-section-sub">
-              Built for community merchants and families with fast turnaround and transparent ledgers
+              {t('Built for community merchants and families with fast turnaround and transparent ledgers')}
             </p>
           </div>
         </div>
@@ -561,10 +563,10 @@ const Finance = () => {
           {BENEFITS.map((b, idx) => (
             <div key={idx} className="fin-benefit-card">
               <div className={`fin-benefit-media${b.isPhoto ? ' photo' : ''}`}>
-                <img src={b.image} alt={b.title} />
+                <img src={b.image} alt={t(b.title)} />
               </div>
-              <h4 className="fin-benefit-title">{b.title}</h4>
-              <p className="fin-benefit-desc">{b.desc}</p>
+              <h4 className="fin-benefit-title">{t(b.title)}</h4>
+              <p className="fin-benefit-desc">{t(b.desc)}</p>
             </div>
           ))}
         </div>
@@ -576,10 +578,10 @@ const Finance = () => {
           <div>
             <h2 className="fin-section-title">
               <HelpCircle size={18} color="#1B3322" />
-              <span>Common Questions</span>
+              <span>{t('Common Questions')}</span>
             </h2>
             <p className="fin-section-sub">
-              Find clear answers to your loan, approval, and repayment queries
+              {t('Find clear answers to your loan, approval, and repayment queries')}
             </p>
           </div>
         </div>
@@ -596,7 +598,7 @@ const Finance = () => {
                   aria-expanded={isOpen}
                   aria-controls={`fin-faq-answer-${idx}`}
                 >
-                  <span>{item.q}</span>
+                  <span>{t(item.q)}</span>
                   {isOpen ? <ChevronUp size={16} color="#1B3322" /> : <ChevronDown size={16} color="#6B7A6E" />}
                 </button>
                 <div
@@ -604,7 +606,7 @@ const Finance = () => {
                   id={`fin-faq-answer-${idx}`}
                   hidden={!isOpen}
                 >
-                  {item.a}
+                  {t(item.a)}
                 </div>
               </div>
             );
@@ -619,9 +621,9 @@ const Finance = () => {
             <Headphones size={18} />
           </div>
           <div>
-            <div className="fin-footer-title">Sri Periyanayagi Amman Finance Desk</div>
+            <div className="fin-footer-title">{t('Sri Periyanayagi Amman Finance Desk')}</div>
             <div className="fin-footer-sub">
-              Mon – Sat, 9:00 AM – 6:30 PM · Direct loan inquiries &amp; collection support
+              {t('Mon – Sat, 9:00 AM – 6:30 PM · Direct loan inquiries & collection support')}
             </div>
           </div>
         </div>
@@ -636,7 +638,7 @@ const Finance = () => {
             onClick={() => setSupportModal(true)}
           >
             <Headphones size={14} />
-            <span>Financier Help</span>
+            <span>{t('Financier Help')}</span>
           </button>
         </div>
       </footer>
@@ -648,13 +650,15 @@ const Finance = () => {
             <div className="fin-modal-head">
               <div>
                 <h3 className="fin-modal-title">
-                  {submitSuccess ? 'Application Submitted' : `Apply for ${applyModal.product?.title || 'Loan'}`}
+                  {submitSuccess
+                    ? t('Application Submitted')
+                    : t('Apply for {product}', { product: t(applyModal.product?.title || 'Loan') })}
                 </h3>
                 <p className="fin-modal-subtitle">
-                  {submitSuccess ? 'Request queued for financier verification' : 'Quick secure loan request · Zero paperwork'}
+                  {submitSuccess ? t('Request queued for financier verification') : t('Quick secure loan request · Zero paperwork')}
                 </p>
               </div>
-              <button type="button" className="fin-modal-close" onClick={closeApplyModal} aria-label="Close">
+              <button type="button" className="fin-modal-close" onClick={closeApplyModal} aria-label={t('Close')}>
                 <X size={17} />
               </button>
             </div>
@@ -664,16 +668,17 @@ const Finance = () => {
                 <div className="fin-success-circle">
                   <CheckCircle2 size={30} />
                 </div>
-                <h4 className="fin-success-heading">Application Received</h4>
+                <h4 className="fin-success-heading">{t('Application Received')}</h4>
                 <p className="fin-modal-desc">
-                  Thank you, <strong>{formData.name}</strong>. Your request for{' '}
-                  <strong>{formatINR(formData.amount)}</strong> (
-                  {formData.tenureType === 'shopkeeper' ? '100-Day Shopkeeper' : '10-Week Personal'})
-                  has been recorded. Our finance officer will call{' '}
-                  <strong>{formData.phone}</strong> shortly.
+                  {t('Thank you, {name}. Your request for {amount} ({plan}) has been recorded. Our finance officer will call {phone} shortly.', {
+                    name: formData.name,
+                    amount: formatINR(formData.amount),
+                    plan: formData.tenureType === 'shopkeeper' ? t('100-Day Shopkeeper') : t('10-Week Personal'),
+                    phone: formData.phone
+                  })}
                 </p>
                 <button type="button" className="fin-btn-submit" onClick={closeApplyModal}>
-                  Done
+                  {t('Done')}
                 </button>
               </div>
             ) : (
@@ -686,52 +691,52 @@ const Finance = () => {
                 )}
 
                 <div className="fin-form-group">
-                  <label className="fin-form-label">Loan Plan Type</label>
+                  <label className="fin-form-label">{t('Loan Plan Type')}</label>
                   <div className="fin-modal-type-row">
                     <button
                       type="button"
                       className={`fin-modal-type-btn${formData.tenureType === 'personal' ? ' active' : ''}`}
                       onClick={() => setFormData({ ...formData, tenureType: 'personal' })}
                     >
-                      Personal (10 Wks)
+                      {t('Personal (10 Wks)')}
                     </button>
                     <button
                       type="button"
                       className={`fin-modal-type-btn${formData.tenureType === 'shopkeeper' ? ' active' : ''}`}
                       onClick={() => setFormData({ ...formData, tenureType: 'shopkeeper' })}
                     >
-                      Shopkeeper (100 Days)
+                      {t('Shopkeeper (100 Days)')}
                     </button>
                   </div>
                 </div>
 
                 <div className="fin-form-group">
-                  <label className="fin-form-label">Full Name *</label>
+                  <label className="fin-form-label">{t('Full Name')} *</label>
                   <input
                     type="text"
                     className="fin-form-input"
                     required
-                    placeholder="Enter your legal full name"
+                    placeholder={t('Enter your legal full name')}
                     value={formData.name}
                     onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z\s.]/g, '') })}
                   />
                 </div>
 
                 <div className="fin-form-group">
-                  <label className="fin-form-label">10-Digit Mobile Number *</label>
+                  <label className="fin-form-label">{t('10-Digit Mobile Number')} *</label>
                   <input
                     type="tel"
                     className="fin-form-input"
                     required
                     maxLength={10}
-                    placeholder="Enter 10-digit mobile number"
+                    placeholder={t('Enter 10-digit mobile number')}
                     value={formData.phone}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
                   />
                 </div>
 
                 <div className="fin-form-group">
-                  <label className="fin-form-label">Requested Amount (₹) *</label>
+                  <label className="fin-form-label">{t('Requested Amount (₹)')} *</label>
                   <input
                     type="number"
                     className="fin-form-input"
@@ -746,23 +751,23 @@ const Finance = () => {
 
                 <div className="fin-modal-calc-box">
                   <div className="fin-modal-calc-row">
-                    <span>Principal Requested</span>
+                    <span>{t('Principal Requested')}</span>
                     <strong>{formatINR(modalAmt)}</strong>
                   </div>
                   <div className="fin-modal-calc-row">
-                    <span>Estimated {modalUnit === 'day' ? 'Daily' : 'Weekly'} Installment</span>
+                    <span>{modalUnit === 'day' ? t('Estimated Daily Installment') : t('Estimated Weekly Installment')}</span>
                     <strong>
-                      {formatINR(modalInstallment)} / {modalUnit}
+                      {formatINR(modalInstallment)} / {t(modalUnit)}
                     </strong>
                   </div>
                   <div className="fin-modal-calc-row">
-                    <span>Total Repayment (incl. 25%)</span>
+                    <span>{t('Total Repayment (incl. 25%)')}</span>
                     <strong className="text-forest">{formatINR(modalTotal)}</strong>
                   </div>
                 </div>
 
                 <button type="submit" className="fin-btn-submit" disabled={submitting}>
-                  {submitting ? 'Submitting Application...' : 'Confirm & Submit Application'}
+                  {submitting ? t('Submitting Application...') : t('Confirm & Submit Application')}
                 </button>
               </form>
             )}
@@ -776,24 +781,24 @@ const Finance = () => {
           <div className="fin-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="fin-modal-head">
               <div>
-                <h3 className="fin-modal-title">Financier Customer Support</h3>
-                <p className="fin-modal-subtitle">Direct access to DK Finance executives</p>
+                <h3 className="fin-modal-title">{t('Financier Customer Support')}</h3>
+                <p className="fin-modal-subtitle">{t('Direct access to DK Finance executives')}</p>
               </div>
-              <button type="button" className="fin-modal-close" onClick={() => setSupportModal(false)} aria-label="Close">
+              <button type="button" className="fin-modal-close" onClick={() => setSupportModal(false)} aria-label={t('Close')}>
                 <X size={17} />
               </button>
             </div>
 
             <div className="fin-modal-body">
               <p className="fin-modal-desc" style={{ marginBottom: 14 }}>
-                Our dedicated finance team is ready to assist with loan eligibility, quick evaluation, and daily/weekly collection schedules.
+                {t('Our dedicated finance team is ready to assist with loan eligibility, quick evaluation, and daily/weekly collection schedules.')}
               </p>
 
               <div className="fin-support-contact-list">
                 <div className="fin-support-row">
                   <Phone size={16} color="#1B3322" />
                   <div>
-                    <div className="fin-support-label">Direct Hotline</div>
+                    <div className="fin-support-label">{t('Direct Hotline')}</div>
                     <div className="fin-support-val">+91 98765 43210</div>
                   </div>
                 </div>
@@ -801,7 +806,7 @@ const Finance = () => {
                 <div className="fin-support-row">
                   <Mail size={16} color="#1B3322" />
                   <div>
-                    <div className="fin-support-label">Email Support</div>
+                    <div className="fin-support-label">{t('Email Support')}</div>
                     <div className="fin-support-val">support@dkfinance.com</div>
                   </div>
                 </div>
@@ -809,8 +814,8 @@ const Finance = () => {
                 <div className="fin-support-row">
                   <Clock size={16} color="#1B3322" />
                   <div>
-                    <div className="fin-support-label">Business Hours</div>
-                    <div className="fin-support-val">Mon – Sat: 9:00 AM – 6:30 PM</div>
+                    <div className="fin-support-label">{t('Business Hours')}</div>
+                    <div className="fin-support-val">{t('Mon – Sat: 9:00 AM – 6:30 PM')}</div>
                   </div>
                 </div>
               </div>
@@ -818,11 +823,11 @@ const Finance = () => {
               <div className="fin-modal-action-row">
                 <a href="tel:+919876543210" className="fin-modal-action-btn primary">
                   <Phone size={15} />
-                  <span>Call Financier</span>
+                  <span>{t('Call Financier')}</span>
                 </a>
                 <a href="mailto:support@dkfinance.com" className="fin-modal-action-btn soft">
                   <Mail size={15} />
-                  <span>Email Desk</span>
+                  <span>{t('Email Desk')}</span>
                 </a>
               </div>
             </div>
@@ -839,21 +844,21 @@ const Finance = () => {
           <div className="fin-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="fin-modal-head">
               <div>
-                <h3 className="fin-modal-title">{scheduleModal.title}</h3>
-                <p className="fin-modal-subtitle">Repayment structure &amp; collection rules</p>
+                <h3 className="fin-modal-title">{t(scheduleModal.title)}</h3>
+                <p className="fin-modal-subtitle">{t('Repayment structure & collection rules')}</p>
               </div>
               <button
                 type="button"
                 className="fin-modal-close"
                 onClick={() => setScheduleModal({ isOpen: false, title: '', message: '' })}
-                aria-label="Close"
+                aria-label={t('Close')}
               >
                 <X size={17} />
               </button>
             </div>
 
             <div className="fin-modal-body">
-              <p className="fin-modal-desc">{scheduleModal.message}</p>
+              <p className="fin-modal-desc">{t(scheduleModal.message)}</p>
 
               <div className="fin-modal-action-row">
                 <button
@@ -861,11 +866,11 @@ const Finance = () => {
                   className="fin-modal-action-btn neutral"
                   onClick={() => setScheduleModal({ isOpen: false, title: '', message: '' })}
                 >
-                  Go Back
+                  {t('Go Back')}
                 </button>
                 <a href="tel:+919876543210" className="fin-modal-action-btn primary">
                   <Phone size={15} />
-                  <span>Call Financier</span>
+                  <span>{t('Call Financier')}</span>
                 </a>
               </div>
             </div>

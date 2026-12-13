@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   BookOpen, X, ChevronRight, ChevronLeft, Users,
   Gavel, Landmark, Coins, CheckCircle2, Sparkles
@@ -70,6 +71,7 @@ const STEPS = [
 ];
 
 const UserManualModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [currentStep, setCurrentStep] = useState(0);
 
   if (!isOpen) return null;
@@ -100,13 +102,13 @@ const UserManualModal = ({ isOpen, onClose }) => {
               <Icon size={18} />
             </div>
             <div>
-              <h3 className="pm-title">Interactive User Manual</h3>
+              <h3 className="pm-title">{t('Interactive User Manual')}</h3>
               <p className="pm-subtitle">
-                Feature Guide · Step {currentStep + 1} of {STEPS.length}
+                {t('Feature Guide · Step {current} of {total}', { current: currentStep + 1, total: STEPS.length })}
               </p>
             </div>
           </div>
-          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={17} />
           </button>
         </div>
@@ -115,7 +117,7 @@ const UserManualModal = ({ isOpen, onClose }) => {
           {/* Step progress indicators */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <span className="pm-badge soft">
-              Section {currentStep + 1} / {STEPS.length}
+              {t('Section {current} / {total}', { current: currentStep + 1, total: STEPS.length })}
             </span>
             <div style={{ display: 'flex', gap: 5 }}>
               {STEPS.map((_, i) => (
@@ -123,7 +125,7 @@ const UserManualModal = ({ isOpen, onClose }) => {
                   key={i}
                   type="button"
                   onClick={() => setCurrentStep(i)}
-                  aria-label={`Go to step ${i + 1}`}
+                  aria-label={t('Go to step {num}', { num: i + 1 })}
                   style={{
                     width: i === currentStep ? 24 : 8,
                     height: 7,
@@ -141,9 +143,9 @@ const UserManualModal = ({ isOpen, onClose }) => {
 
           <div>
             <h4 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 800, color: '#0B140E', letterSpacing: '-0.01em' }}>
-              {step.title}
+              {t(step.title)}
             </h4>
-            <p className="pm-desc">{step.desc}</p>
+            <p className="pm-desc">{t(step.desc)}</p>
           </div>
 
           {/* Bullet points */}
@@ -159,7 +161,7 @@ const UserManualModal = ({ isOpen, onClose }) => {
             {step.points.map((pt, idx) => (
               <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13.5, color: '#0B140E', fontWeight: 500 }}>
                 <CheckCircle2 size={16} color="#2E7D32" style={{ flexShrink: 0, marginTop: 2 }} />
-                <span>{pt}</span>
+                <span>{t(pt)}</span>
               </div>
             ))}
           </div>
@@ -173,7 +175,7 @@ const UserManualModal = ({ isOpen, onClose }) => {
             className="pm-btn-secondary"
           >
             <ChevronLeft size={16} />
-            <span>Previous</span>
+            <span>{t('Previous')}</span>
           </button>
 
           <button
@@ -181,7 +183,7 @@ const UserManualModal = ({ isOpen, onClose }) => {
             onClick={handleNext}
             className="pm-btn-primary"
           >
-            <span>{currentStep === STEPS.length - 1 ? 'Finish Tour' : 'Next Step'}</span>
+            <span>{currentStep === STEPS.length - 1 ? t('Finish Tour') : t('Next Step')}</span>
             <ChevronRight size={16} />
           </button>
         </div>

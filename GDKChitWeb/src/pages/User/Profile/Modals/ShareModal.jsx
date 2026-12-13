@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { Share2, X, Copy, Check, MessageCircle, Send } from 'lucide-react';
 import './ProfileModals.css';
 
 const ShareModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   if (!isOpen) return null;
 
   const shareUrl = window.location.origin;
-  const shareText = `Start saving with Sri Periyanayagi Amman Chit Fund! Join verified chit groups and grow your investments safely. Check out: ${shareUrl}`;
+  const shareText = t('Start saving with Sri Periyanayagi Amman Chit Fund! Join verified chit groups and grow your investments safely. Check out: {url}', { url: shareUrl });
 
   const handleCopy = () => {
     navigator.clipboard.writeText(shareUrl);
@@ -32,18 +34,18 @@ const ShareModal = ({ isOpen, onClose }) => {
               <Share2 size={18} />
             </div>
             <div>
-              <h3 className="pm-title">Share DK Chit Fund</h3>
-              <p className="pm-subtitle">Invite family and colleagues to invest together</p>
+              <h3 className="pm-title">{t('Share DK Chit Fund')}</h3>
+              <p className="pm-subtitle">{t('Invite family and colleagues to invest together')}</p>
             </div>
           </div>
-          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={17} />
           </button>
         </div>
 
         <div className="pm-body">
           <p className="pm-desc">
-            Share the official portal link below so trusted contacts can explore active chit schemes and enroll with a branch invitation code.
+            {t('Share the official portal link below so trusted contacts can explore active chit schemes and enroll with a branch invitation code.')}
           </p>
 
           {/* Copy Link Field */}
@@ -78,7 +80,7 @@ const ShareModal = ({ isOpen, onClose }) => {
               style={{ padding: '7px 13px', fontSize: 12.5, flexShrink: 0 }}
             >
               {copied ? <Check size={14} /> : <Copy size={14} />}
-              <span>{copied ? 'Copied' : 'Copy Link'}</span>
+              <span>{copied ? t('Copied') : t('Copy Link')}</span>
             </button>
           </div>
 
@@ -91,7 +93,7 @@ const ShareModal = ({ isOpen, onClose }) => {
               style={{ padding: '11px 14px' }}
             >
               <MessageCircle size={16} />
-              <span>Share on WhatsApp</span>
+              <span>{t('Share on WhatsApp')}</span>
             </button>
 
             <button
@@ -101,14 +103,14 @@ const ShareModal = ({ isOpen, onClose }) => {
               style={{ padding: '11px 14px' }}
             >
               <Send size={16} />
-              <span>Share on Telegram</span>
+              <span>{t('Share on Telegram')}</span>
             </button>
           </div>
         </div>
 
         <div className="pm-footer">
           <button type="button" className="pm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
-            Close
+            {t('Close')}
           </button>
         </div>
       </div>

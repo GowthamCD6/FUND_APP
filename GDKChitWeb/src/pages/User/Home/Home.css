@@ -106,6 +106,41 @@
   letter-spacing: -0.01em;
 }
 
+.uh-dashboard-error {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #F3C6C2;
+  border-radius: 12px;
+  background: #FFF7F6;
+  color: #8F2922;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.uh-dashboard-error svg {
+  flex: 0 0 auto;
+}
+
+.uh-dashboard-error button {
+  margin-left: auto;
+  padding: 7px 12px;
+  border: 1px solid #DCA09A;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #8F2922;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.uh-dashboard-error button:focus-visible,
+.uh-security-dismiss:focus-visible {
+  outline: 3px solid rgba(46, 125, 50, 0.3);
+  outline-offset: 3px;
+}
+
 /* ============================================================
    ACCOUNT OVERVIEW METRICS (4 CARDS)
    ============================================================ */
@@ -928,6 +963,47 @@
   background: #F8FAFC;
 }
 
+.uh-security-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #C9DEC9;
+  border-radius: 12px;
+  background: #F3F9F3;
+  color: #1B3322;
+}
+
+.uh-security-notice svg {
+  flex: 0 0 auto;
+  color: #2E7D32;
+}
+
+.uh-security-notice strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.uh-security-notice p,
+.uh-security-guidance {
+  margin: 6px 0 0;
+  color: #526457;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.uh-security-dismiss {
+  padding: 9px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #1B3322;
+  color: #FFFFFF;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 /* ============================================================
    MOBILE RESPONSIVENESS (< 640px & < 480px)
    ============================================================ */
@@ -1081,6 +1157,15 @@
 
   .uh-modal-footer {
     padding: 14px 16px;
+  }
+
+  .uh-dashboard-error {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .uh-dashboard-error button {
+    margin-left: 30px;
   }
 }
 

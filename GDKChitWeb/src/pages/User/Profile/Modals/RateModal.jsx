@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Star, X, CheckCircle2, Loader2 } from 'lucide-react';
 import { makeRequest } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import './ProfileModals.css';
 
 const RATING_LABELS = {
@@ -12,6 +13,7 @@ const RATING_LABELS = {
 };
 
 const RateModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [rating, setRating] = useState(5);
   const [hoverRating, setHoverRating] = useState(0);
   const [feedback, setFeedback] = useState('');
@@ -58,11 +60,11 @@ const RateModal = ({ isOpen, onClose }) => {
               <Star size={18} />
             </div>
             <div>
-              <h3 className="pm-title">Rate DK Chit Fund</h3>
-              <p className="pm-subtitle">Share your experience with our portal</p>
+              <h3 className="pm-title">{t('Rate DK Chit Fund')}</h3>
+              <p className="pm-subtitle">{t('Share your experience with our portal')}</p>
             </div>
           </div>
-          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={17} />
           </button>
         </div>
@@ -86,15 +88,15 @@ const RateModal = ({ isOpen, onClose }) => {
                 <CheckCircle2 size={30} />
               </div>
               <h4 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0B140E' }}>
-                Thank You for Your Feedback
+                {t('Thank You for Your Feedback')}
               </h4>
               <p className="pm-desc" style={{ maxWidth: 320 }}>
-                Your rating has been recorded. We appreciate your continued trust in DK Chit Fund.
+                {t('Your rating has been recorded. We appreciate your continued trust in DK Chit Fund.')}
               </p>
             </div>
             <div className="pm-footer">
               <button type="button" className="pm-btn-primary" onClick={onClose} style={{ width: '100%' }}>
-                Done
+                {t('Done')}
               </button>
             </div>
           </>
@@ -102,7 +104,7 @@ const RateModal = ({ isOpen, onClose }) => {
           <form onSubmit={handleSubmit} className="pm-form">
             <div className="pm-body">
               <p className="pm-desc">
-                How has your experience been with our chit savings schemes, passbooks, and auction floor?
+                {t('How has your experience been with our chit savings schemes, passbooks, and auction floor?')}
               </p>
 
               {/* Stars */}
@@ -126,7 +128,7 @@ const RateModal = ({ isOpen, onClose }) => {
                         onMouseEnter={() => setHoverRating(star)}
                         onMouseLeave={() => setHoverRating(0)}
                         onClick={() => setRating(star)}
-                        aria-label={`Rate ${star} out of 5 stars`}
+                        aria-label={t('Rate {star} out of 5 stars', { star })}
                         style={{
                           background: 'none',
                           border: 'none',
@@ -146,14 +148,14 @@ const RateModal = ({ isOpen, onClose }) => {
                   })}
                 </div>
                 <span className="pm-badge soft">
-                  {RATING_LABELS[activeRating]} ({activeRating}/5)
+                  {t(RATING_LABELS[activeRating])} ({activeRating}/5)
                 </span>
               </div>
 
               <div className="pm-form-group">
-                <label className="pm-label">Additional Comments (Optional)</label>
+                <label className="pm-label">{t('Additional Comments (Optional)')}</label>
                 <textarea
-                  placeholder="Tell us what you appreciate or how we can improve..."
+                  placeholder={t('Tell us what you appreciate or how we can improve...')}
                   value={feedback}
                   onChange={(e) => setFeedback(e.target.value)}
                   rows={3}
@@ -164,16 +166,16 @@ const RateModal = ({ isOpen, onClose }) => {
 
             <div className="pm-footer">
               <button type="button" className="pm-btn-secondary" onClick={onClose}>
-                Cancel
+                {t('Cancel')}
               </button>
               <button type="submit" disabled={submitting} className="pm-btn-primary">
                 {submitting ? (
                   <>
                     <Loader2 size={15} className="pm-spin" />
-                    <span>Submitting...</span>
+                    <span>{t('Submitting...')}</span>
                   </>
                 ) : (
-                  <span>Submit Rating</span>
+                  <span>{t('Submit Rating')}</span>
                 )}
               </button>
             </div>

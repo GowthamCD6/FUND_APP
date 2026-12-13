@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import {
   BellOff, CheckCheck, Trash2, RefreshCw, Search,
   AlertTriangle, CreditCard, Gavel, Radio, CheckCircle2,
@@ -10,6 +11,7 @@ import './Notifications.css';
 
 const Notifications = () => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -42,13 +44,13 @@ const Notifications = () => {
       }
     } catch (err) {
       console.warn('Error fetching notifications:', err);
-      if (!isSilent) showToast('error', 'Unable to refresh notifications right now.');
+      if (!isSilent) showToast('error', t('Unable to refresh notifications right now.'));
     } finally {
       setNowMs(Date.now());
       setLoading(false);
       setRefreshing(false);
     }
-  }, [showToast]);
+  }, [showToast, t]);
 
   useEffect(() => {
     fetchNotifications();
@@ -70,10 +72,10 @@ const Notifications = () => {
         body: JSON.stringify({ all: true }),
       });
       if (!res.ok) throw new Error('Failed');
-      showToast('success', 'All notifications marked as read.');
+      showToast('success', t('All notifications marked as read.'));
     } catch (err) {
       console.error('Failed to mark all as read:', err);
-      showToast('error', 'Failed to mark all notifications as read.');
+      showToast('error', t('Failed to mark all notifications as read.'));
       fetchNotifications(true);
     }
   };
@@ -119,7 +121,7 @@ const Notifications = () => {
       });
     } catch (err) {
       console.error('Failed to clear notification:', err);
-      showToast('error', 'Failed to dismiss notification.');
+      showToast('error', t('Failed to dismiss notification.'));
       fetchNotifications(true);
     }
   };
@@ -137,10 +139,10 @@ const Notifications = () => {
         body: JSON.stringify({ all: true }),
       });
       if (!res.ok) throw new Error('Failed');
-      showToast('success', 'All notifications cleared.');
+      showToast('success', t('All notifications cleared.'));
     } catch (err) {
       console.error('Failed to clear all notifications:', err);
-      showToast('error', 'Unable to clear notifications.');
+      showToast('error', t('Unable to clear notifications.'));
       fetchNotifications(true);
     } finally {
       setActionInProgress(false);
@@ -203,17 +205,17 @@ const Notifications = () => {
   }, [notifications, selectedFilter, searchQuery]);
 
   const formatTime = (ts) => {
-    if (!ts) return 'Recent';
+    if (!ts) return t('Recent');
     const date = new Date(ts);
-    if (isNaN(date.getTime())) return 'Recent';
+    if (isNaN(date.getTime())) return t('Recent');
 
     const diffSec = Math.floor((nowMs - date.getTime()) / 1000);
-    if (diffSec < 60) return 'Just now';
-    if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
-    if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
-    if (diffSec < 604800) return `${Math.floor(diffSec / 86400)}d ago`;
+    if (diffSec < 60) return t('Just now');
+    if (diffSec < 3600) return t('{n}m ago', { n: Math.floor(diffSec / 60) });
+    if (diffSec < 86400) return t('{n}h ago', { n: Math.floor(diffSec / 3600) });
+    if (diffSec < 604800) return t('{n}d ago', { n: Math.floor(diffSec / 86400) });
 
-    return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+    return date.toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN', { day: '2-digit', month: 'short' });
   };
 
   const getCardStyle = (notif) => {
@@ -260,7 +262,7 @@ const Notifications = () => {
     <div className="notif-page-container">
       {/* ── CLEAN SINGLE-ROW EXECUTIVE TOOLBAR ── */}
       <div className="notif-toolbar">
-        <div className="notif-pills-row" role="tablist" aria-label="Filter notifications">
+        <div className="notif-pills-row" role="tablist" aria-label={t('Filter notifications')}>
           <button
             type="button"
             role="tab"
@@ -268,7 +270,7 @@ const Notifications = () => {
             className={`notif-pill ${selectedFilter === 'ALL' ? 'active' : ''}`}
             onClick={() => setSelectedFilter('ALL')}
           >
-            <span>All</span>
+            <span>{t('All')}</span>
             <span className="notif-pill-count">{notifications.length}</span>
           </button>
 
@@ -279,7 +281,7 @@ const Notifications = () => {
             className={`notif-pill ${selectedFilter === 'UNREAD' ? 'active' : ''}`}
             onClick={() => setSelectedFilter('UNREAD')}
           >
-            <span>Unread</span>
+            <span>{t('Unread')}</span>
             {unreadCount > 0 && (
               <span className="notif-pill-count unread">{unreadCount}</span>
             )}
@@ -292,7 +294,7 @@ const Notifications = () => {
             className={`notif-pill ${selectedFilter === 'PAYMENTS' ? 'active' : ''}`}
             onClick={() => setSelectedFilter('PAYMENTS')}
           >
-            <span>Payments</span>
+            <span>{t('Payments')}</span>
           </button>
 
           <button
@@ -302,7 +304,7 @@ const Notifications = () => {
             className={`notif-pill ${selectedFilter === 'AUCTIONS' ? 'active' : ''}`}
             onClick={() => setSelectedFilter('AUCTIONS')}
           >
-            <span>Auctions</span>
+            <span>{t('Auctions')}</span>
           </button>
 
           <button
@@ -312,7 +314,7 @@ const Notifications = () => {
             className={`notif-pill ${selectedFilter === 'ANNOUNCEMENTS' ? 'active' : ''}`}
             onClick={() => setSelectedFilter('ANNOUNCEMENTS')}
           >
-            <span>Notices</span>
+            <span>{t('Notices')}</span>
           </button>
         </div>
 
@@ -322,7 +324,7 @@ const Notifications = () => {
             <input
               type="text"
               className="notif-search-input"
-              placeholder="Search alerts..."
+              placeholder={t('Search alerts...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -331,7 +333,7 @@ const Notifications = () => {
                 type="button"
                 className="notif-search-clear"
                 onClick={() => setSearchQuery('')}
-                aria-label="Clear search"
+                aria-label={t('Clear search')}
               >
                 <X size={13} />
               </button>
@@ -346,8 +348,8 @@ const Notifications = () => {
               fetchNotifications(false);
             }}
             disabled={loading || refreshing}
-            title="Refresh notifications"
-            aria-label="Refresh notifications"
+            title={t('Refresh notifications')}
+            aria-label={t('Refresh notifications')}
           >
             <RefreshCw size={14} className={refreshing ? 'notif-spin' : ''} />
           </button>
@@ -357,10 +359,10 @@ const Notifications = () => {
               type="button"
               className="notif-btn notif-btn-primary"
               onClick={handleMarkAllAsRead}
-              title="Mark all notifications as read"
+              title={t('Mark all notifications as read')}
             >
               <CheckCheck size={14} />
-              <span>Mark all read</span>
+              <span>{t('Mark all read')}</span>
             </button>
           )}
 
@@ -369,8 +371,8 @@ const Notifications = () => {
               type="button"
               className="notif-icon-tool-btn danger"
               onClick={() => setShowClearConfirm(true)}
-              title="Clear all notifications"
-              aria-label="Clear all notifications"
+              title={t('Clear all notifications')}
+              aria-label={t('Clear all notifications')}
             >
               <Trash2 size={14} />
             </button>
@@ -385,7 +387,7 @@ const Notifications = () => {
             {toast.type === 'error' ? <AlertTriangle size={15} /> : <CheckCircle2 size={15} />}
             <span>{toast.text}</span>
           </div>
-          <button type="button" className="notif-toast-close" onClick={() => setToast(null)} aria-label="Dismiss notice">
+          <button type="button" className="notif-toast-close" onClick={() => setToast(null)} aria-label={t('Dismiss notice')}>
             <X size={14} />
           </button>
         </div>
@@ -410,13 +412,13 @@ const Notifications = () => {
           <div className="notif-empty-icon-box">
             <BellOff size={24} />
           </div>
-          <h3>You&apos;re All Caught Up</h3>
+          <h3>{t("You're All Caught Up")}</h3>
           <p>
             {searchQuery
-              ? `No alerts matched "${searchQuery}". Try clearing your search.`
+              ? t('No alerts matched "{q}". Try clearing your search.', { q: searchQuery })
               : selectedFilter !== 'ALL'
-              ? `No ${selectedFilter.toLowerCase()} notifications right now.`
-              : 'There are no new notifications in your inbox.'}
+              ? t('No matching notifications right now.')
+              : t('There are no new notifications in your inbox.')}
           </p>
           {(searchQuery || selectedFilter !== 'ALL') && (
             <button
@@ -427,7 +429,7 @@ const Notifications = () => {
                 setSelectedFilter('ALL');
               }}
             >
-              Show All Alerts
+              {t('Show All Alerts')}
             </button>
           )}
         </div>
@@ -461,9 +463,9 @@ const Notifications = () => {
                 <div className="notif-item-content">
                   <div className="notif-item-headline">
                     <div className="notif-title-group">
-                      {isUnread && <span className="notif-unread-dot" aria-label="Unread" />}
-                      <h4 className="notif-item-title">{notif.title || 'Account Notification'}</h4>
-                      <span className="notif-category-meta">· {meta.category}</span>
+                      {isUnread && <span className="notif-unread-dot" aria-label={t('Unread')} />}
+                      <h4 className="notif-item-title">{notif.title || t('Account Notification')}</h4>
+                      <span className="notif-category-meta">· {t(meta.category)}</span>
                     </div>
                   </div>
 
@@ -487,7 +489,7 @@ const Notifications = () => {
                           navigate(routeInfo.path);
                         }}
                       >
-                        <span>{routeInfo.label}</span>
+                        <span>{t(routeInfo.label)}</span>
                         <ChevronRight size={13} />
                       </button>
                     )}
@@ -497,8 +499,8 @@ const Notifications = () => {
                         type="button"
                         className="notif-card-action-btn"
                         onClick={(e) => handleMarkSingleAsRead(key, e)}
-                        title="Mark as read"
-                        aria-label="Mark as read"
+                        title={t('Mark as read')}
+                        aria-label={t('Mark as read')}
                       >
                         <Check size={14} />
                       </button>
@@ -508,8 +510,8 @@ const Notifications = () => {
                       type="button"
                       className="notif-card-action-btn delete"
                       onClick={(e) => handleClearSingle(key, e)}
-                      title="Dismiss"
-                      aria-label="Dismiss notification"
+                      title={t('Dismiss')}
+                      aria-label={t('Dismiss notification')}
                     >
                       <X size={14} />
                     </button>
@@ -530,20 +532,20 @@ const Notifications = () => {
                 <div className="notif-item-icon notif-icon-danger">
                   <Trash2 size={16} />
                 </div>
-                <h4>Clear all notifications?</h4>
+                <h4>{t('Clear all notifications?')}</h4>
               </div>
               <button
                 type="button"
                 className="notif-card-action-btn"
                 onClick={() => setShowClearConfirm(false)}
-                aria-label="Close dialog"
+                aria-label={t('Close dialog')}
               >
                 <X size={15} />
               </button>
             </div>
 
             <p className="notif-modal-desc">
-              This will permanently remove all alerts from your notification feed. This action cannot be undone.
+              {t('This will permanently remove all alerts from your notification feed. This action cannot be undone.')}
             </p>
 
             <div className="notif-modal-actions">
@@ -552,7 +554,7 @@ const Notifications = () => {
                 className="notif-btn notif-btn-secondary"
                 onClick={() => setShowClearConfirm(false)}
               >
-                Cancel
+                {t('Cancel')}
               </button>
               <button
                 type="button"
@@ -560,7 +562,7 @@ const Notifications = () => {
                 onClick={handleClearAll}
                 disabled={actionInProgress}
               >
-                {actionInProgress ? 'Clearing...' : 'Clear All'}
+                {actionInProgress ? t('Clearing...') : t('Clear All')}
               </button>
             </div>
           </div>

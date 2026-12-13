@@ -25,9 +25,9 @@ const LanguageSettings = () => {
           <ArrowLeft size={18} />
         </button>
         <div>
-          <h2 className="pp-title">Language & Regional Preferences</h2>
+          <h2 className="pp-title">{t('Language & Regional Preferences')}</h2>
           <p className="pp-subtitle">
-            Choose your preferred language for navigating the DK Chit Fund portal.
+            {t('Choose your preferred language for navigating the DK Chit Fund portal.')}
           </p>
         </div>
       </div>
@@ -50,8 +50,8 @@ const LanguageSettings = () => {
             }}
           >
             <div>
-              <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>English</div>
-              <div style={{ fontSize: 13, color: 'var(--muted)' }}>Standard international interface</div>
+              <div style={{ fontSize: 17, fontWeight: 700, color: 'var(--text)' }}>{t('English')}</div>
+              <div style={{ fontSize: 13, color: 'var(--muted)' }}>{t('Standard international interface')}</div>
             </div>
             {selectedLang === 'en' && (
               <div
@@ -123,7 +123,7 @@ const LanguageSettings = () => {
               textAlign: 'center',
             }}
           >
-            Language preference updated successfully!
+            {t('Language preference updated successfully!')}
           </div>
         )}
       </div>

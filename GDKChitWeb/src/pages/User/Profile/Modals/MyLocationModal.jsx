@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { makeRequest } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { MapPin, X, Navigation, Check, AlertCircle, Loader2, Compass, ExternalLink } from 'lucide-react';
 import './ProfileModals.css';
 
 const MyLocationModal = ({ isOpen, onClose }) => {
+  const { t, language } = useLanguage();
   const [currentLocation, setCurrentLocation] = useState(null);
   const [address, setAddress] = useState('');
   const [loading, setLoading] = useState(true);
@@ -57,7 +59,7 @@ const MyLocationModal = ({ isOpen, onClose }) => {
 
   const handleDetectLocation = () => {
     if (!navigator.geolocation) {
-      setErrorMsg('Geolocation is not supported by your web browser.');
+      setErrorMsg(t('Geolocation is not supported by your web browser.'));
       return;
     }
 
@@ -97,16 +99,16 @@ const MyLocationModal = ({ isOpen, onClose }) => {
         }
 
         setDetecting(false);
-        setSuccessMsg('Coordinates detected successfully! Click "Save Location" to update your profile.');
+        setSuccessMsg(t('Coordinates detected successfully! Click "Save Coordinates" to update your profile.'));
       },
       (err) => {
         setDetecting(false);
         if (err.code === 1) {
-          setErrorMsg('Location permission was denied. Please allow location access in your browser address bar.');
+          setErrorMsg(t('Location permission was denied. Please allow location access in your browser address bar.'));
         } else if (err.code === 2) {
-          setErrorMsg('Location position is unavailable. Please check your network/GPS connection.');
+          setErrorMsg(t('Location position is unavailable. Please check your network/GPS connection.'));
         } else {
-          setErrorMsg('Failed to detect location: ' + err.message);
+          setErrorMsg(t('Failed to detect location: {message}', { message: err.message }));
         }
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
@@ -115,7 +117,7 @@ const MyLocationModal = ({ isOpen, onClose }) => {
 
   const handleSaveLocation = async () => {
     if (!currentLocation?.latitude || !currentLocation?.longitude) {
-      setErrorMsg('Please detect your current location first.');
+      setErrorMsg(t('Please detect your current location first.'));
       return;
     }
 
@@ -140,13 +142,13 @@ const MyLocationModal = ({ isOpen, onClose }) => {
 
       if (data.success) {
         localStorage.setItem('user_last_location', JSON.stringify({ ...currentLocation, address }));
-        setSuccessMsg('Your location coordinates have been securely saved to your account!');
+        setSuccessMsg(t('Your location coordinates have been securely saved to your account!'));
         setTimeout(() => setSuccessMsg(''), 4000);
       } else {
-        setErrorMsg(data.message || 'Failed to save location.');
+        setErrorMsg(data.message || t('Failed to save location.'));
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Network error saving location.');
+      setErrorMsg(err.message || t('Network error saving location.'));
     } finally {
       setSaving(false);
     }
@@ -172,11 +174,11 @@ const MyLocationModal = ({ isOpen, onClose }) => {
               <MapPin size={18} />
             </div>
             <div>
-              <h3 className="pm-title">My Registered Location</h3>
-              <p className="pm-subtitle">Verify and link your physical coordinates for chit safety</p>
+              <h3 className="pm-title">{t('My Registered Location')}</h3>
+              <p className="pm-subtitle">{t('Verify and link your physical coordinates for chit safety')}</p>
             </div>
           </div>
-          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={17} />
           </button>
         </div>
@@ -199,7 +201,7 @@ const MyLocationModal = ({ isOpen, onClose }) => {
           {loading ? (
             <div className="pm-loading">
               <Loader2 size={26} color="#1B3322" className="pm-spin" />
-              <p>Loading saved location...</p>
+              <p>{t('Loading saved location...')}</p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -209,41 +211,41 @@ const MyLocationModal = ({ isOpen, onClose }) => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <Compass size={16} color="#1B3322" />
                       <span style={{ fontSize: 13, fontWeight: 700, color: '#0B140E' }}>
-                        Active GPS Coordinates
+                        {t('Active GPS Coordinates')}
                       </span>
                     </div>
                     {currentLocation.accuracy && (
                       <span className="pm-badge success">
-                        Accuracy ±{currentLocation.accuracy}m
+                        {t('Accuracy ±{meters}m', { meters: currentLocation.accuracy })}
                       </span>
                     )}
                   </div>
 
                   <div className="pm-form-row" style={{ marginBottom: 12 }}>
                     <div style={{ background: '#FFFFFF', border: '1px solid #DCE3DC', borderRadius: 8, padding: '8px 12px' }}>
-                      <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>Latitude</span>
+                      <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>{t('Latitude')}</span>
                       <strong style={{ fontSize: 13.5, color: '#0B140E', fontVariantNumeric: 'tabular-nums' }}>{currentLocation.latitude.toFixed(6)}°</strong>
                     </div>
                     <div style={{ background: '#FFFFFF', border: '1px solid #DCE3DC', borderRadius: 8, padding: '8px 12px' }}>
-                      <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>Longitude</span>
+                      <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>{t('Longitude')}</span>
                       <strong style={{ fontSize: 13.5, color: '#0B140E', fontVariantNumeric: 'tabular-nums' }}>{currentLocation.longitude.toFixed(6)}°</strong>
                     </div>
                   </div>
 
                   <div className="pm-form-group">
-                    <label className="pm-label">Verified Address Description</label>
+                    <label className="pm-label">{t('Verified Address Description')}</label>
                     <textarea
                       className="pm-textarea"
                       style={{ minHeight: 68 }}
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
-                      placeholder="e.g. 12/4 Nehru Street, Tiruppur"
+                      placeholder={t('e.g. 12/4 Nehru Street, Tiruppur')}
                     />
                   </div>
 
                   {currentLocation.updatedAt && (
                     <div style={{ fontSize: 11.5, color: '#6B7A6E', marginTop: 8 }}>
-                      Last updated: {new Date(currentLocation.updatedAt).toLocaleString()}
+                      {t('Last updated: {date}', { date: new Date(currentLocation.updatedAt).toLocaleString(language === 'ta' ? 'ta-IN' : 'en-IN') })}
                     </div>
                   )}
 
@@ -255,7 +257,7 @@ const MyLocationModal = ({ isOpen, onClose }) => {
                       style={{ padding: '7px 12px', fontSize: 12 }}
                     >
                       <ExternalLink size={13} />
-                      <span>View on Google Maps</span>
+                      <span>{t('View on Google Maps')}</span>
                     </button>
                   </div>
                 </div>
@@ -270,9 +272,9 @@ const MyLocationModal = ({ isOpen, onClose }) => {
                   }}
                 >
                   <MapPin size={30} color="#6B7A6E" style={{ margin: '0 auto 8px' }} />
-                  <h4 style={{ margin: 0, fontSize: 14, color: '#0B140E', fontWeight: 700 }}>No Location Linked Yet</h4>
+                  <h4 style={{ margin: 0, fontSize: 14, color: '#0B140E', fontWeight: 700 }}>{t('No Location Linked Yet')}</h4>
                   <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#6B7A6E' }}>
-                    Click &quot;Detect Browser Location&quot; below to retrieve your browser coordinates.
+                    {t('Click "Detect Browser Location" below to retrieve your browser coordinates.')}
                   </p>
                 </div>
               )}
@@ -286,7 +288,7 @@ const MyLocationModal = ({ isOpen, onClose }) => {
                   style={{ flex: 1 }}
                 >
                   {detecting ? <Loader2 size={15} className="pm-spin" /> : <Navigation size={15} />}
-                  <span>{detecting ? 'Detecting GPS...' : 'Detect Browser Location'}</span>
+                  <span>{detecting ? t('Detecting GPS...') : t('Detect Browser Location')}</span>
                 </button>
 
                 {currentLocation && (
@@ -298,7 +300,7 @@ const MyLocationModal = ({ isOpen, onClose }) => {
                     style={{ flex: 1 }}
                   >
                     {saving ? <Loader2 size={15} className="pm-spin" /> : <Check size={15} />}
-                    <span>{saving ? 'Saving...' : 'Save Coordinates'}</span>
+                    <span>{saving ? t('Saving...') : t('Save Coordinates')}</span>
                   </button>
                 )}
               </div>
@@ -308,7 +310,7 @@ const MyLocationModal = ({ isOpen, onClose }) => {
 
         <div className="pm-footer">
           <button type="button" className="pm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
-            Close
+            {t('Close')}
           </button>
         </div>
       </div>

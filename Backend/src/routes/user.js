@@ -5,9 +5,10 @@ const groupController = require('../controllers/user/groupController');
 const notificationsController = require('../controllers/user/notificationsController');
 const locationController = require('../controllers/user/locationController');
 const { authenticateToken } = require('../middleware/auth');
+const { validateJoinGroupPayload } = require('../middleware/validators');
+const { groupJoinRateLimiter } = require('../middleware/rateLimiter');
 
 const groupManagement = require('../controllers/admin/groupManagement');
-const manageGroupController = require('../controllers/admin/manageGroupController');
 
 const preferencesController = require('../controllers/user/preferencesController');
 const ratingsController = require('../controllers/user/ratingsController');
@@ -28,8 +29,8 @@ router.post('/location', authenticateToken, locationController.saveLocation);
 router.get('/location', authenticateToken, locationController.getMyLocation);
 router.get('/locations', authenticateToken, locationController.getMyLocation);
 router.get('/admins/locations', authenticateToken, locationController.getAdminLocations);
-router.get('/groups', authenticateToken, manageGroupController.getGroups);
-router.post('/groups/join', authenticateToken, groupController.joinGroup);
+router.get('/groups', authenticateToken, groupController.getAvailableGroups);
+router.post('/groups/join', authenticateToken, groupJoinRateLimiter, validateJoinGroupPayload, groupController.joinGroup);
 router.get('/preferences', authenticateToken, preferencesController.getPreferences);
 router.put('/preferences', authenticateToken, preferencesController.updatePreferences);
 router.get('/rate-app', authenticateToken, ratingsController.submitRating);

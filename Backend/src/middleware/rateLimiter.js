@@ -29,6 +29,18 @@ const authAttemptRateLimiter = rateLimit({
   },
 });
 
+const groupJoinRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => isDev,
+  message: {
+    success: false,
+    message: 'Too many group code attempts. Please try again later.',
+  },
+});
+
 // General API rate limiter (Higher limit to support local mobile polling endpoints)
 const apiRateLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
@@ -45,5 +57,6 @@ const apiRateLimiter = rateLimit({
 module.exports = {
   otpRateLimiter,
   authAttemptRateLimiter,
+  groupJoinRateLimiter,
   apiRateLimiter,
 };

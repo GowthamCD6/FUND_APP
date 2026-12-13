@@ -1,3 +1,5 @@
+const { containsControlCharacters } = require('../utils/inputValidation');
+
 const sanitizeString = (str) => {
   if (typeof str !== 'string') return '';
   return str.replace(/[<>&'"]/g, '').trim();
@@ -32,6 +34,26 @@ const validateCreateGroupPayload = (req, res, next) => {
   req.body.groupAmount = numAmount;
   req.body.duration = numDuration;
 
+  next();
+};
+
+const validateJoinGroupPayload = (req, res, next) => {
+  const groupCode = req.body && req.body.groupCode;
+  if (typeof groupCode !== 'string') {
+    return res.status(400).json({ success: false, message: 'Group code is required' });
+  }
+
+  const normalizedCode = groupCode.trim().toUpperCase();
+  // AES/base64 storage must fit in the groups.group_code VARCHAR(512) column.
+  if (
+    normalizedCode.length < 1 ||
+    normalizedCode.length > 380 ||
+    containsControlCharacters(normalizedCode)
+  ) {
+    return res.status(400).json({ success: false, message: 'Invalid group code' });
+  }
+
+  req.body.groupCode = normalizedCode;
   next();
 };
 
@@ -129,6 +151,7 @@ const validateVerifyOtpPayload = (req, res, next) => {
 
 module.exports = {
   validateCreateGroupPayload,
+  validateJoinGroupPayload,
   validatePaymentStatusPayload,
   validateSendOtpPayload,
   validateVerifyOtpPayload,

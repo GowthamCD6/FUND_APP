@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { makeRequest } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { User, X, Check, Loader2, AlertCircle } from 'lucide-react';
 import './ProfileModals.css';
 
@@ -14,6 +15,7 @@ const SOUTH_STATES = [
 ];
 
 const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
+  const { t } = useLanguage();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -63,7 +65,7 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      setErrorMsg('Full name is required');
+      setErrorMsg(t('Full name is required'));
       return;
     }
     setSaving(true);
@@ -83,17 +85,17 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        setSuccessMsg('Account details saved successfully!');
+        setSuccessMsg(t('Account details saved successfully!'));
         if (onUpdated) onUpdated();
         setTimeout(() => {
           setSuccessMsg('');
           onClose();
         }, 1200);
       } else {
-        setErrorMsg(data.message || 'Failed to update account details.');
+        setErrorMsg(data.message || t('Failed to update account details.'));
       }
     } catch {
-      setErrorMsg('Network error. Please try again.');
+      setErrorMsg(t('Network error. Please try again.'));
     } finally {
       setSaving(false);
     }
@@ -110,11 +112,11 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
               <User size={18} />
             </div>
             <div>
-              <h3 className="pm-title">Account Details</h3>
-              <p className="pm-subtitle">Update your personal contact &amp; residential profile</p>
+              <h3 className="pm-title">{t('Account Details')}</h3>
+              <p className="pm-subtitle">{t('Update your personal contact & residential profile')}</p>
             </div>
           </div>
-          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close')}>
             <X size={17} />
           </button>
         </div>
@@ -122,7 +124,7 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
         {loading ? (
           <div className="pm-loading">
             <Loader2 size={28} color="#1B3322" className="pm-spin" />
-            <p>Loading account profile...</p>
+            <p>{t('Loading account profile...')}</p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="pm-form">
@@ -142,7 +144,7 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
 
               <div className="pm-form-row">
                 <div className="pm-form-group">
-                  <label className="pm-label">Full Name *</label>
+                  <label className="pm-label">{t('Full Name *')}</label>
                   <input
                     type="text"
                     className="pm-input"
@@ -152,7 +154,7 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
                   />
                 </div>
                 <div className="pm-form-group">
-                  <label className="pm-label">Registered Phone</label>
+                  <label className="pm-label">{t('Registered Phone')}</label>
                   <input
                     type="text"
                     className="pm-input"
@@ -164,7 +166,7 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
 
               <div className="pm-form-row">
                 <div className="pm-form-group">
-                  <label className="pm-label">Email Address</label>
+                  <label className="pm-label">{t('Email Address')}</label>
                   <input
                     type="email"
                     className="pm-input"
@@ -174,7 +176,7 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
                   />
                 </div>
                 <div className="pm-form-group">
-                  <label className="pm-label">Date of Birth</label>
+                  <label className="pm-label">{t('Date of Birth')}</label>
                   <input
                     type="date"
                     className="pm-input"
@@ -185,38 +187,38 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
               </div>
 
               <div className="pm-form-group">
-                <label className="pm-label">Residential Street Address</label>
+                <label className="pm-label">{t('Residential Street Address')}</label>
                 <input
                   type="text"
                   className="pm-input"
                   value={formData.streetAddress}
                   onChange={(e) => setFormData({ ...formData, streetAddress: e.target.value })}
-                  placeholder="Door No, Street Name, Area"
+                  placeholder={t('Door No, Street Name, Area')}
                 />
               </div>
 
               <div className="pm-form-row">
                 <div className="pm-form-group">
-                  <label className="pm-label">City / District</label>
+                  <label className="pm-label">{t('City / District')}</label>
                   <select
                     className="pm-input"
                     value={formData.city}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                   >
                     {TAMIL_NADU_CITIES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
+                      <option key={c} value={c}>{t(c)}</option>
                     ))}
                   </select>
                 </div>
                 <div className="pm-form-group">
-                  <label className="pm-label">State</label>
+                  <label className="pm-label">{t('State')}</label>
                   <select
                     className="pm-input"
                     value={formData.state}
                     onChange={(e) => setFormData({ ...formData, state: e.target.value })}
                   >
                     {SOUTH_STATES.map((s) => (
-                      <option key={s} value={s}>{s}</option>
+                      <option key={s} value={s}>{t(s)}</option>
                     ))}
                   </select>
                 </div>
@@ -225,16 +227,16 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
 
             <div className="pm-footer">
               <button type="button" className="pm-btn-secondary" onClick={onClose}>
-                Cancel
+                {t('Cancel')}
               </button>
               <button type="submit" className="pm-btn-primary" disabled={saving}>
                 {saving ? (
                   <>
                     <Loader2 size={15} className="pm-spin" />
-                    <span>Saving...</span>
+                    <span>{t('Saving...')}</span>
                   </>
                 ) : (
-                  <span>Save Changes</span>
+                  <span>{t('Save Changes')}</span>
                 )}
               </button>
             </div>

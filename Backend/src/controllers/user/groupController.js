@@ -1,6 +1,7 @@
 const db = require('../../config/db');
 const { groupDecryptAES } = require('../../utils/decryptAES');
 const { logAuditEvent } = require('../../utils/auditLogger');
+const { containsControlCharacters } = require('../../utils/inputValidation');
 
 const formatDateLocal = (dateStr) => {
   if (!dateStr) return null;
@@ -9,23 +10,56 @@ const formatDateLocal = (dateStr) => {
   return new Date(d.getTime() - offset).toISOString().split('T')[0];
 };
 
+exports.getAvailableGroups = async (req, res) => {
+  try {
+    const [groups] = await db.promise().query(`
+      SELECT
+        id,
+        group_name,
+        group_amount,
+        total_members,
+        current_members,
+        duration,
+        status,
+        ROUND(COALESCE(group_amount / NULLIF(duration, 0), 0), 2) AS monthly_amount
+      FROM \`groups\`
+      WHERE deleted_at IS NULL
+        AND LOWER(COALESCE(status, '')) NOT IN ('completed', 'closed', 'inactive', 'cancelled', 'canceled')
+      ORDER BY created_at DESC
+    `);
+
+    return res.status(200).json({ success: true, data: groups });
+  } catch (error) {
+    console.error('Error fetching available groups:', error.code || 'database error');
+    return res.status(500).json({ success: false, message: 'Failed to fetch available groups' });
+  }
+};
+
 // Join Group by Group Code
 exports.joinGroup = async (req, res) => {
-  const userId = req.user ? (req.user.userId || req.user.id) : null;
-  const { groupCode } = req.body;
+  const userId = Number(req.user && (req.user.userId || req.user.id));
+  const suppliedCode = req.body && req.body.groupCode;
 
-  if (!userId) {
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
     return res.status(401).json({ success: false, message: 'Unauthorized: User identification missing' });
   }
 
-  if (!groupCode || !groupCode.trim()) {
+  if (typeof suppliedCode !== 'string') {
     return res.status(400).json({ success: false, message: 'Group code is required' });
   }
 
-  const inputCode = groupCode.trim().toUpperCase();
+  const inputCode = suppliedCode.trim().toUpperCase();
+  if (
+    inputCode.length < 1 ||
+    inputCode.length > 380 ||
+    containsControlCharacters(inputCode)
+  ) {
+    return res.status(400).json({ success: false, message: 'Invalid group code' });
+  }
 
-  const connection = await db.promise().getConnection();
+  let connection;
   try {
+    connection = await db.promise().getConnection();
     await connection.beginTransaction();
 
     // 1. Find the group by decrypting stored codes and matching with ROW LOCKING
@@ -56,13 +90,22 @@ exports.joinGroup = async (req, res) => {
       });
     }
 
-    // 2. Check if group is completed or inactive
-    if (matchedGroup.status === 'Completed') {
+    // 2. Check whether the group is closed to new members
+    const groupStatus = String(matchedGroup.status || '').trim().toLowerCase();
+    if (groupStatus === 'completed') {
       await connection.rollback();
       return res.status(400).json({
         success: false,
         errorType: 'GROUP_COMPLETED',
         message: 'This group has been completed and is no longer accepting members.'
+      });
+    }
+    if (['closed', 'inactive', 'cancelled', 'canceled'].includes(groupStatus)) {
+      await connection.rollback();
+      return res.status(400).json({
+        success: false,
+        errorType: 'GROUP_UNAVAILABLE',
+        message: 'This group is not accepting new members.'
       });
     }
 
@@ -135,41 +178,56 @@ exports.joinGroup = async (req, res) => {
     });
 
   } catch (error) {
-    await connection.rollback();
-    console.error('Error joining group:', error);
+    if (connection) {
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        console.error('Group join rollback failed:', rollbackError.code || 'database error');
+      }
+    }
+    console.error('Error joining group:', error.code || 'database error');
     return res.status(500).json({ success: false, message: 'Failed to join group. Please try again.' });
   } finally {
-    connection.release();
+    if (connection) {
+      connection.release();
+    }
   }
 };
 
 exports.getGroupMonthlyInfo = async (req, res) => {
-  const userId = req.user ? (req.user.userId || req.user.id) : null;
-  let rawGroupId = req.params.groupId;
+  const userId = Number(req.user && (req.user.userId || req.user.id));
+  const rawGroupId = String(req.params.groupId || '').trim();
+  const prefixedGroupId = rawGroupId.match(/^GRP-(\d+)$/i);
+  const numericGroupId = prefixedGroupId ? prefixedGroupId[1] : rawGroupId;
+  const groupId = /^\d+$/.test(numericGroupId) ? Number(numericGroupId) : NaN;
 
-  if (!userId) {
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
     return res.status(401).json({ success: false, message: 'Unauthorized: Invalid user credentials' });
   }
 
-  if (rawGroupId && String(rawGroupId).startsWith('GRP-')) {
-    rawGroupId = String(rawGroupId).split('-')[1];
+  if (!Number.isSafeInteger(groupId) || groupId <= 0) {
+    return res.status(400).json({ success: false, message: 'Invalid group identifier' });
   }
 
   try {
     // Verify user is a member of the requested group (IDOR Prevention)
     const [membership] = await db.promise().query(
       `SELECT id FROM user_grouping WHERE user_id = ? AND group_id = ?`,
-      [userId, rawGroupId]
+      [userId, groupId]
     );
 
     if (membership.length === 0) {
-      return res.status(403).json({ success: false, message: 'Forbidden: You are not a member of this group' });
+      return res.status(404).json({ success: false, message: 'Group not found' });
     }
 
-    const [[groupInfo]] = await db.promise().query(
+    const [groupRows] = await db.promise().query(
       `SELECT start_date, duration FROM \`groups\` WHERE id = ? AND deleted_at IS NULL`,
-      [rawGroupId]
+      [groupId]
     );
+    const groupInfo = groupRows[0];
+    if (!groupInfo) {
+      return res.status(404).json({ success: false, message: 'Group not found' });
+    }
 
     let currentRunningMonth = 1;
     let groupStartDate = null;
@@ -202,21 +260,21 @@ exports.getGroupMonthlyInfo = async (req, res) => {
       `SELECT MONTH(collection_period) - 1 AS month, YEAR(collection_period) AS year, amount, status, due_date, paid_date, receipt_number 
        FROM monthly_collections 
        WHERE group_id = ? AND user_id = ? AND deleted_at IS NULL`,
-      [rawGroupId, userId]
+      [groupId, userId]
     );
 
     const [auctions] = await db.promise().query(
       `SELECT MONTH(collection_period) - 1 AS month, YEAR(collection_period) AS year, winner_name, amount_taken, auction_date 
        FROM group_auction_winners 
        WHERE group_id = ? AND deleted_at IS NULL`,
-      [rawGroupId]
+      [groupId]
     );
 
     const [monthlyDetails] = await db.promise().query(
-      `SELECT MONTH(collection_period) - 1 AS month, YEAR(collection_period) AS year, monthly_amount, discount_amount, commission_amount, payment_due_date, customer_notes AS notes 
+      `SELECT MONTH(collection_period) - 1 AS month, YEAR(collection_period) AS year, monthly_amount, discount_amount, commission_amount, payment_due_date
        FROM group_monthly_details 
        WHERE group_id = ? AND deleted_at IS NULL`,
-      [rawGroupId]
+      [groupId]
     );
 
     const monthlyData = {};
@@ -319,7 +377,7 @@ exports.getGroupMonthlyInfo = async (req, res) => {
 
     return res.status(200).json({ success: true, data: monthlyData });
   } catch (error) {
-    console.error('Error fetching group monthly info:', error);
+    console.error('Error fetching group monthly info:', error.code || 'database error');
     return res.status(500).json({ success: false, message: 'Server Error' });
   }
 };

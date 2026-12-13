@@ -200,6 +200,7 @@ const ProfileAvatar = ({ user, size = 30, className = 'admin-topbar-avatar' }) =
 
 /* ─── LOCK SCREEN OVERLAY ─── */
 const LockScreenOverlay = ({ onUnlock }) => {
+  const { t, language } = useLanguage();
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
   const [time, setTime] = useState(new Date());
@@ -243,7 +244,7 @@ const LockScreenOverlay = ({ onUnlock }) => {
   };
 
   const formatDate = (date) => {
-    return date.toLocaleDateString('en-US', {
+    return date.toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-US', {
       weekday: 'long',
       day: 'numeric',
       month: 'long'
@@ -261,7 +262,7 @@ const LockScreenOverlay = ({ onUnlock }) => {
         </div>
 
         <div className="web-lock-prompt">
-          {error ? 'Incorrect PIN code' : 'Verify admin passcode to unlock'}
+          {error ? t('Incorrect PIN code') : t('Verify admin passcode to unlock')}
         </div>
 
         <div className="web-lock-dots">
@@ -287,7 +288,7 @@ const LockScreenOverlay = ({ onUnlock }) => {
             className="web-lock-key action"
             onClick={() => setPin('')}
           >
-            Clear
+            {t('Clear')}
           </button>
           <button
             className="web-lock-key"
@@ -299,12 +300,12 @@ const LockScreenOverlay = ({ onUnlock }) => {
             className="web-lock-key action"
             onClick={handleBackspace}
           >
-            Del
+            {t('Del')}
           </button>
         </div>
 
         <div className="web-lock-support">
-          Session locked for administrative security.
+          {t('Session locked for administrative security.')}
         </div>
       </div>
     </div>
@@ -465,7 +466,7 @@ const DefaultSidebar = () => {
           <div className="sidebar-brand-text">
             <span className="sidebar-brand-title">DK CHIT FUNDS</span>
             <span className="sidebar-brand-subtitle">
-              {isAdmin ? "EXECUTIVE SUITE" : t("MEMBER PORTAL")}
+              {isAdmin ? "EXECUTIVE SUITE" : "MEMBER PORTAL"}
             </span>
           </div>
         </NavLink>
@@ -505,10 +506,10 @@ const DefaultSidebar = () => {
             <ProfileAvatar user={user} size={36} className="sidebar-user-avatar" />
             <div className="sidebar-user-details">
               <span className="sidebar-user-name">
-                {user?.name || user?.username || (isAdmin ? "Admin User" : "Member")}
+                {user?.name || user?.username || (isAdmin ? "Admin User" : t("Member"))}
               </span>
               <span className="sidebar-user-role">
-                {isAdmin ? "Super Administrator" : "Active Member"}
+                {isAdmin ? "Super Administrator" : t("Active Member")}
               </span>
             </div>
           </div>
@@ -526,7 +527,7 @@ const DefaultSidebar = () => {
             <button
               type="button"
               className="sidebar-action-btn logout"
-              title="Sign Out"
+              title={t('Sign Out')}
               onClick={handleLogout}
             >
               <LogOut size={15} />
@@ -598,7 +599,7 @@ const DefaultSidebar = () => {
                 type="button"
                 className="admin-notif-btn"
                 onClick={() => setShowNotifications(prev => !prev)}
-                title={isAdmin ? "System Alerts" : "Notifications"}
+                title={isAdmin ? "System Alerts" : t("Notifications")}
               >
                 <Bell size={18} />
                 {unreadCount > 0 && (
@@ -609,7 +610,7 @@ const DefaultSidebar = () => {
               {showNotifications && (
                 <div className="admin-notif-dropdown">
                   <div className="admin-notif-header">
-                    <h4>{isAdmin ? `System Alerts (${notifications.length})` : `Notifications (${unreadCount} unread)`}</h4>
+                    <h4>{isAdmin ? `System Alerts (${notifications.length})` : `${t('Notifications')} (${unreadCount} ${t('unread')})`}</h4>
                     <button
                       type="button"
                       style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: 2 }}
@@ -623,7 +624,7 @@ const DefaultSidebar = () => {
                     {notifications.length === 0 ? (
                       <div className="admin-notif-empty">
                         <CheckCircle2 size={24} color="#10b981" style={{ marginBottom: 8 }} />
-                        <div>{isAdmin ? "All chit cycles and payments are in order!" : "You have no notifications. All caught up!"}</div>
+                        <div>{isAdmin ? "All chit cycles and payments are in order!" : t("You have no notifications. All caught up!")}</div>
                       </div>
                     ) : (
                       notifications.slice(0, 8).map((notif, idx) => {
@@ -680,7 +681,7 @@ const DefaultSidebar = () => {
                         navigate(isAdmin ? '/admin/dashboard' : '/user/notifications');
                       }}
                     >
-                      {isAdmin ? 'View Admin Dashboard' : 'View All Notifications'} &rarr;
+                      {isAdmin ? 'View Admin Dashboard' : t('View All Notifications')} &rarr;
                     </button>
                   </div>
                 </div>

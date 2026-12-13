@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   HelpCircle,
   X,
@@ -72,6 +73,7 @@ const FAQ_DATA = [
 ];
 
 const HelpSupportModal = ({ isOpen, onClose }) => {
+  const { t, language } = useLanguage();
   const [expandedId, setExpandedId] = useState(1);
   const [search, setSearch] = useState('');
 
@@ -96,11 +98,11 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
               <HelpCircle size={18} />
             </div>
             <div>
-              <h3 className="pm-title">Help &amp; Customer Support</h3>
-              <p className="pm-subtitle">Frequently Asked Questions and dedicated subscriber helpline</p>
+              <h3 className="pm-title">{t('Help & Customer Support')}</h3>
+              <p className="pm-subtitle">{t('Frequently Asked Questions and dedicated subscriber helpline')}</p>
             </div>
           </div>
-          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={17} />
           </button>
         </div>
@@ -117,7 +119,7 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
                 <Phone size={16} />
               </div>
               <div style={{ minWidth: 0 }}>
-                <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>Direct Helpline</span>
+                <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>{t('Direct Helpline')}</span>
                 <strong style={{ fontSize: 13, color: '#0B140E' }}>+91 44 3344 5566</strong>
               </div>
             </a>
@@ -133,7 +135,7 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
                 <MessageSquare size={16} />
               </div>
               <div style={{ minWidth: 0 }}>
-                <span style={{ fontSize: 11, color: '#2E7D32', display: 'block', fontWeight: 700 }}>WhatsApp Support</span>
+                <span style={{ fontSize: 11, color: '#2E7D32', display: 'block', fontWeight: 700 }}>{t('WhatsApp Support')}</span>
                 <strong style={{ fontSize: 13, color: '#0B140E' }}>+91 98765 43210</strong>
               </div>
             </a>
@@ -147,7 +149,7 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
                 <Mail size={16} />
               </div>
               <div style={{ minWidth: 0 }}>
-                <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>Email Desk</span>
+                <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>{t('Email Desk')}</span>
                 <strong style={{ fontSize: 12.5, color: '#0B140E', wordBreak: 'break-all' }}>support@dkchitfunds.com</strong>
               </div>
             </a>
@@ -156,7 +158,7 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
           {/* Operating hours note */}
           <div className="pm-info-banner">
             <Clock size={14} />
-            <span><strong>Operating Hours:</strong> Monday – Friday: 9:00 AM – 6:00 PM | Saturday: 9:00 AM – 1:00 PM</span>
+            <span><strong>{t('Operating Hours:')}</strong> {t('Monday – Friday: 9:00 AM – 6:00 PM | Saturday: 9:00 AM – 1:00 PM')}</span>
           </div>
 
           {/* FAQ Search */}
@@ -166,7 +168,7 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search frequently asked questions..."
+              placeholder={t('Search frequently asked questions...')}
               className="pm-search-input"
             />
           </div>
@@ -187,11 +189,13 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
                   >
                     <div>
                       <span style={{ fontSize: 13.5, fontWeight: 700, color: '#0B140E', display: 'block' }}>
-                        {faq.question}
+                        {language === 'ta' ? faq.questionTamil : faq.question}
                       </span>
-                      <span style={{ fontSize: 12, color: '#1B3322', fontWeight: 600, marginTop: 2, display: 'block' }}>
-                        {faq.questionTamil}
-                      </span>
+                      {language !== 'ta' && (
+                        <span style={{ fontSize: 12, color: '#1B3322', fontWeight: 600, marginTop: 2, display: 'block' }}>
+                          {faq.questionTamil}
+                        </span>
+                      )}
                     </div>
                     {isOpenFaq ? <ChevronUp size={18} color="#1B3322" /> : <ChevronDown size={18} color="#6B7A6E" />}
                   </button>
@@ -199,11 +203,13 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
                   {isOpenFaq && (
                     <div className="pm-faq-body">
                       <p style={{ margin: 0, fontSize: 13, color: '#334136', lineHeight: 1.6 }}>
-                        {faq.answer}
+                        {language === 'ta' ? faq.answerTamil : faq.answer}
                       </p>
-                      <p style={{ margin: '8px 0 0', fontSize: 12, color: '#6B7A6E', fontStyle: 'italic', lineHeight: 1.5 }}>
-                        {faq.answerTamil}
-                      </p>
+                      {language !== 'ta' && (
+                        <p style={{ margin: '8px 0 0', fontSize: 12, color: '#6B7A6E', fontStyle: 'italic', lineHeight: 1.5 }}>
+                          {faq.answerTamil}
+                        </p>
+                      )}
                     </div>
                   )}
                 </div>
@@ -214,7 +220,7 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
 
         <div className="pm-footer">
           <button type="button" className="pm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
-            Close Support
+            {t('Close Support')}
           </button>
         </div>
       </div>

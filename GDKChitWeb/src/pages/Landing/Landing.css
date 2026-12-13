@@ -28,7 +28,7 @@
   /* Newsreader and Manrope are loaded once from index.html, alongside the
      product UI stack, so nothing here blocks a second render pass. */
   --lx-display: 'Newsreader', Georgia, 'Times New Roman', serif;
-  --lx-sans: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --lx-sans: 'Manrope', 'Noto Sans Tamil', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --lx-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --lx-ease-io: cubic-bezier(0.65, 0, 0.35, 1);
   --lx-header: 76px;
@@ -732,7 +732,7 @@
 }
 
 .lx-brand__tamil {
-  font-family: 'Nirmala UI', 'Noto Sans Tamil', 'Mukta Malar', 'Tamil Sangam MN', -apple-system, sans-serif;
+  font-family: 'Noto Sans Tamil', 'Nirmala UI', 'Mukta Malar', 'Tamil Sangam MN', -apple-system, sans-serif;
   font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.035em;
@@ -1277,7 +1277,7 @@
 }
 
 .lx-hero__tamil-title {
-  font-family: 'Latha', 'Tamil Sangam MN', 'Mukta Malar', 'Noto Sans Tamil', -apple-system, sans-serif;
+  font-family: 'Noto Sans Tamil', 'Latha', 'Tamil Sangam MN', 'Mukta Malar', -apple-system, sans-serif;
   font-size: 0.76rem;
   font-weight: 700;
   color: #855800;

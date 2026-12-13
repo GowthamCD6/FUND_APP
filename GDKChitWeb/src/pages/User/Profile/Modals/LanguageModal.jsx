@@ -23,7 +23,7 @@ const LANGUAGES = [
 ];
 
 const LanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
-  const { language, changeLanguage } = useLanguage();
+  const { language, changeLanguage, t } = useLanguage();
   const [selectedLang, setSelectedLang] = useState(null);
   const currentLang = selectedLang || language;
 
@@ -48,18 +48,18 @@ const LanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
               <Languages size={18} />
             </div>
             <div>
-              <h3 className="pm-title">Language Preferences</h3>
-              <p className="pm-subtitle">Choose your preferred portal language</p>
+              <h3 className="pm-title">{t('Language Preferences')}</h3>
+              <p className="pm-subtitle">{t('Choose your preferred portal language')}</p>
             </div>
           </div>
-          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={17} />
           </button>
         </div>
 
         <div className="pm-body">
           <p className="pm-desc">
-            Select the primary language for your dashboard, chit contracts, notices, and payment receipts.
+            {t('Select the primary language for your dashboard, chit contracts, notices, and payment receipts.')}
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -94,13 +94,13 @@ const LanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
                         <span style={{ fontSize: 14.5, fontWeight: 700, color: '#0B140E' }}>
-                          {lang.name}
+                          {t(lang.name)}
                         </span>
                         <span style={{ fontSize: 12.5, color: '#6B7A6E' }}>
                           ({lang.nativeName})
                         </span>
                         {lang.isDefault && (
-                          <span className="pm-badge neutral">DEFAULT</span>
+                          <span className="pm-badge neutral">{t('DEFAULT')}</span>
                         )}
                       </div>
                       <p style={{ margin: '2px 0 0', fontSize: 12, color: '#536457', lineHeight: 1.4 }}>
@@ -120,7 +120,7 @@ const LanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
 
         <div className="pm-footer">
           <button type="button" className="pm-btn-primary" onClick={onClose} style={{ width: '100%' }}>
-            Apply &amp; Close
+            {t('Apply & Close')}
           </button>
         </div>
       </div>

@@ -4,40 +4,69 @@ const db = require('../config/db');
 
 // Middleware to verify JWT tokens
 const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-  
+  res.set('Cache-Control', 'no-store');
+
+  const authHeader = req.headers.authorization;
+  const bearerMatch = typeof authHeader === 'string'
+    ? authHeader.match(/^Bearer\s+(\S+)$/i)
+    : null;
+  const token = bearerMatch && bearerMatch[1];
+
   if (!token) {
-    return res.status(401).json({ 
-      success: false, 
-      message: 'Access token required' 
+    return res.status(401).json({
+      success: false,
+      message: 'Access token required'
     });
   }
 
-  jwt.verify(token, JWT_SECRET, async (err, user) => {
+  if (!JWT_SECRET) {
+    return res.status(503).json({
+      success: false,
+      message: 'Authentication is temporarily unavailable.'
+    });
+  }
+
+  jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }, async (err, user) => {
     if (err) {
-      return res.status(403).json({ 
-        success: false, 
-        message: 'Invalid or expired token' 
+      return res.status(403).json({
+        success: false,
+        message: 'Invalid or expired token'
       });
     }
-    
+
+    const userId = Number(user && (user.userId || user.id));
+    if (!user || typeof user !== 'object' || !Number.isSafeInteger(userId) || userId <= 0) {
+      return res.status(403).json({
+        success: false,
+        message: 'Invalid or expired token'
+      });
+    }
+
     try {
       const [rows] = await db.promise().query(
         'SELECT is_active FROM users WHERE id = ? AND deleted_at IS NULL',
-        [user.userId || user.id]
+        [userId]
       );
-      
-      if (rows.length === 0 || rows[0].is_active === 0) {
+
+      if (
+        rows.length === 0 ||
+        rows[0].is_active === 0 ||
+        rows[0].is_active === '0' ||
+        rows[0].is_active === false
+      ) {
         return res.status(403).json({
           success: false,
-          message: 'Your account has been blocked by an administrator. Please contact the admin.'
+          message: 'Invalid or inactive account.'
         });
       }
     } catch (dbErr) {
-      console.error('Error in auth token validation db check:', dbErr);
+      console.error('Authentication status check failed:', dbErr.code || 'database error');
+      return res.status(503).json({
+        success: false,
+        message: 'Authentication is temporarily unavailable.'
+      });
     }
-    
+
     req.user = user;
     next();
   });

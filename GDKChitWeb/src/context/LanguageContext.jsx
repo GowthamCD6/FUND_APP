@@ -22,6 +22,11 @@ export const LanguageProvider = ({ children }) => {
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
+  // Sync <html lang> for Tamil typography & accessibility
+  useEffect(() => {
+    document.documentElement.lang = language === 'ta' ? 'ta' : 'en';
+  }, [language]);
+
   // Sync preference with backend if logged in
   useEffect(() => {
     const syncBackend = async () => {
@@ -32,12 +37,12 @@ export const LanguageProvider = ({ children }) => {
         const data = await safeJson(res);
         if (data?.success && data.data?.language) {
           const dbLang = data.data.language;
-          if ((dbLang === 'en' || dbLang === 'ta') && dbLang !== language) {
+          if (dbLang === 'en' || dbLang === 'ta') {
             setLanguageState(dbLang);
             localStorage.setItem(STORAGE_KEY, dbLang);
           }
         }
-      } catch (e) {
+      } catch {
         // Silent catch for guest or offline mode
       }
     };
@@ -61,18 +66,22 @@ export const LanguageProvider = ({ children }) => {
           body: JSON.stringify({ language: lang }),
         });
       }
-    } catch (e) {
+    } catch {
       // Non-blocking
     }
   }, []);
 
-  // Translation helper function `t`
+  // Translation helper function `t` with optional `{key}` interpolation
   const t = useCallback(
-    (text) => {
+    (text, params) => {
       if (!text) return '';
-      if (language === 'en') return text;
-      const dict = translations.ta || {};
-      return dict[text] || text;
+      let out = language === 'en' ? text : ((translations.ta || {})[text] || text);
+      if (params && typeof params === 'object') {
+        Object.entries(params).forEach(([k, v]) => {
+          out = out.replaceAll(`{${k}}`, v ?? '');
+        });
+      }
+      return out;
     },
     [language]
   );

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { ShieldCheck, X, Search, CheckCircle2, Lock, Gavel } from 'lucide-react';
 import './ProfileModals.css';
 
@@ -109,8 +110,9 @@ const PRIVACY_SECTIONS = [
 ];
 
 const PrivacyPolicyModal = ({ isOpen, onClose }) => {
+  const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState('rules'); // 'rules' | 'privacy'
-  const [langView, setLangView] = useState('both'); // 'both' | 'en' | 'ta'
+  const [langView, setLangView] = useState(language === 'ta' ? 'ta' : 'both'); // 'both' | 'en' | 'ta'
   const [search, setSearch] = useState('');
 
   if (!isOpen) return null;
@@ -134,11 +136,11 @@ const PrivacyPolicyModal = ({ isOpen, onClose }) => {
               <ShieldCheck size={18} />
             </div>
             <div>
-              <h3 className="pm-title">Privacy Policy &amp; Chit Fund Rules</h3>
-              <p className="pm-subtitle">100% compliant with Chit Funds Act 1982 &amp; statutory guidelines</p>
+              <h3 className="pm-title">{t('Privacy Policy & Chit Fund Rules')}</h3>
+              <p className="pm-subtitle">{t('100% compliant with Chit Funds Act 1982 & statutory guidelines')}</p>
             </div>
           </div>
-          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={17} />
           </button>
         </div>
@@ -152,7 +154,7 @@ const PrivacyPolicyModal = ({ isOpen, onClose }) => {
               className={`pm-tab-btn${activeTab === 'rules' ? ' active' : ''}`}
             >
               <Gavel size={14} />
-              <span>12 Chit Fund Rules</span>
+              <span>{t('12 Chit Fund Rules')}</span>
             </button>
             <button
               type="button"
@@ -160,7 +162,7 @@ const PrivacyPolicyModal = ({ isOpen, onClose }) => {
               className={`pm-tab-btn${activeTab === 'privacy' ? ' active' : ''}`}
             >
               <Lock size={14} />
-              <span>Data Privacy &amp; Security</span>
+              <span>{t('Data Privacy & Security')}</span>
             </button>
           </div>
 
@@ -174,7 +176,7 @@ const PrivacyPolicyModal = ({ isOpen, onClose }) => {
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search rules..."
+                    placeholder={t('Search rules...')}
                     className="pm-search-input"
                   />
                 </div>
@@ -185,7 +187,7 @@ const PrivacyPolicyModal = ({ isOpen, onClose }) => {
                     className={`pm-tab-btn${langView === 'both' ? ' active' : ''}`}
                     style={{ padding: '5px 10px', fontSize: 11.5 }}
                   >
-                    Both
+                    {t('Both')}
                   </button>
                   <button
                     type="button"
@@ -193,7 +195,7 @@ const PrivacyPolicyModal = ({ isOpen, onClose }) => {
                     className={`pm-tab-btn${langView === 'en' ? ' active' : ''}`}
                     style={{ padding: '5px 10px', fontSize: 11.5 }}
                   >
-                    English
+                    {t('English')}
                   </button>
                   <button
                     type="button"
@@ -263,16 +265,16 @@ const PrivacyPolicyModal = ({ isOpen, onClose }) => {
                 <div key={idx} className="pm-card tinted">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <CheckCircle2 size={16} color="#2E7D32" />
-                    <h4 style={{ margin: 0, fontSize: 14, color: '#0B140E', fontWeight: 700 }}>{sec.title}</h4>
+                    <h4 style={{ margin: 0, fontSize: 14, color: '#0B140E', fontWeight: 700 }}>{t(sec.title)}</h4>
                   </div>
                   <p style={{ margin: 0, fontSize: 13, color: '#334136', lineHeight: 1.55 }}>
-                    {sec.desc}
+                    {t(sec.desc)}
                   </p>
                 </div>
               ))}
 
               <div className="pm-info-banner">
-                <span><strong>Last Updated:</strong> March 2026. Certified under Chit Funds (Regulation) Act 1982.</span>
+                <span><strong>{t('Last Updated:')}</strong> {t('March 2026. Certified under Chit Funds (Regulation) Act 1982.')}</span>
               </div>
             </div>
           )}
@@ -280,7 +282,7 @@ const PrivacyPolicyModal = ({ isOpen, onClose }) => {
 
         <div className="pm-footer">
           <button type="button" className="pm-btn-primary" onClick={onClose} style={{ width: '100%' }}>
-            I Understand &amp; Acknowledge
+            {t('I Understand & Acknowledge')}
           </button>
         </div>
       </div>
