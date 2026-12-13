@@ -246,23 +246,66 @@ const Dashboard = () => {
               <AlertTriangle size={16} color="#8C5A32" />
               <span>Operational Actions Required This Cycle</span>
               <span className="dash-action-hub-pill">
-                {(unfilledMonthlyGroups.length > 0 ? 1 : 0) + (pendingAuctionWinnerGroups.length > 0 ? 1 : 0) + (overdueAmount > 0 ? 1 : 0)} Pending
+                {(unfilledMonthlyGroups.length > 0 ? 1 : 0) + (pendingAuctionWinnerGroups.length > 0 ? 1 : 0) + ((overdueAmount > 0 || overdueCount > 0) ? 1 : 0)} Pending
               </span>
             </h3>
           </div>
 
           <div className="dash-action-cards-grid">
-            {unfilledMonthlyGroups.length > 0 && (
-              <div className="dash-action-item">
-                <div className="dash-action-item-info">
-                  <h4 className="dash-action-item-heading">Record Monthly Installments</h4>
-                  <p className="dash-action-item-desc">
-                    {unfilledMonthlyGroups.length} active group(s) pending monthly dividend sheet update.
-                  </p>
+            {pendingAuctionWinnerGroups.length > 0 && (
+              <div className="dash-action-item auction-priority">
+                <div className="dash-action-item-left">
+                  <div className="dash-action-icon auction">
+                    <Gavel size={18} />
+                  </div>
+                  <div className="dash-action-item-info">
+                    <div className="dash-priority-eyebrow">
+                      <span className="dash-priority-dot" />
+                      <span>AUCTION REQUIRED · {pendingAuctionWinnerGroups.length} {pendingAuctionWinnerGroups.length === 1 ? 'GROUP' : 'GROUPS'}</span>
+                    </div>
+                    <h4 className="dash-action-item-heading">Conduct Auction &amp; Declare Winner</h4>
+                    <p className="dash-action-item-desc">
+                      Run this cycle&apos;s reverse bidding or lucky draw to finalize the prize disbursement.
+                    </p>
+                    <div className="dash-auction-chip-list">
+                      {pendingAuctionWinnerGroups.slice(0, 3).map((pg, idx) => (
+                        <span key={pg.id || idx} className="dash-auction-chip">
+                          {pg.group_name || pg.name || `Group #${pg.id}`}
+                        </span>
+                      ))}
+                      {pendingAuctionWinnerGroups.length > 3 && (
+                        <span className="dash-auction-chip">+{pendingAuctionWinnerGroups.length - 3} more</span>
+                      )}
+                    </div>
+                  </div>
                 </div>
                 <button
                   type="button"
                   className="dash-action-btn-mini"
+                  onClick={() => navigate('/admin/auction')}
+                >
+                  <span>Conduct Auction</span>
+                  <ArrowUpRight size={13} />
+                </button>
+              </div>
+            )}
+
+            {unfilledMonthlyGroups.length > 0 && (
+              <div className="dash-action-item">
+                <div className="dash-action-item-left">
+                  <div className="dash-action-icon">
+                    <RiBarChartLine size={17} />
+                  </div>
+                  <div className="dash-action-item-info">
+                    <h4 className="dash-action-item-heading">Record Monthly Installments</h4>
+                    <p className="dash-action-item-desc">
+                      {unfilledMonthlyGroups.length} active group(s) pending monthly dividend sheet update.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="dash-action-btn-mini subtle"
                   onClick={() => navigate('/admin/reports')}
                 >
                   Fill Sheet
@@ -270,31 +313,18 @@ const Dashboard = () => {
               </div>
             )}
 
-            {pendingAuctionWinnerGroups.length > 0 && (
+            {(overdueAmount > 0 || overdueCount > 0) && (
               <div className="dash-action-item">
-                <div className="dash-action-item-info">
-                  <h4 className="dash-action-item-heading">Declare Auction Winner</h4>
-                  <p className="dash-action-item-desc">
-                    {pendingAuctionWinnerGroups.length} group auction(s) require bid verification and ledger entry.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  className="dash-action-btn-mini subtle"
-                  onClick={() => navigate('/admin/auction')}
-                >
-                  Conduct Auction
-                </button>
-              </div>
-            )}
-
-            {overdueAmount > 0 && (
-              <div className="dash-action-item">
-                <div className="dash-action-item-info">
-                  <h4 className="dash-action-item-heading">Follow Up Overdue Accounts</h4>
-                  <p className="dash-action-item-desc">
-                    {overdueCount} member(s) carry past-due balances totaling {formatCurrency(overdueAmount)}.
-                  </p>
+                <div className="dash-action-item-left">
+                  <div className="dash-action-icon danger">
+                    <AlertTriangle size={17} />
+                  </div>
+                  <div className="dash-action-item-info">
+                    <h4 className="dash-action-item-heading">Follow Up Overdue Accounts</h4>
+                    <p className="dash-action-item-desc">
+                      {overdueCount} member(s) carry past-due balances totaling {formatCurrency(overdueAmount)}.
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -399,15 +429,16 @@ const Dashboard = () => {
                 const totalCycles = Number(group.duration || group.totalMonths || 20);
                 const currentCycle = Number(group.completedCycles || 1);
                 const pct = Math.min(100, Math.round((currentCycle / totalCycles) * 100));
+                const needsAuction = pendingAuctionWinnerGroups.some(pg => String(pg.id) === String(group.id));
 
                 return (
                   <div
                     key={group.id}
                     className="chit-radar-row"
-                    onClick={() => navigate('/admin/reports')}
+                    onClick={() => navigate(needsAuction ? '/admin/auction' : '/admin/reports')}
                   >
                     <div className="chit-radar-icon-box">
-                      <RiTimeLine size={18} />
+                      {needsAuction ? <Gavel size={17} /> : <RiTimeLine size={18} />}
                     </div>
                     <div className="chit-radar-details">
                       <div className="chit-radar-name-bar">
@@ -427,7 +458,9 @@ const Dashboard = () => {
                     </div>
                     <div className="chit-radar-amount-box">
                       <div className="chit-radar-total-val">{formatCurrency(group.groupAmount || group.group_amount)}</div>
-                      <span className="chit-radar-tag">ACTIVE</span>
+                      <span className={`chit-radar-tag ${needsAuction ? 'due' : ''}`}>
+                        {needsAuction ? 'AUCTION DUE' : 'ACTIVE'}
+                      </span>
                     </div>
                   </div>
                 );
@@ -444,6 +477,11 @@ const Dashboard = () => {
                 <Gavel size={15} />
               </span>
               <h3 className="dash-panel-title">Auction Winners &amp; Disbursements</h3>
+              {pendingAuctionWinnerGroups.length > 0 && (
+                <span className="dash-panel-pending-pill">
+                  {pendingAuctionWinnerGroups.length} Due
+                </span>
+              )}
             </div>
             <button
               type="button"

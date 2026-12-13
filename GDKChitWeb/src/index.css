@@ -4,6 +4,10 @@
    Primary: #2842C4  Background: #F8F9FD  Text: #1A1A2E
    ============================================================ */
 
+html {
+  scroll-behavior: auto;
+}
+
 :root {
   /* ════ The "Steady Growth" Theme (Venture Capital, Mortgages, Investments) ════
      Background (Page): #F4F6F4 (Ultra-soft sage white)

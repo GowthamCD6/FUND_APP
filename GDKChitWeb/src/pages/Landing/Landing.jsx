@@ -38,12 +38,10 @@ import {
   Wallet,
   Zap,
 } from 'lucide-react';
-import Lenis from 'lenis';
-import 'lenis/dist/lenis.css';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Footer from '../../components/Footer/Footer.jsx';
 import BrandLogo from '../../components/BrandLogo/BrandLogo.jsx';
-import southIndianRealHero from '../../assets/Landing/south_indian_real_hero.jpg';
+import dkChitHeroBusiness from '../../assets/Landing/dk_chit_hero_business.jpg';
 import southIndianHeroFamily from '../../assets/Landing/south_indian_hero_family.jpg';
 import southIndianFamilyLegacy from '../../assets/Landing/south_indian_family_legacy.png';
 import southIndianBusinessCommunity from '../../assets/Landing/south_indian_business_community.jpg';
@@ -68,7 +66,7 @@ const STAR_PATH = "M 50 5 C 50 32 68 50 95 50 C 68 50 50 68 50 95 C 50 68 32 50 
    ══════════════════════════════════════════════════════════════════ */
 
 const PHOTO = {
-  hero: southIndianRealHero, // Real authentic photograph: South Indian Tamil wedding celebration in traditional silk pattu veshti & Kanchipuram silk saree
+  hero: dkChitHeroBusiness, // Authentic South Indian Chettinad heritage parlor featuring a Tamil family and young entrepreneur with chit fund ledger and brass Kuthuvilakku lamp
   legacy: southIndianFamilyLegacy, // prosperous Tamil family securing their generational future
   ledger: 14907378, // Indian rupee notes and coins on gold-standard financial ledger
   circle: southIndianBusinessCommunity, // circle of prominent South Indian business leaders and entrepreneurs
@@ -687,10 +685,18 @@ const useScrollytelling = (rootRef, motion, lenisRef, onScrollUpdate) => {
 
     let vh = window.innerHeight;
     let vw = window.innerWidth;
-    let lastY = window.scrollY;
     let frame = null;
     let lastChapter = '';
     let alive = true;
+    let dirtyMeasure = true;
+    let lastUpdatedY = -1;
+    let maxScroll = 0;
+    let themeRects = [];
+    let chapterRects = [];
+    let lastPageP = '';
+    let lastNavTheme = '';
+    let lastRailTheme = '';
+    let lastIsPastHero = null;
 
     if (!motion) {
       scenes.forEach((scene) =>
@@ -703,20 +709,67 @@ const useScrollytelling = (rootRef, motion, lenisRef, onScrollUpdate) => {
     const measure = () => {
       vh = window.innerHeight;
       vw = window.innerWidth;
-      if (!motion) return;
+      dirtyMeasure = true;
+
+      if (motion) {
+        // Pass 1: apply horizontal scene heights and measure local card offsets
+        scenes.forEach((scene) => {
+          if (scene.mode === 'horizontal' && scene.track && scene.viewport) {
+            scene.viewportWidth = scene.viewport.clientWidth;
+            scene.maxShift = Math.max(0, scene.track.offsetWidth - scene.viewportWidth);
+            scene.el.style.height = `${Math.round(vh + scene.maxShift * 1.35)}px`;
+            scene.centers = scene.cards.map((card) => card.offsetLeft + card.offsetWidth / 2);
+            scene.spacing = scene.centers.length > 1 ? scene.centers[1] - scene.centers[0] : 1;
+          }
+
+          if (scene.measured) {
+            const bottom = scene.measured.offsetTop + scene.measured.offsetHeight;
+            scene.el.style.setProperty('--copy-b', `${bottom}px`);
+          }
+        });
+      }
+
+      // Pass 2: cache absolute document coordinates after layout heights stabilize
+      const sy = window.scrollY;
+      maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+
+      themeRects = themed.map((el) => {
+        const rect = el.getBoundingClientRect();
+        return {
+          el,
+          top: rect.top + sy,
+          bottom: rect.bottom + sy,
+          scene: sceneByElement.get(el),
+          theme: el.dataset.theme,
+          themeOff: el.dataset.themeOff,
+          themeAfter: el.dataset.themeAfter,
+          themeAt: Number(el.dataset.themeAt),
+        };
+      });
+
+      chapterRects = chapters.map((chapter) => {
+        const rect = chapter.getBoundingClientRect();
+        return {
+          id: chapter.id,
+          top: rect.top + sy,
+          bottom: rect.bottom + sy,
+        };
+      });
 
       scenes.forEach((scene) => {
-        if (scene.mode === 'horizontal' && scene.track && scene.viewport) {
-          scene.viewportWidth = scene.viewport.clientWidth;
-          scene.maxShift = Math.max(0, scene.track.offsetWidth - scene.viewportWidth);
-          scene.el.style.height = `${Math.round(vh + scene.maxShift * 1.35)}px`;
-          scene.centers = scene.cards.map((card) => card.offsetLeft + card.offsetWidth / 2);
-          scene.spacing = scene.centers.length > 1 ? scene.centers[1] - scene.centers[0] : 1;
+        const rect = scene.el.getBoundingClientRect();
+        scene.absTop = rect.top + sy;
+        scene.absHeight = rect.height;
+        scene.absBottom = rect.bottom + sy;
+        scene.settled = false;
+        scene.lastP = '';
+        scene.lastS = '';
+        scene.lastTransform = '';
+        if (!scene.lastCardVals || scene.lastCardVals.length !== scene.cards.length) {
+          scene.lastCardVals = scene.cards.map(() => ({ d: '', ad: '', c: '' }));
         }
-
-        if (scene.measured) {
-          const bottom = scene.measured.offsetTop + scene.measured.offsetHeight;
-          scene.el.style.setProperty('--copy-b', `${bottom}px`);
+        if (scene.mode === 'stack') {
+          scene.cardHeights = scene.cards.map((card) => Math.max(1, card.offsetHeight));
         }
       });
 
@@ -725,47 +778,55 @@ const useScrollytelling = (rootRef, motion, lenisRef, onScrollUpdate) => {
       }
     };
 
-    const probeTheme = (y) => {
-      for (const el of themed) {
-        const rect = el.getBoundingClientRect();
-        if (rect.top <= y && rect.bottom > y) {
-          if (!motion) return el.dataset.themeOff || el.dataset.theme;
-          const scene = sceneByElement.get(el);
-          if (el.dataset.themeAfter && scene && scene.progress >= Number(el.dataset.themeAt)) {
-            return el.dataset.themeAfter;
+    const probeTheme = (absY) => {
+      for (let i = 0; i < themeRects.length; i += 1) {
+        const item = themeRects[i];
+        if (item.top <= absY && item.bottom > absY) {
+          if (!motion) return item.themeOff || item.theme;
+          if (item.themeAfter && item.scene && item.scene.progress >= item.themeAt) {
+            return item.themeAfter;
           }
-          return el.dataset.theme;
+          return item.theme;
         }
       }
       return 'light';
     };
 
-    const updateScene = (scene, immediate = false) => {
+    const updateScene = (scene, y, stackTops) => {
       const { el } = scene;
-      const rect = el.getBoundingClientRect();
+      const rectTop = scene.absTop - y;
 
       let target;
       if (scene.mode === 'pass') {
-        target = clamp((vh - rect.top) / (vh + rect.height));
+        target = clamp((vh - rectTop) / (vh + scene.absHeight));
       } else if (scene.mode === 'enter') {
-        target = rect.height > 0 ? clamp((vh - rect.top) / rect.height) : 0;
+        target = scene.absHeight > 0 ? clamp((vh - rectTop) / scene.absHeight) : 0;
       } else {
-        const travel = rect.height - vh;
-        target = travel > 0 ? clamp(-rect.top / travel) : 0;
+        const travel = scene.absHeight - vh;
+        target = travel > 0 ? clamp(-rectTop / travel) : 0;
       }
 
       const progress = target;
       scene.targetProgress = target;
       scene.currentProgress = target;
       scene.progress = target;
-      el.style.setProperty('--p', target.toFixed(4));
+
+      const pStr = target.toFixed(4);
+      if (pStr !== scene.lastP) {
+        scene.lastP = pStr;
+        el.style.setProperty('--p', pStr);
+      }
 
       // Stepped scenes: scale so the final step fully arrives at 90% scroll and remains visible
       if (scene.steps) {
         const normalized = clamp(target / 0.90);
         const raw = normalized * scene.steps;
         const step = Math.min(scene.steps - 1, Math.floor(raw));
-        el.style.setProperty('--s', clamp(raw - step).toFixed(4));
+        const sStr = clamp(raw - step).toFixed(4);
+        if (sStr !== scene.lastS) {
+          scene.lastS = sStr;
+          el.style.setProperty('--s', sStr);
+        }
         if (step !== scene.step) {
           scene.step = step;
           el.dataset.step = String(step);
@@ -776,20 +837,34 @@ const useScrollytelling = (rootRef, motion, lenisRef, onScrollUpdate) => {
       // Horizontal scenes: scale so the last card reaches center view by 90% and stays fully visible before unpinning
       if (scene.mode === 'horizontal' && scene.track) {
         const shift = Math.min(scene.maxShift, (target / 0.90) * scene.maxShift);
-        scene.track.style.transform = `translate3d(${(-shift).toFixed(2)}px, 0, 0)`;
+        const tf = `translate3d(${(-shift).toFixed(2)}px, 0, 0)`;
+        if (tf !== scene.lastTransform) {
+          scene.lastTransform = tf;
+          scene.track.style.transform = tf;
+        }
 
         let nearest = 0;
         let best = Infinity;
-        scene.cards.forEach((card, index) => {
+        for (let index = 0; index < scene.cards.length; index += 1) {
+          const card = scene.cards[index];
+          const cache = scene.lastCardVals[index];
           const distance = (scene.centers[index] - shift - scene.viewportWidth / 2) / (scene.spacing || 1);
           const absolute = Math.abs(distance);
-          card.style.setProperty('--d', distance.toFixed(3));
-          card.style.setProperty('--ad', absolute.toFixed(3));
+          const dStr = distance.toFixed(3);
+          const adStr = absolute.toFixed(3);
+          if (cache.d !== dStr) {
+            cache.d = dStr;
+            card.style.setProperty('--d', dStr);
+          }
+          if (cache.ad !== adStr) {
+            cache.ad = adStr;
+            card.style.setProperty('--ad', adStr);
+          }
           if (absolute < best) {
             best = absolute;
             nearest = index;
           }
-        });
+        }
 
         if (nearest !== scene.active) {
           scene.active = nearest;
@@ -799,67 +874,108 @@ const useScrollytelling = (rootRef, motion, lenisRef, onScrollUpdate) => {
         }
       }
 
-      if (scene.mode === 'stack') {
-        scene.cards.forEach((card, index) => {
-          const next = scene.cards[index + 1];
-          if (!next) return;
-          const gap = next.getBoundingClientRect().top - card.getBoundingClientRect().top;
-          const covered = clamp(1 - gap / Math.max(1, card.offsetHeight));
-          card.style.setProperty('--c', covered.toFixed(4));
-        });
+      if (scene.mode === 'stack' && stackTops) {
+        for (let index = 0; index < scene.cards.length - 1; index += 1) {
+          const card = scene.cards[index];
+          const gap = stackTops[index + 1] - stackTops[index];
+          const cardH = scene.cardHeights?.[index] || 1;
+          const covered = clamp(1 - gap / cardH);
+          const cStr = covered.toFixed(4);
+          const cache = scene.lastCardVals[index];
+          if (cache.c !== cStr) {
+            cache.c = cStr;
+            card.style.setProperty('--c', cStr);
+          }
+        }
       }
 
-      scene.counters.forEach((node) => {
+      for (let i = 0; i < scene.counters.length; i += 1) {
+        const node = scene.counters[i];
         const segment = Number(node.dataset.seg || 0);
         const local = scene.steps ? clamp(progress * scene.steps - segment) : progress;
         const value = Math.round(Number(node.dataset.count) * easeOut(clamp(local / 0.7)));
         const text = formatCount(node, value);
         if (node.textContent !== text) node.textContent = text;
-      });
+      }
 
-      scene.scrubs.forEach((node) => {
+      for (let i = 0; i < scene.scrubs.length; i += 1) {
+        const node = scene.scrubs[i];
         const from = Number(node.dataset.from) || 0;
         const to = Number(node.dataset.to) || 0;
         const value = Math.round(from + (to - from) * target);
         const text = String(value).padStart(Number(node.dataset.pad) || 0, '0');
         if (node.textContent !== text) node.textContent = text;
-      });
+      }
     };
 
     const update = () => {
       frame = null;
 
       const y = window.scrollY;
-      const maxScroll = document.documentElement.scrollHeight - vh;
-      root.style.setProperty('--page-p', maxScroll > 0 ? clamp(y / maxScroll).toFixed(4) : '0');
+      if (!dirtyMeasure && y === lastUpdatedY) return;
+      dirtyMeasure = false;
+      lastUpdatedY = y;
+
+      // FastDOM Read Phase: only measure sticky stack cards when visible in viewport
+      let stackTops = null;
+      if (motion) {
+        for (let i = 0; i < scenes.length; i += 1) {
+          const s = scenes[i];
+          if (s.mode === 'stack' && s.absTop <= y + vh + 120 && s.absBottom >= y - 120) {
+            stackTops = s.cards.map((card) => card.getBoundingClientRect().top);
+            break;
+          }
+        }
+      }
+
+      // FastDOM Write Phase: apply CSS custom properties & data attributes without interleaving layout reads
+      const pageP = maxScroll > 0 ? clamp(y / maxScroll).toFixed(4) : '0';
+      if (pageP !== lastPageP) {
+        lastPageP = pageP;
+        root.style.setProperty('--page-p', pageP);
+      }
 
       if (onScrollRef.current) {
         onScrollRef.current(y);
       }
 
-      const navTheme = probeTheme(40);
-      root.dataset.navTheme = navTheme;
-      root.dataset.railTheme = probeTheme(vh / 2);
+      if (motion) {
+        for (let i = 0; i < scenes.length; i += 1) {
+          const scene = scenes[i];
+          const inView = scene.absTop <= y + vh + 120 && scene.absBottom >= y - 120;
+          if (!inView && scene.settled) continue;
+          updateScene(scene, y, scene.mode === 'stack' ? stackTops : null);
+          scene.settled = !inView;
+        }
+      }
+
+      const navTheme = probeTheme(y + 40);
+      const railTheme = probeTheme(y + vh / 2);
+      if (navTheme !== lastNavTheme) {
+        lastNavTheme = navTheme;
+        root.dataset.navTheme = navTheme;
+      }
+      if (railTheme !== lastRailTheme) {
+        lastRailTheme = railTheme;
+        root.dataset.railTheme = railTheme;
+      }
 
       if (nav) {
         const isPastHero = navTheme === 'dark' || y > 350;
-        nav.dataset.scrolled = String(isPastHero);
-        nav.dataset.pastHero = String(isPastHero);
-        nav.dataset.theme = navTheme;
-        nav.dataset.hidden = 'false';
-        lastY = y;
+        if (isPastHero !== lastIsPastHero || navTheme !== nav.dataset.theme) {
+          lastIsPastHero = isPastHero;
+          nav.dataset.scrolled = String(isPastHero);
+          nav.dataset.pastHero = String(isPastHero);
+          nav.dataset.theme = navTheme;
+          nav.dataset.hidden = 'false';
+        }
       }
 
-      if (motion) {
-        scenes.forEach((scene) => {
-          updateScene(scene);
-        });
-      }
-
+      const midY = y + vh / 2;
       let current = '';
-      for (const chapter of chapters) {
-        const rect = chapter.getBoundingClientRect();
-        if (rect.top <= vh / 2 && rect.bottom > vh / 2) {
+      for (let i = 0; i < chapterRects.length; i += 1) {
+        const chapter = chapterRects[i];
+        if (chapter.top <= midY && chapter.bottom > midY) {
           current = chapter.id;
           break;
         }
@@ -880,6 +996,14 @@ const useScrollytelling = (rootRef, motion, lenisRef, onScrollUpdate) => {
       if (frame === null) frame = requestAnimationFrame(update);
     };
 
+    const onLenisScroll = () => {
+      if (frame !== null) {
+        cancelAnimationFrame(frame);
+        frame = null;
+      }
+      update();
+    };
+
     const onResize = () => {
       const widthChanged = window.innerWidth !== vw;
       const heightJump = Math.abs(window.innerHeight - vh) > 150;
@@ -896,30 +1020,22 @@ const useScrollytelling = (rootRef, motion, lenisRef, onScrollUpdate) => {
     measure();
     update();
 
-    let lenis = null;
-    let rafId = null;
+    let attachedLenis = null;
+    const attachLenis = (instance) => {
+      if (!instance || !motion || attachedLenis === instance) return;
+      if (attachedLenis) attachedLenis.off('scroll', onLenisScroll);
+      attachedLenis = instance;
+      if (lenisRef) lenisRef.current = instance;
+      instance.on('scroll', onLenisScroll);
+      instance.resize();
+    };
 
-    if (motion && typeof window !== 'undefined') {
-      lenis = new Lenis({
-        lerp: 0.065,
-        duration: 1.6,
-        smoothWheel: true,
-        wheelMultiplier: 0.72,
-        touchMultiplier: 1.15,
-        orientation: 'vertical',
-      });
-      if (lenisRef) lenisRef.current = lenis;
-
-      const runRaf = (time) => {
-        if (!alive) return;
-        lenis.raf(time);
-        rafId = requestAnimationFrame(runRaf);
-      };
-      rafId = requestAnimationFrame(runRaf);
-
-      lenis.on('scroll', schedule);
+    if (typeof window !== 'undefined' && window.__dkLenis) {
+      attachLenis(window.__dkLenis);
     }
+    const onLenisReady = (event) => attachLenis(event.detail);
 
+    window.addEventListener('dk-lenis-ready', onLenisReady);
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', onResize);
 
@@ -936,11 +1052,10 @@ const useScrollytelling = (rootRef, motion, lenisRef, onScrollUpdate) => {
 
     return () => {
       alive = false;
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      if (lenis) {
-        lenis.destroy();
-        if (lenisRef) lenisRef.current = null;
+      if (attachedLenis) {
+        attachedLenis.off('scroll', onLenisScroll);
       }
+      window.removeEventListener('dk-lenis-ready', onLenisReady);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', onResize);
       if (observer) observer.disconnect();
@@ -994,12 +1109,23 @@ const Landing = () => {
 
   const rootRef = useRef(null);
   const splashRef = useRef(null);
-  const lenisRef = useRef(null);
+  const lenisRef = useRef(typeof window !== 'undefined' ? window.__dkLenis || null : null);
   const loaderCountRef = useRef(null);
   const loaderBarRef = useRef(null);
 
   const reducedMotion = useReducedMotion();
   const motion = !reducedMotion;
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.__dkLenis) {
+      lenisRef.current = window.__dkLenis;
+    }
+    const syncLenis = (event) => {
+      lenisRef.current = event.detail || null;
+    };
+    window.addEventListener('dk-lenis-ready', syncLenis);
+    return () => window.removeEventListener('dk-lenis-ready', syncLenis);
+  }, []);
 
   const [loaded, setLoaded] = useState(() => {
     if (prefersReducedMotion()) return true;
@@ -1030,18 +1156,25 @@ const Landing = () => {
   const portalPath = !isAuthed ? '/login' : isAdmin ? '/admin/dashboard' : '/user/home';
   const portalLabel = !isAuthed ? 'Sign In' : isAdmin ? 'Open Admin Portal' : 'Open Member Portal';
 
-  useScrollytelling(rootRef, motion, lenisRef, (y) => setShowScrollTop(y > 350));
+  const prevScrollTopRef = useRef(false);
+  useScrollytelling(rootRef, motion, lenisRef, (y) => {
+    const next = y > 350;
+    if (prevScrollTopRef.current !== next) {
+      prevScrollTopRef.current = next;
+      setShowScrollTop(next);
+    }
+  });
 
   const goToSection = (id) => {
     setMenuOpen(false);
     if (lenisRef.current && motion) {
       if (id === 'top') {
-        lenisRef.current.scrollTo(0, { duration: 1.8 });
+        lenisRef.current.scrollTo(0, { duration: 3.4 });
         return;
       }
       const target = document.getElementById(id);
       if (target) {
-        lenisRef.current.scrollTo(target, { offset: -70, duration: 1.8 });
+        lenisRef.current.scrollTo(target, { offset: -70, duration: 3.4 });
         return;
       }
     }
@@ -1055,7 +1188,7 @@ const Landing = () => {
     const targetP = ((index + 0.35) / STATS.length) * 0.90;
     const targetY = statsEl.offsetTop + targetP * travel;
     if (lenisRef.current && motion) {
-      lenisRef.current.scrollTo(targetY, { duration: 1.4 });
+      lenisRef.current.scrollTo(targetY, { duration: 3.2 });
     } else {
       window.scrollTo({ top: targetY, behavior: 'smooth' });
     }
@@ -1091,7 +1224,7 @@ const Landing = () => {
       ZoomGoldenRangoli,
       ZoomRangoliGoldWhite,
       ZoomRangoliGold,
-      southIndianRealHero,
+      dkChitHeroBusiness,
     ];
 
     assets.forEach((src) => {
@@ -1162,8 +1295,10 @@ const Landing = () => {
     if (!menuOpen) return undefined;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    lenisRef.current?.stop();
     return () => {
       document.body.style.overflow = previousOverflow;
+      lenisRef.current?.start();
     };
   }, [menuOpen]);
 
@@ -1458,7 +1593,7 @@ const Landing = () => {
                   src={photoUrl(PHOTO.hero, 1800)}
                   srcSet={photoSet(PHOTO.hero, [900, 1400, 1800, 2400])}
                   sizes="100vw"
-                  alt="A wealthy, distinguished South Indian Tamil family in traditional silk attire"
+                  alt="Distinguished Tamil family and young entrepreneur reviewing a chit fund ledger inside a sunlit Chettinad heritage parlor with a brass Kuthuvilakku lamp"
                   width="1800"
                   height="1350"
                   decoding="async"
@@ -1762,6 +1897,7 @@ const Landing = () => {
                     alt={chapter.alt}
                     width="1000"
                     height="1250"
+                    loading="lazy"
                     decoding="async"
                     fetchPriority="low"
                   />
