@@ -11,7 +11,7 @@ import {
   Settings, UserCog, MapPin, Plus, Ban, Key, Layers, Lock, Unlock,
   Landmark, ShieldCheck, Users, ShieldAlert, Map, FileText, HelpCircle,
   Bell, Search, ChevronRight, UserPlus, Info, CheckCircle2, AlertCircle, Globe,
-  Calculator
+  Calculator, Coins
 } from 'lucide-react';
 
 
@@ -85,7 +85,6 @@ const USER_NAV_GROUPS = [
     title: 'FINANCIAL STATEMENTS',
     items: [
       { id: 'portfolio', to: '/user/portfolio', label: 'Investments & Plans', Icon: BarChart3 },
-      { id: 'finance', to: '/user/finance', label: 'Financial Statements', Icon: Layers },
     ]
   },
   {
@@ -99,6 +98,12 @@ const USER_NAV_GROUPS = [
     title: 'MY ACCOUNT',
     items: [
       { id: 'profile', to: '/user/profile', label: 'Profile Settings', Icon: UserIcon },
+    ]
+  },
+  {
+    title: 'FINANCE DIVISION',
+    items: [
+      { id: 'finance', to: '/user/finance', label: 'Smart Finance & Loans', Icon: Coins },
     ]
   }
 ];
@@ -159,7 +164,7 @@ const PAGE_TITLES = {
   '/user/join-group': 'Join Chit Group',
   '/user/group-card': 'Member Chit Card',
   '/user/auction': 'Live Auction Bidding',
-  '/user/finance': 'Financial Statements',
+  '/user/finance': 'DK Smart Finance',
   '/user/profile/account-details': 'Account Details',
   '/user/profile/nominee-details': 'Nominee Details',
   '/user/profile/security-permission': 'Security & Lock PIN',
@@ -554,7 +559,7 @@ const DefaultSidebar = () => {
       {/* MAIN VIEWPORT */}
       <main className="admin-viewport">
         {/* TOP COMMAND HEADER */}
-        <header className={`admin-topbar ${isAdmin ? '' : 'admin-topbar-member'}`}>
+        <header className="admin-topbar">
           <div className="admin-topbar-left">
             <button
               type="button"
@@ -568,7 +573,6 @@ const DefaultSidebar = () => {
             </button>
 
             <div className="admin-breadcrumb-area">
-              {!isAdmin && <span className="member-topbar-kicker">MEMBER PORTAL</span>}
               {subpageParent && (
                 <nav className="admin-subpage-crumb" aria-label="Breadcrumb">
                   <button

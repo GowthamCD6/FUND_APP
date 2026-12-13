@@ -1,18 +1,25 @@
 import React, { useState } from 'react';
 import Lottie from 'lottie-react';
+import { useAuth } from '../../../context/AuthContext.jsx';
 import financeAnimation from '../../../animation/Finance.json';
-
-const LottieComponent = Lottie.default || Lottie;
+import personalFinanceImg from '../../../assets/Finance/personal-finance.png';
+import shopFinanceImg from '../../../assets/Finance/shop-finance.png';
+import approvalFinanceImg from '../../../assets/Finance/approval-finance.png';
+import secureFinanceImg from '../../../assets/Finance/secure-finance.png';
+import paperworkFinanceImg from '../../../assets/Finance/papperwork-finance.jpeg';
+import supportFinanceImg from '../../../assets/Finance/support-finance.jpeg';
 import {
-  Coins, Briefcase, UserCheck, ShieldCheck, Zap, Headphones,
+  Coins, Briefcase, UserCheck, ShieldCheck, Headphones,
   CheckCircle2, ChevronDown, ChevronUp, Phone, Mail, Clock,
-  ArrowRight, X, Sparkles, FileText, Calculator, Landmark,
-  HelpCircle, Check
+  ArrowRight, X, Sparkles, Calculator, HelpCircle, Check,
+  ChevronRight, AlertCircle, Building2
 } from 'lucide-react';
 import './Finance.css';
 
+const LottieComponent = Lottie.default || Lottie;
+
 const formatINR = (amt) => {
-  if (amt == null || amt === '' || isNaN(Number(amt))) return '₹0';
+  if (amt == null || amt === '' || Number.isNaN(Number(amt))) return '₹0';
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
     currency: 'INR',
@@ -20,24 +27,142 @@ const formatINR = (amt) => {
   }).format(Number(amt));
 };
 
+const QUICK_AMOUNTS = [25000, 50000, 100000, 250000, 500000];
+
+const LOAN_PRODUCTS = [
+  {
+    id: 'personal',
+    badge: 'POPULAR · INDIVIDUALS',
+    title: 'Personal Credit Loan',
+    rate: '25%',
+    rateNote: 'Flat service charge',
+    defaultTenure: '10',
+    limitText: '₹10,000 – ₹2,00,000',
+    tenureText: '10 Weeks (Weekends)',
+    image: personalFinanceImg,
+    desc: 'Flexible short-term liquidity for family, medical, education, and household needs with predictable weekend installments.',
+    points: [
+      'Fixed weekly dues collected every weekend',
+      'Disbursement within 24–48 business hours',
+      'Zero penalty on early closure or prepayment'
+    ],
+    ctaLabel: 'Apply for Personal Loan'
+  },
+  {
+    id: 'shopkeeper',
+    badge: 'MERCHANTS & RETAILERS',
+    title: 'Shopkeeper Working Capital',
+    rate: '25%',
+    rateNote: 'Flat service charge',
+    defaultTenure: '100',
+    limitText: '₹25,000 – ₹5,00,000',
+    tenureText: '100 Days (Daily)',
+    image: shopFinanceImg,
+    featured: true,
+    desc: 'High-frequency daily micro-installment business credit aligned around store sales cash flow and restocking cycles.',
+    points: [
+      'Minimal daily collections over 100 days',
+      'Instant top-up facility on regular repayment',
+      'No inventory, property, or asset collateral'
+    ],
+    ctaLabel: 'Apply for Business Capital'
+  }
+];
+
+const SCHEDULE_MODELS = [
+  {
+    id: 'shopkeeper',
+    title: 'Shopkeeper Accounts',
+    pill: '100-Day Daily Collection',
+    shortDesc: 'Daily collections tailored for continuous business cash flow.',
+    image: shopFinanceImg,
+    modalTitle: 'Shopkeeper Plan (100 Days)',
+    modalMessage:
+      'For our shopkeeper members, the repayment structure requires a fixed daily contribution over a strictly maintained 100-day schedule. This daily collection model remains constant regardless of your total borrowed amount, ensuring a predictable and stress-free repayment process that aligns with your daily sales.'
+  },
+  {
+    id: 'personal',
+    title: 'Personal Accounts',
+    pill: '10-Week Weekend Collection',
+    shortDesc: 'Convenient weekly collections scheduled for every weekend.',
+    image: personalFinanceImg,
+    modalTitle: 'Personal User Plan (10 Weeks)',
+    modalMessage:
+      'For personal loan users, the repayment is structured as a fixed weekly payment collected every weekend over a standard 10-week period. This straightforward weekend schedule is applied independently of the principal loan amount, providing a flexible and easily manageable plan for salaried households and individuals.'
+  }
+];
+
+const BENEFITS = [
+  {
+    image: approvalFinanceImg,
+    isPhoto: false,
+    title: 'Swift Approvals',
+    desc: 'Priority verification with funds disbursed rapidly within 24 to 48 hours.'
+  },
+  {
+    image: secureFinanceImg,
+    isPhoto: false,
+    title: 'Secure & Reliable',
+    desc: 'Enterprise-grade account safety backed by audited digital payment ledgers.'
+  },
+  {
+    image: paperworkFinanceImg,
+    isPhoto: true,
+    title: 'Zero Paperwork',
+    desc: 'Streamlined 100% digital evaluation for registered DK Chit Fund members.'
+  },
+  {
+    image: supportFinanceImg,
+    isPhoto: true,
+    title: 'Dedicated Support',
+    desc: 'Round-the-clock assistance directly from our branch finance executives.'
+  }
+];
+
+const FAQS = [
+  {
+    q: 'How to contact the financier or branch executive?',
+    a: 'You can reach our finance team directly by clicking "Financier Hotline" above, opening any Collection Schedule card and choosing "Call Financier", or calling +91 98765 43210.'
+  },
+  {
+    q: 'How do I apply for a Personal or Shopkeeper loan?',
+    a: 'Select either Personal Credit Loan or Shopkeeper Working Capital above, adjust your preferred amount in the calculator, and submit the quick application form. Our loan executive will reach out to confirm eligibility.'
+  },
+  {
+    q: 'How fast is loan approval and disbursal?',
+    a: 'Our fast-track digital evaluation approves most eligible applications within 24 to 48 hours. Some larger business credit requests may take up to 3 business days.'
+  },
+  {
+    q: 'Are there any prepayment or foreclosure penalties?',
+    a: 'Zero prepayment penalty! Sri Periyanayagi Amman Finance lets you close or prepay your balance ahead of schedule without any extra charges.'
+  },
+  {
+    q: 'Is DK Finance separate from my monthly Chit Groups?',
+    a: 'Yes. DK Smart Finance is our sister lending and working-capital division operating alongside DK Chit Funds. Active chit members can hold loans independently as long as dues remain current.'
+  }
+];
+
 const Finance = () => {
-  const [expandedFAQ, setExpandedFAQ] = useState(null);
+  const { user } = useAuth();
+  const [expandedFAQ, setExpandedFAQ] = useState(0);
   const [applyModal, setApplyModal] = useState({ isOpen: false, product: null });
   const [supportModal, setSupportModal] = useState(false);
-  const [infoModal, setInfoModal] = useState({ isOpen: false, title: '', message: '' });
+  const [scheduleModal, setScheduleModal] = useState({ isOpen: false, title: '', message: '' });
 
-  // Interactive Live Calculator on page
+  // Interactive Live Calculator state
   const [calcAmount, setCalcAmount] = useState(50000);
   const [calcType, setCalcType] = useState('personal'); // 'personal' (10 weeks) | 'shopkeeper' (100 days)
 
-  // Form State
+  // Application Form State
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
     amount: '50000',
-    tenureType: 'personal',
+    tenureType: 'personal'
   });
-  const [submitted, setSubmitted] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitSuccess, setSubmitSuccess] = useState(false);
 
   const toggleFAQ = (index) => {
     setExpandedFAQ(expandedFAQ === index ? null : index);
@@ -45,23 +170,51 @@ const Finance = () => {
 
   const handleApply = (product) => {
     const tenure = product?.defaultTenure === '100' ? 'shopkeeper' : 'personal';
-    setFormData(prev => ({
-      ...prev,
+    const rawPhone = String(user?.phone || '').replace(/\D/g, '').slice(-10);
+    setFormData({
+      name: user?.name || '',
+      phone: rawPhone,
       amount: String(calcAmount || 50000),
       tenureType: tenure
-    }));
+    });
+    setFormError('');
+    setSubmitSuccess(false);
+    setSubmitting(false);
     setApplyModal({ isOpen: true, product });
-    setSubmitted(false);
+  };
+
+  const closeApplyModal = () => {
+    setApplyModal({ isOpen: false, product: null });
+    setFormError('');
+    setSubmitSuccess(false);
+    setSubmitting(false);
   };
 
   const handleSubmitApplication = (e) => {
     e.preventDefault();
-    setSubmitted(true);
+    const cleanName = formData.name.trim();
+    const cleanPhone = formData.phone.replace(/\D/g, '');
+    const numericAmount = Number(formData.amount);
+
+    if (!cleanName) {
+      setFormError('Please enter your full name.');
+      return;
+    }
+    if (cleanPhone.length !== 10) {
+      setFormError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (!numericAmount || numericAmount < 10000 || numericAmount > 500000) {
+      setFormError('Requested amount must be between ₹10,000 and ₹5,00,000.');
+      return;
+    }
+
+    setFormError('');
+    setSubmitting(true);
     setTimeout(() => {
-      setApplyModal({ isOpen: false, product: null });
-      setSubmitted(false);
-      alert('Application Received! Our loan executive will contact you shortly.');
-    }, 1200);
+      setSubmitting(false);
+      setSubmitSuccess(true);
+    }, 500);
   };
 
   // Calculator Estimates
@@ -70,30 +223,40 @@ const Finance = () => {
   const calcInstallment = Math.round(calcTotalRepay / calcTenureCount);
   const calcUnitLabel = calcType === 'shopkeeper' ? 'day' : 'week';
 
+  // Modal Form Estimates
+  const modalAmt = Number(formData.amount) || 0;
+  const modalTotal = Math.round(modalAmt * 1.25);
+  const modalCycles = formData.tenureType === 'shopkeeper' ? 100 : 10;
+  const modalUnit = formData.tenureType === 'shopkeeper' ? 'day' : 'week';
+  const modalInstallment = modalAmt > 0 ? Math.round(modalTotal / modalCycles) : 0;
+
   return (
     <div className="fin-container">
-      {/* ── 1. Hero Overview Banner with Animation ── */}
-      <div className="fin-hero-banner">
+      {/* ── 1. Sister-Business Executive Hero Banner ── */}
+      <section className="fin-hero-banner">
         <div className="fin-hero-content">
           <div className="fin-hero-tag">
-            <Sparkles size={13} color="#F4D88C" />
-            <span>Sri Periyanayagi Amman Micro-Credit</span>
+            <Sparkles size={13} color="#F4E4B7" />
+            <span>Sister Business Division · Sri Periyanayagi Amman Finance</span>
           </div>
+
           <h1 className="fin-hero-title">
-            Working Capital & Flexible Personal Finance
+            Smart Micro-Finance &amp; Working Capital Loans
           </h1>
+
           <p className="fin-hero-desc">
-            Direct institutional micro-finance designed for shopkeepers and enrolled chit members.
-            Instant digital evaluation, transparent daily or weekly collections, and zero pre-closure charges.
+            Our dedicated personal &amp; merchant lending arm built alongside DK Chit Funds—offering
+            instant digital evaluation, transparent 100-day daily or 10-week weekend collections, and
+            zero pre-closure charges.
           </p>
 
           <div className="fin-hero-actions">
             <button
               type="button"
               className="fin-btn-primary"
-              onClick={() => handleApply({ title: 'Personal Loan', defaultTenure: '10' })}
+              onClick={() => handleApply({ title: 'Personal Credit Loan', defaultTenure: '10' })}
             >
-              Apply for Loan
+              <span>Apply for Loan</span>
               <ArrowRight size={15} />
             </button>
             <button
@@ -102,37 +265,135 @@ const Finance = () => {
               onClick={() => setSupportModal(true)}
             >
               <Phone size={14} />
-              Financier Hotline
+              <span>Financier Hotline</span>
             </button>
           </div>
         </div>
 
-        <div className="fin-hero-animation-wrap">
-          <LottieComponent
-            animationData={financeAnimation}
-            loop={true}
-            autoplay={true}
-            style={{ width: '100%', height: '100%', maxHeight: 220 }}
-          />
+        <div className="fin-hero-visual">
+          <div className="fin-hero-animation-wrap">
+            <LottieComponent
+              animationData={financeAnimation}
+              loop
+              autoplay
+              style={{ width: '100%', height: '100%' }}
+            />
+          </div>
         </div>
-      </div>
 
-      {/* ── 2. Interactive Live EMI Calculator ── */}
-      <div className="fin-section-card">
+        {/* Division Trust Bar */}
+        <div className="fin-hero-stats">
+          <div className="fin-hero-stat">
+            <span className="fin-hero-stat-val">24–48 Hrs</span>
+            <span className="fin-hero-stat-label">Priority Approval</span>
+          </div>
+          <div className="fin-hero-stat">
+            <span className="fin-hero-stat-val">100 Days / 10 Wks</span>
+            <span className="fin-hero-stat-label">Structured Schedules</span>
+          </div>
+          <div className="fin-hero-stat">
+            <span className="fin-hero-stat-val">₹10K – ₹5L</span>
+            <span className="fin-hero-stat-label">Credit Facility Range</span>
+          </div>
+          <div className="fin-hero-stat">
+            <span className="fin-hero-stat-val">Zero Fees</span>
+            <span className="fin-hero-stat-label">Early Pre-Closure</span>
+          </div>
+        </div>
+      </section>
+
+      {/* ── 2. Tailored Loan Products (Mobile App Showcase) ── */}
+      <section className="fin-section-wrap">
+        <div className="fin-section-head">
+          <div>
+            <h2 className="fin-section-title">
+              <Coins size={18} color="#1B3322" />
+              <span>Loan Products</span>
+            </h2>
+            <p className="fin-section-sub">
+              Choose the credit facility designed for your household or retail business cash flow
+            </p>
+          </div>
+          <span className="fin-division-pill">
+            <Building2 size={13} />
+            <span>DK Finance Division</span>
+          </span>
+        </div>
+
+        <div className="fin-products-grid">
+          {LOAN_PRODUCTS.map((prod) => (
+            <div
+              key={prod.id}
+              className={`fin-product-card${prod.featured ? ' highlight' : ''}`}
+            >
+              <div>
+                <div className="fin-prod-top">
+                  <div className="fin-prod-art-box">
+                    <img src={prod.image} alt={prod.title} className="fin-prod-art-img" />
+                  </div>
+                  <div className="fin-prod-heading">
+                    <span className={`fin-prod-badge${prod.featured ? ' forest' : ''}`}>
+                      {prod.badge}
+                    </span>
+                    <h3 className="fin-prod-title">{prod.title}</h3>
+                  </div>
+                  <div className="fin-prod-rate-box">
+                    <span className="fin-prod-rate">{prod.rate}</span>
+                    <span className="fin-prod-rate-sub">{prod.rateNote}</span>
+                  </div>
+                </div>
+
+                <p className="fin-prod-desc">{prod.desc}</p>
+
+                <div className="fin-prod-specs">
+                  <div className="fin-spec-col">
+                    <span className="fin-spec-label">Credit Limit</span>
+                    <strong className="fin-spec-val">{prod.limitText}</strong>
+                  </div>
+                  <div className="fin-spec-col end">
+                    <span className="fin-spec-label">Collection Cycle</span>
+                    <strong className="fin-spec-val">{prod.tenureText}</strong>
+                  </div>
+                </div>
+
+                <ul className="fin-prod-checklist">
+                  {prod.points.map((pt, i) => (
+                    <li key={i}>
+                      <Check size={14} color="#2E7D32" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                className={`fin-btn-prod-apply${prod.featured ? ' solid' : ''}`}
+                onClick={() => handleApply(prod)}
+              >
+                <span>{prod.ctaLabel}</span>
+                <ArrowRight size={14} />
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ── 3. Interactive Live Repayment Estimator ── */}
+      <section className="fin-section-card">
         <div className="fin-card-header">
-          <div className="fin-card-icon-wrap emerald">
+          <div className="fin-card-icon-wrap">
             <Calculator size={20} />
           </div>
           <div>
             <h2 className="fin-card-title">Instant Repayment Estimator</h2>
             <p className="fin-card-sub">
-              Slide to adjust your desired loan amount and toggle tenure between Personal (Weekly) and Business (Daily)
+              Adjust your required amount and toggle between Personal (10 Weeks) and Shopkeeper (100 Days) plans
             </p>
           </div>
         </div>
 
         <div className="fin-calc-grid">
-          {/* Controls Side */}
           <div className="fin-calc-controls">
             <div className="fin-calc-group">
               <div className="fin-calc-label-row">
@@ -155,6 +416,18 @@ const Finance = () => {
                 <span>₹2,50,000</span>
                 <span>₹5,00,000</span>
               </div>
+              <div className="fin-preset-row">
+                {QUICK_AMOUNTS.map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    onClick={() => setCalcAmount(amt)}
+                    className={`fin-preset-chip${calcAmount === amt ? ' active' : ''}`}
+                  >
+                    {amt >= 100000 ? `₹${amt / 100000}L` : `₹${amt / 1000}K`}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="fin-calc-group">
@@ -162,7 +435,7 @@ const Finance = () => {
               <div className="fin-type-toggles">
                 <button
                   type="button"
-                  className={`fin-type-btn ${calcType === 'personal' ? 'active' : ''}`}
+                  className={`fin-type-btn${calcType === 'personal' ? ' active' : ''}`}
                   onClick={() => setCalcType('personal')}
                 >
                   <UserCheck size={16} />
@@ -170,7 +443,7 @@ const Finance = () => {
                 </button>
                 <button
                   type="button"
-                  className={`fin-type-btn ${calcType === 'shopkeeper' ? 'active' : ''}`}
+                  className={`fin-type-btn${calcType === 'shopkeeper' ? ' active' : ''}`}
                   onClick={() => setCalcType('shopkeeper')}
                 >
                   <Briefcase size={16} />
@@ -180,7 +453,6 @@ const Finance = () => {
             </div>
           </div>
 
-          {/* Result Card Side */}
           <div className="fin-calc-summary">
             <div className="fin-summary-header">
               <span className="fin-summary-kicker">ESTIMATED INSTALLMENT</span>
@@ -194,421 +466,409 @@ const Finance = () => {
 
             <div className="fin-summary-breakdown">
               <div className="fin-breakdown-row">
-                <span>Principal Disbursal:</span>
+                <span>Principal Disbursal</span>
                 <strong>{formatINR(calcAmount)}</strong>
               </div>
               <div className="fin-breakdown-row">
-                <span>Estimated flat charge:</span>
-                <strong className="text-emerald">25% of principal</strong>
+                <span>Flat Service Charge</span>
+                <strong className="text-forest">25% ({formatINR(calcTotalRepay - calcAmount)})</strong>
               </div>
-              <div className="fin-breakdown-row">
-                <span>Total Repayment Amount:</span>
+              <div className="fin-breakdown-row total">
+                <span>Total Repayment</span>
                 <strong>{formatINR(calcTotalRepay)}</strong>
               </div>
             </div>
 
             <p className="fin-summary-disclaimer">
-              Estimate only. Final repayment terms are confirmed during application review.
+              Indicative calculation only. Final sanction terms are confirmed during approval review.
             </p>
 
             <button
               type="button"
               className="fin-btn-calc-apply"
-              onClick={() => handleApply({
-                title: calcType === 'shopkeeper' ? 'Shopkeeper Business Loan' : 'Personal Loan',
-                defaultTenure: calcType === 'shopkeeper' ? '100' : '10'
-              })}
+              onClick={() =>
+                handleApply({
+                  title: calcType === 'shopkeeper' ? 'Shopkeeper Working Capital' : 'Personal Credit Loan',
+                  defaultTenure: calcType === 'shopkeeper' ? '100' : '10'
+                })
+              }
             >
-              Apply with This Calculation <ArrowRight size={14} />
+              <span>Apply with This Calculation</span>
+              <ArrowRight size={14} />
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* ── 3. Loan Products (2 Side-by-Side Cards) ── */}
-      <div className="fin-section-wrap">
-        <h2 className="fin-section-title">
-          <Coins size={18} color="#2E7D32" />
-          <span>Tailored Credit Facilities</span>
-        </h2>
-
-        <div className="fin-products-grid">
-          {/* Product 1: Personal Loan */}
-          <div className="fin-product-card">
-            <div className="fin-prod-top">
-              <div className="fin-prod-icon-box blue">
-                <UserCheck size={22} />
-              </div>
-              <div>
-                <span className="fin-prod-badge blue">Salaried & Households</span>
-                <h3 className="fin-prod-title">Personal Credit Loan</h3>
-              </div>
-            </div>
-
-            <p className="fin-prod-desc">
-              Short-term liquidity for medical, festive, family, and home needs with convenient weekend installments.
+      {/* ── 4. Collection Schedules (Referencing Mobile Collection Cards) ── */}
+      <section className="fin-section-wrap">
+        <div className="fin-section-head">
+          <div>
+            <h2 className="fin-section-title">
+              <Clock size={18} color="#1B3322" />
+              <span>Collection Schedule</span>
+            </h2>
+            <p className="fin-section-sub">
+              Tap a schedule below to review complete repayment rules or connect directly with our financier
             </p>
-
-            <div className="fin-prod-specs">
-              <div className="fin-spec-col">
-                <span className="fin-spec-label">Loan Limit</span>
-                <strong className="fin-spec-val">₹10K - ₹2,00,000</strong>
-              </div>
-              <div className="fin-spec-col end">
-                <span className="fin-spec-label">Tenure</span>
-                <strong className="fin-spec-val">10 Weeks</strong>
-              </div>
-            </div>
-
-            <ul className="fin-prod-checklist">
-              <li><Check size={14} color="#2E7D32" /> Weekly weekend collection cycles</li>
-              <li><Check size={14} color="#2E7D32" /> Instant disbursement within 24 hours</li>
-              <li><Check size={14} color="#2E7D32" /> Zero penalty on early foreclosure</li>
-            </ul>
-
-            <button
-              type="button"
-              className="fin-btn-prod-apply"
-              onClick={() => handleApply({ title: 'Personal Credit Loan', defaultTenure: '10' })}
-            >
-              Apply for Personal Credit
-            </button>
           </div>
-
-          {/* Product 2: Shopkeeper Business Loan */}
-          <div className="fin-product-card highlight">
-            <div className="fin-prod-top">
-              <div className="fin-prod-icon-box green">
-                <Briefcase size={22} />
-              </div>
-              <div>
-                <span className="fin-prod-badge green">Retailers & Shops</span>
-                <h3 className="fin-prod-title">Shopkeeper Working Capital</h3>
-              </div>
-            </div>
-
-            <p className="fin-prod-desc">
-              Daily micro-installment finance structured specifically around daily store sales cash flows.
-            </p>
-
-            <div className="fin-prod-specs">
-              <div className="fin-spec-col">
-                <span className="fin-spec-label">Loan Limit</span>
-                <strong className="fin-spec-val">₹25K - ₹5,00,000</strong>
-              </div>
-              <div className="fin-spec-col end">
-                <span className="fin-spec-label">Tenure</span>
-                <strong className="fin-spec-val">100 Days</strong>
-              </div>
-            </div>
-
-            <ul className="fin-prod-checklist">
-              <li><Check size={14} color="#2E7D32" /> Daily doorstep / UPI micro-dues</li>
-              <li><Check size={14} color="#2E7D32" /> Immediate top-up on regular repayment</li>
-              <li><Check size={14} color="#2E7D32" /> No stock or asset hypothecation</li>
-            </ul>
-
-            <button
-              type="button"
-              className="fin-btn-prod-apply green"
-              onClick={() => handleApply({ title: 'Shopkeeper Working Capital', defaultTenure: '100' })}
-            >
-              Apply for Working Capital
-            </button>
-          </div>
+          <span className="fin-important-badge">IMPORTANT</span>
         </div>
-      </div>
-
-      {/* ── 4. Structured Collection Schedules ── */}
-      <div className="fin-section-wrap">
-        <h2 className="fin-section-title">
-          <Clock size={18} color="#2E7D32" />
-          <span>Transparent Collection Schedules</span>
-        </h2>
 
         <div className="fin-schedules-grid">
-          <div
-            className="fin-sched-card"
-            onClick={() =>
-              setInfoModal({
-                isOpen: true,
-                title: 'Shopkeeper Daily Collection Model',
-                message:
-                  'For shopkeeper accounts, collections are conducted daily over a structured 100-day schedule. This model aligns seamlessly with daily retail cash flows, keeping repayments minimal, predictable, and manageable without impacting running inventory funds.',
-              })
-            }
-          >
-            <div className="fin-sched-icon green">
-              <Briefcase size={22} />
-            </div>
-            <div className="fin-sched-info">
-              <h3 className="fin-sched-title">Shopkeeper Daily Account</h3>
-              <p className="fin-sched-desc">
-                Daily micro-collections tailored for continuous retail business cash flows across a 100-day tenure.
-              </p>
-              <span className="fin-sched-pill green">100 Days • Daily Dues (Tap to learn more)</span>
-            </div>
-          </div>
+          {SCHEDULE_MODELS.map((sched) => (
+            <button
+              key={sched.id}
+              type="button"
+              className="fin-sched-card"
+              onClick={() =>
+                setScheduleModal({
+                  isOpen: true,
+                  title: sched.modalTitle,
+                  message: sched.modalMessage
+                })
+              }
+            >
+              <div className="fin-sched-art">
+                <img src={sched.image} alt={sched.title} />
+              </div>
+              <div className="fin-sched-info">
+                <span className="fin-sched-pill">{sched.pill}</span>
+                <h3 className="fin-sched-title">{sched.title}</h3>
+                <p className="fin-sched-desc">{sched.shortDesc}</p>
+              </div>
+              <ChevronRight size={18} className="fin-sched-chevron" />
+            </button>
+          ))}
+        </div>
+      </section>
 
-          <div
-            className="fin-sched-card"
-            onClick={() =>
-              setInfoModal({
-                isOpen: true,
-                title: 'Personal Weekend Collection Model',
-                message:
-                  'For personal loan members, payments are collected on weekends across a 10-week schedule. This gives salaried individuals and households ample buffer to manage their monthly dues comfortably.',
-              })
-            }
-          >
-            <div className="fin-sched-icon blue">
-              <UserCheck size={22} />
-            </div>
-            <div className="fin-sched-info">
-              <h3 className="fin-sched-title">Personal Weekend Account</h3>
-              <p className="fin-sched-desc">
-                Convenient weekly collections scheduled on weekends across a structured 10-week tenure.
-              </p>
-              <span className="fin-sched-pill blue">10 Weeks • Weekend Dues (Tap to learn more)</span>
-            </div>
+      {/* ── 5. Why DK Finance? (4 Cards with Mobile Illustrations) ── */}
+      <section className="fin-section-wrap">
+        <div className="fin-section-head">
+          <div>
+            <h2 className="fin-section-title">
+              <ShieldCheck size={18} color="#1B3322" />
+              <span>Why DK Finance?</span>
+            </h2>
+            <p className="fin-section-sub">
+              Built for community merchants and families with fast turnaround and transparent ledgers
+            </p>
           </div>
         </div>
-      </div>
-
-      {/* ── 5. Trust & Benefits Grid ── */}
-      <div className="fin-section-wrap">
-        <h2 className="fin-section-title">
-          <ShieldCheck size={18} color="#2E7D32" />
-          <span>Why Choose DK Finance?</span>
-        </h2>
 
         <div className="fin-benefits-grid">
-          <div className="fin-benefit-card">
-            <div className="fin-benefit-icon amber">
-              <Zap size={20} />
-            </div>
-            <h4 className="fin-benefit-title">Swift Approvals</h4>
-            <p className="fin-benefit-desc">Disbursements processed within 24 to 48 business hours.</p>
-          </div>
-
-          <div className="fin-benefit-card">
-            <div className="fin-benefit-icon green">
-              <ShieldCheck size={20} />
-            </div>
-            <h4 className="fin-benefit-title">Transparent Ledger</h4>
-            <p className="fin-benefit-desc">Audited accounting with automated SMS and app receipts.</p>
-          </div>
-
-          <div className="fin-benefit-card">
-            <div className="fin-benefit-icon purple">
-              <FileText size={20} />
-            </div>
-            <h4 className="fin-benefit-title">Zero Paperwork</h4>
-            <p className="fin-benefit-desc">100% digital KYC verification linking Aadhaar and PAN.</p>
-          </div>
-
-          <div className="fin-benefit-card">
-            <div className="fin-benefit-icon pink">
-              <Headphones size={20} />
-            </div>
-            <h4 className="fin-benefit-title">Dedicated Support</h4>
-            <p className="fin-benefit-desc">Direct hotline assistance from verified community field agents.</p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── 6. FAQ Accordion ── */}
-      <div className="fin-section-wrap">
-        <h2 className="fin-section-title">
-          <HelpCircle size={18} color="#2E7D32" />
-          <span>Frequently Asked Questions</span>
-        </h2>
-
-        <div className="fin-faq-list">
-          {[
-            {
-              q: 'How do I contact the financier or collection executive?',
-              a: 'You can tap the "Financier Hotline" button above or reach our central office directly via phone at +91 98765 43210 or email at support@dkfinance.com.',
-            },
-            {
-              q: 'How fast is loan approval and disbursement?',
-              a: 'Existing chit fund members in good standing are pre-approved and receive payouts within 24 to 48 hours directly into their linked bank accounts.',
-            },
-            {
-              q: 'Are there any hidden fees or foreclosure penalties?',
-              a: 'None! Sri Periyanayagi Amman Finance operates with 100% transparency. You may close or prepay your loan ahead of schedule with zero penalties.',
-            },
-            {
-              q: 'Can I participate in chit auctions while having an active loan?',
-              a: 'Yes, as long as your monthly chit contribution and loan installments are kept up to date.',
-            },
-          ].map((item, idx) => (
-            <div key={idx} className="fin-faq-item">
-              <button
-                type="button"
-                className="fin-faq-btn"
-                onClick={() => toggleFAQ(idx)}
-                aria-expanded={expandedFAQ === idx}
-                aria-controls={`fin-faq-answer-${idx}`}
-              >
-                <span>{item.q}</span>
-                {expandedFAQ === idx ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-              </button>
-              <div
-                className="fin-faq-content"
-                id={`fin-faq-answer-${idx}`}
-                hidden={expandedFAQ !== idx}
-              >
-                {item.a}
+          {BENEFITS.map((b, idx) => (
+            <div key={idx} className="fin-benefit-card">
+              <div className={`fin-benefit-media${b.isPhoto ? ' photo' : ''}`}>
+                <img src={b.image} alt={b.title} />
               </div>
+              <h4 className="fin-benefit-title">{b.title}</h4>
+              <p className="fin-benefit-desc">{b.desc}</p>
             </div>
           ))}
         </div>
-      </div>
+      </section>
+
+      {/* ── 6. Common Questions (FAQ) ── */}
+      <section className="fin-section-wrap">
+        <div className="fin-section-head">
+          <div>
+            <h2 className="fin-section-title">
+              <HelpCircle size={18} color="#1B3322" />
+              <span>Common Questions</span>
+            </h2>
+            <p className="fin-section-sub">
+              Find clear answers to your loan, approval, and repayment queries
+            </p>
+          </div>
+        </div>
+
+        <div className="fin-faq-list">
+          {FAQS.map((item, idx) => {
+            const isOpen = expandedFAQ === idx;
+            return (
+              <div key={idx} className={`fin-faq-item${isOpen ? ' active' : ''}`}>
+                <button
+                  type="button"
+                  className="fin-faq-btn"
+                  onClick={() => toggleFAQ(idx)}
+                  aria-expanded={isOpen}
+                  aria-controls={`fin-faq-answer-${idx}`}
+                >
+                  <span>{item.q}</span>
+                  {isOpen ? <ChevronUp size={16} color="#1B3322" /> : <ChevronDown size={16} color="#6B7A6E" />}
+                </button>
+                <div
+                  className="fin-faq-content"
+                  id={`fin-faq-answer-${idx}`}
+                  hidden={!isOpen}
+                >
+                  {item.a}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* ── 7. Sister-Business Executive Assistance Footer ── */}
+      <footer className="fin-footer-bar">
+        <div className="fin-footer-left">
+          <div className="fin-footer-icon">
+            <Headphones size={18} />
+          </div>
+          <div>
+            <div className="fin-footer-title">Sri Periyanayagi Amman Finance Desk</div>
+            <div className="fin-footer-sub">
+              Mon – Sat, 9:00 AM – 6:30 PM · Direct loan inquiries &amp; collection support
+            </div>
+          </div>
+        </div>
+        <div className="fin-footer-actions">
+          <a href="tel:+919876543210" className="fin-footer-btn secondary">
+            <Phone size={14} />
+            <span>+91 98765 43210</span>
+          </a>
+          <button
+            type="button"
+            className="fin-footer-btn primary"
+            onClick={() => setSupportModal(true)}
+          >
+            <Headphones size={14} />
+            <span>Financier Help</span>
+          </button>
+        </div>
+      </footer>
 
       {/* ── Modal 1: Loan Application ── */}
       {applyModal.isOpen && (
-        <div className="fin-modal-overlay" onClick={() => setApplyModal({ isOpen: false, product: null })}>
+        <div className="fin-modal-overlay" onClick={closeApplyModal}>
           <div className="fin-modal-box" onClick={(e) => e.stopPropagation()}>
             <div className="fin-modal-head">
-              <h3 className="fin-modal-title">
-                Apply for {applyModal.product?.title || 'Loan'}
-              </h3>
+              <div>
+                <h3 className="fin-modal-title">
+                  {submitSuccess ? 'Application Submitted' : `Apply for ${applyModal.product?.title || 'Loan'}`}
+                </h3>
+                <p className="fin-modal-subtitle">
+                  {submitSuccess ? 'Request queued for financier verification' : 'Quick secure loan request · Zero paperwork'}
+                </p>
+              </div>
+              <button type="button" className="fin-modal-close" onClick={closeApplyModal} aria-label="Close">
+                <X size={17} />
+              </button>
+            </div>
+
+            {submitSuccess ? (
+              <div className="fin-modal-body center">
+                <div className="fin-success-circle">
+                  <CheckCircle2 size={30} />
+                </div>
+                <h4 className="fin-success-heading">Application Received</h4>
+                <p className="fin-modal-desc">
+                  Thank you, <strong>{formData.name}</strong>. Your request for{' '}
+                  <strong>{formatINR(formData.amount)}</strong> (
+                  {formData.tenureType === 'shopkeeper' ? '100-Day Shopkeeper' : '10-Week Personal'})
+                  has been recorded. Our finance officer will call{' '}
+                  <strong>{formData.phone}</strong> shortly.
+                </p>
+                <button type="button" className="fin-btn-submit" onClick={closeApplyModal}>
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitApplication} className="fin-form">
+                {formError && (
+                  <div className="fin-form-error">
+                    <AlertCircle size={15} />
+                    <span>{formError}</span>
+                  </div>
+                )}
+
+                <div className="fin-form-group">
+                  <label className="fin-form-label">Loan Plan Type</label>
+                  <div className="fin-modal-type-row">
+                    <button
+                      type="button"
+                      className={`fin-modal-type-btn${formData.tenureType === 'personal' ? ' active' : ''}`}
+                      onClick={() => setFormData({ ...formData, tenureType: 'personal' })}
+                    >
+                      Personal (10 Wks)
+                    </button>
+                    <button
+                      type="button"
+                      className={`fin-modal-type-btn${formData.tenureType === 'shopkeeper' ? ' active' : ''}`}
+                      onClick={() => setFormData({ ...formData, tenureType: 'shopkeeper' })}
+                    >
+                      Shopkeeper (100 Days)
+                    </button>
+                  </div>
+                </div>
+
+                <div className="fin-form-group">
+                  <label className="fin-form-label">Full Name *</label>
+                  <input
+                    type="text"
+                    className="fin-form-input"
+                    required
+                    placeholder="Enter your legal full name"
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value.replace(/[^a-zA-Z\s.]/g, '') })}
+                  />
+                </div>
+
+                <div className="fin-form-group">
+                  <label className="fin-form-label">10-Digit Mobile Number *</label>
+                  <input
+                    type="tel"
+                    className="fin-form-input"
+                    required
+                    maxLength={10}
+                    placeholder="Enter 10-digit mobile number"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value.replace(/\D/g, '') })}
+                  />
+                </div>
+
+                <div className="fin-form-group">
+                  <label className="fin-form-label">Requested Amount (₹) *</label>
+                  <input
+                    type="number"
+                    className="fin-form-input"
+                    required
+                    step="5000"
+                    min="10000"
+                    max="500000"
+                    value={formData.amount}
+                    onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
+                  />
+                </div>
+
+                <div className="fin-modal-calc-box">
+                  <div className="fin-modal-calc-row">
+                    <span>Principal Requested</span>
+                    <strong>{formatINR(modalAmt)}</strong>
+                  </div>
+                  <div className="fin-modal-calc-row">
+                    <span>Estimated {modalUnit === 'day' ? 'Daily' : 'Weekly'} Installment</span>
+                    <strong>
+                      {formatINR(modalInstallment)} / {modalUnit}
+                    </strong>
+                  </div>
+                  <div className="fin-modal-calc-row">
+                    <span>Total Repayment (incl. 25%)</span>
+                    <strong className="text-forest">{formatINR(modalTotal)}</strong>
+                  </div>
+                </div>
+
+                <button type="submit" className="fin-btn-submit" disabled={submitting}>
+                  {submitting ? 'Submitting Application...' : 'Confirm & Submit Application'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal 2: Financier Support (Matching Mobile Call/Mail Actions) ── */}
+      {supportModal && (
+        <div className="fin-modal-overlay" onClick={() => setSupportModal(false)}>
+          <div className="fin-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="fin-modal-head">
+              <div>
+                <h3 className="fin-modal-title">Financier Customer Support</h3>
+                <p className="fin-modal-subtitle">Direct access to DK Finance executives</p>
+              </div>
+              <button type="button" className="fin-modal-close" onClick={() => setSupportModal(false)} aria-label="Close">
+                <X size={17} />
+              </button>
+            </div>
+
+            <div className="fin-modal-body">
+              <p className="fin-modal-desc" style={{ marginBottom: 14 }}>
+                Our dedicated finance team is ready to assist with loan eligibility, quick evaluation, and daily/weekly collection schedules.
+              </p>
+
+              <div className="fin-support-contact-list">
+                <div className="fin-support-row">
+                  <Phone size={16} color="#1B3322" />
+                  <div>
+                    <div className="fin-support-label">Direct Hotline</div>
+                    <div className="fin-support-val">+91 98765 43210</div>
+                  </div>
+                </div>
+
+                <div className="fin-support-row">
+                  <Mail size={16} color="#1B3322" />
+                  <div>
+                    <div className="fin-support-label">Email Support</div>
+                    <div className="fin-support-val">support@dkfinance.com</div>
+                  </div>
+                </div>
+
+                <div className="fin-support-row">
+                  <Clock size={16} color="#1B3322" />
+                  <div>
+                    <div className="fin-support-label">Business Hours</div>
+                    <div className="fin-support-val">Mon – Sat: 9:00 AM – 6:30 PM</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="fin-modal-action-row">
+                <a href="tel:+919876543210" className="fin-modal-action-btn primary">
+                  <Phone size={15} />
+                  <span>Call Financier</span>
+                </a>
+                <a href="mailto:support@dkfinance.com" className="fin-modal-action-btn soft">
+                  <Mail size={15} />
+                  <span>Email Desk</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Modal 3: Collection Schedule Detail (Matching Mobile Schedule Dialog) ── */}
+      {scheduleModal.isOpen && (
+        <div
+          className="fin-modal-overlay"
+          onClick={() => setScheduleModal({ isOpen: false, title: '', message: '' })}
+        >
+          <div className="fin-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div className="fin-modal-head">
+              <div>
+                <h3 className="fin-modal-title">{scheduleModal.title}</h3>
+                <p className="fin-modal-subtitle">Repayment structure &amp; collection rules</p>
+              </div>
               <button
                 type="button"
                 className="fin-modal-close"
-                onClick={() => setApplyModal({ isOpen: false, product: null })}
+                onClick={() => setScheduleModal({ isOpen: false, title: '', message: '' })}
+                aria-label="Close"
               >
-                <X size={18} />
+                <X size={17} />
               </button>
             </div>
 
-            <form onSubmit={handleSubmitApplication} className="fin-form">
-              <div className="fin-form-group">
-                <label className="fin-form-label">Full Name</label>
-                <input
-                  type="text"
-                  className="fin-form-input"
-                  required
-                  placeholder="Enter your legal full name"
-                  value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                />
-              </div>
+            <div className="fin-modal-body">
+              <p className="fin-modal-desc">{scheduleModal.message}</p>
 
-              <div className="fin-form-group">
-                <label className="fin-form-label">Mobile Number</label>
-                <input
-                  type="tel"
-                  className="fin-form-input"
-                  required
-                  placeholder="10-digit mobile number"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                />
-              </div>
-
-              <div className="fin-form-group">
-                <label className="fin-form-label">Requested Amount (₹)</label>
-                <input
-                  type="number"
-                  className="fin-form-input"
-                  required
-                  step="5000"
-                  min="10000"
-                  max="500000"
-                  value={formData.amount}
-                  onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
-                />
-              </div>
-
-              {/* Instant Calculation Preview */}
-              <div className="fin-modal-calc-box">
-                <div className="fin-modal-calc-row">
-                  <span>Principal:</span>
-                  <strong>{formatINR(formData.amount)}</strong>
-                </div>
-                <div className="fin-modal-calc-row">
-                  <span>Repayment Total:</span>
-                  <strong className="text-emerald">{formatINR(Number(formData.amount) * 1.25)}</strong>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="fin-btn-submit"
-                disabled={submitted}
-              >
-                {submitted ? 'Submitting Application...' : 'Confirm & Submit Application'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal 2: Financier Support ── */}
-      {supportModal && (
-        <div className="fin-modal-overlay" onClick={() => setSupportModal(false)}>
-          <div className="fin-modal-box center" onClick={(e) => e.stopPropagation()}>
-            <div className="fin-support-icon">
-              <Headphones size={28} />
-            </div>
-
-            <h3 className="fin-modal-title">Financier Direct Support</h3>
-            <p className="fin-modal-sub">
-              Our financial officers are available to assist with loan eligibility, verification, and repayment queries.
-            </p>
-
-            <div className="fin-support-contact-list">
-              <div className="fin-support-row">
-                <Phone size={16} color="#1B3322" />
-                <div>
-                  <div className="fin-support-label">Direct Hotline</div>
-                  <div className="fin-support-val">+91 98765 43210</div>
-                </div>
-              </div>
-
-              <div className="fin-support-row">
-                <Mail size={16} color="#1B3322" />
-                <div>
-                  <div className="fin-support-label">Email Support</div>
-                  <div className="fin-support-val">support@dkfinance.com</div>
-                </div>
-              </div>
-
-              <div className="fin-support-row">
-                <Clock size={16} color="#1B3322" />
-                <div>
-                  <div className="fin-support-label">Business Hours</div>
-                  <div className="fin-support-val">Mon - Sat: 9:00 AM - 6:30 PM</div>
-                </div>
+              <div className="fin-modal-action-row">
+                <button
+                  type="button"
+                  className="fin-modal-action-btn neutral"
+                  onClick={() => setScheduleModal({ isOpen: false, title: '', message: '' })}
+                >
+                  Go Back
+                </button>
+                <a href="tel:+919876543210" className="fin-modal-action-btn primary">
+                  <Phone size={15} />
+                  <span>Call Financier</span>
+                </a>
               </div>
             </div>
-
-            <button
-              type="button"
-              className="fin-btn-submit"
-              onClick={() => setSupportModal(false)}
-            >
-              Close
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal 3: Info Dialog ── */}
-      {infoModal.isOpen && (
-        <div className="fin-modal-overlay" onClick={() => setInfoModal({ isOpen: false, title: '', message: '' })}>
-          <div className="fin-modal-box" onClick={(e) => e.stopPropagation()}>
-            <h3 className="fin-modal-title">{infoModal.title}</h3>
-            <p className="fin-modal-desc">{infoModal.message}</p>
-            <button
-              type="button"
-              className="fin-btn-submit"
-              onClick={() => setInfoModal({ isOpen: false, title: '', message: '' })}
-            >
-              Got It
-            </button>
           </div>
         </div>
       )}
