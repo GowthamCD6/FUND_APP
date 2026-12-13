@@ -9,7 +9,6 @@ import {
   Search as RiSearchLine,
   RefreshCw as RiRefreshLine,
   Phone as RiPhoneLine,
-  MessageCircle as RiMessageCircleLine,
   MessageSquare as RiMessageSquareLine,
   Clock as RiTimeLine,
   Check as RiCheckLine,
@@ -18,48 +17,72 @@ import {
   Send as RiSendLine,
   Loader2 as RiLoaderLine,
   ExternalLink as RiExternalLinkLine,
-  Wallet as RiWalletLine
+  Wallet as RiWalletLine,
+  ArrowUpDown as RiSortLine
 } from 'lucide-react';
 import './Defaulters.css';
 import { formatCurrency, formatDate } from '../../../utils/formatters.js';
 
 const LottieComponent = Lottie.default || Lottie;
 
+const WhatsAppIcon = ({ size = 16 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      fill="#25D366"
+      d="M12.04 2C6.52 2 2.03 6.49 2.03 12.01c0 1.764.46 3.488 1.334 5.006L2 22l5.122-1.343a9.98 9.98 0 0 0 4.918 1.285h.005c5.518 0 10.008-4.49 10.008-10.01 0-2.673-1.041-5.186-2.932-7.078A9.94 9.94 0 0 0 12.04 2z"
+    />
+    <path
+      fill="#FFFFFF"
+      d="M17.472 14.382c-.301-.15-1.782-.879-2.058-.98-.276-.1-.476-.15-.676.15-.2.3-.777.98-.952 1.18-.175.2-.351.225-.652.075-.301-.15-1.27-.468-2.42-1.494-.895-.799-1.5-1.786-1.675-2.086-.175-.301-.019-.463.132-.613.136-.135.301-.35.452-.526.15-.175.2-.3.301-.5.1-.2.05-.376-.025-.526-.075-.15-.677-1.631-.927-2.233-.244-.585-.492-.506-.677-.515-.175-.008-.376-.01-.577-.01-.2 0-.526.075-.802.375-.276.3-1.053 1.029-1.053 2.508 0 1.48 1.078 2.909 1.229 3.109.15.2 2.122 3.24 5.141 4.544.718.31 1.279.496 1.716.635.722.23 1.379.197 1.898.12.578-.087 1.782-.728 2.033-1.431.25-.703.25-1.306.175-1.432-.075-.125-.276-.2-.577-.35z"
+    />
+  </svg>
+);
+
 const DefaultersSkeleton = () => (
-  <div className="mu-table-container skeleton-pulse">
-    <div className="mu-table-wrapper">
-      <table className="mu-table">
+  <div className="def-table-card skeleton-pulse">
+    <div className="def-table-topbar">
+      <div style={{ width: 180, height: 16, background: '#E2E7E2', borderRadius: 4 }} />
+      <div style={{ width: 110, height: 28, background: '#E2E7E2', borderRadius: 6 }} />
+    </div>
+    <div className="def-table-wrapper">
+      <table className="def-table">
         <thead>
           <tr>
-            <th>Member</th>
-            <th>Group & Month</th>
-            <th>Status & Due</th>
-            <th>Amount</th>
-            <th style={{ width: 220, textAlign: 'right' }}>Action</th>
+            <th className="def-col-idx">#</th>
+            <th>Subscriber</th>
+            <th>Scheme &amp; Cycle</th>
+            <th>Status &amp; Due Date</th>
+            <th className="def-col-amount">Due Amount</th>
+            <th className="def-col-action">Actions</th>
           </tr>
         </thead>
         <tbody>
           {Array.from({ length: 5 }).map((_, i) => (
             <tr key={i} style={{ pointerEvents: 'none' }}>
+              <td className="def-cell-idx">{i + 1}</td>
               <td>
-                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <div style={{ width: 34, height: 34, background: '#e2e8f0', borderRadius: '50%' }} />
+                <div className="def-member-cell">
+                  <div style={{ width: 36, height: 36, background: '#E2E7E2', borderRadius: '50%' }} />
                   <div>
-                    <div style={{ width: 120, height: 14, background: '#e2e8f0', borderRadius: 4, marginBottom: 6 }} />
-                    <div style={{ width: 80, height: 10, background: '#e2e8f0', borderRadius: 4 }} />
+                    <div style={{ width: 120, height: 14, background: '#E2E7E2', borderRadius: 4, marginBottom: 6 }} />
+                    <div style={{ width: 85, height: 10, background: '#E2E7E2', borderRadius: 4 }} />
                   </div>
                 </div>
               </td>
               <td>
-                <div style={{ width: 100, height: 14, background: '#e2e8f0', borderRadius: 4, marginBottom: 6 }} />
-                <div style={{ width: 60, height: 10, background: '#e2e8f0', borderRadius: 4 }} />
+                <div style={{ width: 95, height: 14, background: '#E2E7E2', borderRadius: 4, marginBottom: 6 }} />
+                <div style={{ width: 70, height: 10, background: '#E2E7E2', borderRadius: 4 }} />
               </td>
               <td>
-                <div style={{ width: 60, height: 16, background: '#e2e8f0', borderRadius: 4, marginBottom: 6 }} />
-                <div style={{ width: 90, height: 10, background: '#e2e8f0', borderRadius: 4 }} />
+                <div style={{ width: 68, height: 18, background: '#E2E7E2', borderRadius: 999, marginBottom: 6 }} />
+                <div style={{ width: 95, height: 10, background: '#E2E7E2', borderRadius: 4 }} />
               </td>
-              <td><div style={{ width: 70, height: 16, background: '#e2e8f0', borderRadius: 4 }} /></td>
-              <td style={{ textAlign: 'right' }}><div style={{ width: 140, height: 32, background: '#e2e8f0', borderRadius: 6, marginLeft: 'auto' }} /></td>
+              <td className="def-amount-cell">
+                <div style={{ width: 72, height: 16, background: '#E2E7E2', borderRadius: 4, marginLeft: 'auto' }} />
+              </td>
+              <td className="def-action-cell">
+                <div style={{ width: 220, height: 32, background: '#E2E7E2', borderRadius: 8, marginLeft: 'auto' }} />
+              </td>
             </tr>
           ))}
         </tbody>
@@ -75,6 +98,7 @@ const Defaulters = () => {
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('all'); // all, pending, overdue, critical
+  const [sortBy, setSortBy] = useState('days'); // 'days' | 'amount'
 
   // Quick Accept Payment State
   const [acceptingItem, setAcceptingItem] = useState(null);
@@ -94,9 +118,9 @@ const Defaulters = () => {
     setTimeout(() => setNotice(null), 4000);
   };
 
-  const fetchDefaulters = async () => {
+  const fetchDefaulters = async (showSpinner = true) => {
     try {
-      setLoading(true);
+      if (showSpinner) setLoading(true);
       setError(null);
       const res = await makeRequest('/admin/collections/defaulters');
       const data = await safeJson(res);
@@ -114,7 +138,10 @@ const Defaulters = () => {
   };
 
   useEffect(() => {
-    fetchDefaulters();
+    const timer = setTimeout(() => {
+      fetchDefaulters(false);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Quick Accept Payment Handler
@@ -148,8 +175,7 @@ const Defaulters = () => {
 
       const data = await safeJson(res);
       if (res.ok && data?.success) {
-        showToast(`Payment of ${formatCurrency(finalAmount)} accepted for ${acceptingItem.user_name}!`);
-        // Remove from list
+        showToast(`Payment of ${formatCurrency(finalAmount)} accepted for ${acceptingItem.user_name}.`);
         setDefaulters(prev => prev.filter(d => d.id !== acceptingItem.id));
         setAcceptingItem(null);
         setAcceptAmount('');
@@ -176,7 +202,6 @@ const Defaulters = () => {
     if (!reminderModalTarget || !reminderMessage.trim()) return;
     setSendingReminder(true);
     try {
-      // 1. Get or create private room with the member
       const roomRes = await makeRequest('/chats/privateRoom', {
         method: 'POST',
         body: JSON.stringify({ targetUserId: reminderModalTarget.user_id })
@@ -186,7 +211,6 @@ const Defaulters = () => {
         throw new Error(roomData?.message || 'Could not open chat room with user');
       }
 
-      // 2. Send the reminder message
       const sendRes = await makeRequest('/chats/send', {
         method: 'POST',
         body: JSON.stringify({
@@ -199,7 +223,7 @@ const Defaulters = () => {
         throw new Error(sendData?.message || 'Failed to send message');
       }
 
-      showToast(`Reminder sent to ${reminderModalTarget.user_name} via Chat!`);
+      showToast(`Reminder sent to ${reminderModalTarget.user_name} via Chat.`);
       setReminderModalTarget(null);
     } catch (err) {
       showToast(err.message || 'Failed to send in-app reminder', true);
@@ -237,7 +261,7 @@ const Defaulters = () => {
   // WhatsApp reminder with robust phone sanitization
   const handleWhatsApp = (phone, name, amount, groupName, monthName) => {
     if (!phone) {
-      alert("No phone number available for this user.");
+      showToast('No phone number available for this subscriber.', true);
       return;
     }
     let cleanPhone = phone.replace(/\D/g, '');
@@ -299,15 +323,17 @@ const Defaulters = () => {
     };
   }, [defaulters]);
 
-  // Filtering
+  // Filtering + Sorting
   const filteredDefaulters = useMemo(() => {
-    return defaulters.filter(d => {
-      const q = searchQuery.toLowerCase();
-      const matchesSearch = 
-        d.user_name?.toLowerCase().includes(q) || 
+    const q = searchQuery.toLowerCase().trim();
+    const list = defaulters.filter(d => {
+      const matchesSearch =
+        !q ||
+        d.user_name?.toLowerCase().includes(q) ||
         d.group_name?.toLowerCase().includes(q) ||
-        d.user_phone?.includes(q);
-      
+        d.user_phone?.includes(q) ||
+        d.monthName?.toLowerCase().includes(q);
+
       let matchesStatus = true;
       if (activeTab === 'pending') {
         matchesStatus = d.status === 'pending';
@@ -316,292 +342,324 @@ const Defaulters = () => {
       } else if (activeTab === 'critical') {
         matchesStatus = d.status === 'overdue' && d.days_overdue > 30;
       }
-      
+
       return matchesSearch && matchesStatus;
     });
-  }, [defaulters, searchQuery, activeTab]);
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'amount') {
+        return (Number(b.amount) || 0) - (Number(a.amount) || 0);
+      }
+      return (Number(b.days_overdue) || 0) - (Number(a.days_overdue) || 0);
+    });
+  }, [defaulters, searchQuery, activeTab, sortBy]);
 
   const TABS = [
-    { key: 'all', label: `All (${stats.totalCount})` },
-    { key: 'pending', label: `Pending (${stats.pendingCount})` },
-    { key: 'overdue', label: `Overdue (${stats.overdueCount})` },
-    { key: 'critical', label: `Critical >30d (${stats.criticalCount})` },
+    { key: 'all', label: 'All', count: stats.totalCount },
+    { key: 'pending', label: 'Pending', count: stats.pendingCount },
+    { key: 'overdue', label: 'Overdue', count: stats.overdueCount },
+    { key: 'critical', label: 'Critical >30d', count: stats.criticalCount },
   ];
 
   return (
-    <div className="rn-page">
-      {/* ── Page Header & Action Bar Container ── */}
-      <div className="reports-header-container">
-        <div className="reports-toolbar-row">
-          
-          {/* Tab Bar */}
-          <div className="reports-tabs-wrapper">
-            {TABS.map(t => (
+    <div className="def-page">
+      {/* ── Top-Right Floating Toast ── */}
+      {notice && (
+        <div className={`def-toast ${notice.isError ? 'error' : ''}`} role="status">
+          {notice.isError ? <RiAlertLine size={16} /> : <RiCheckLine size={16} />}
+          <span>{notice.msg}</span>
+        </div>
+      )}
+
+      {/* ── Page Filter & Search Bar ── */}
+      <div className="def-toolbar-card">
+        <div className="def-filter-bar" role="tablist" aria-label="Filter overdue dues">
+          {TABS.map(tab => (
+            <button
+              key={tab.key}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab.key}
+              className={`def-tab-btn ${activeTab === tab.key ? 'active' : ''}`}
+              onClick={() => {
+                setActiveTab(tab.key);
+                setSearchQuery('');
+              }}
+            >
+              <span>{tab.label}</span>
+              <span className="def-tab-count">{tab.count}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="def-toolbar-right">
+          <div className="def-search-wrap">
+            <RiSearchLine className="def-search-icon" size={15} />
+            <input
+              type="text"
+              className="def-search-input"
+              placeholder="Search member, phone or group..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
               <button
-                key={t.key}
-                className={`reports-tab-btn ${activeTab === t.key ? 'active' : ''}`}
-                onClick={() => {
-                  setActiveTab(t.key);
-                  setSearchQuery('');
-                }}
+                type="button"
+                className="def-search-clear"
+                onClick={() => setSearchQuery('')}
+                title="Clear search"
+                aria-label="Clear search"
               >
-                {t.label}
+                <RiCloseLine size={13} />
               </button>
-            ))}
+            )}
           </div>
 
-          {/* Search & Refresh Buttons */}
-          <div className="reports-filters-wrapper">
-            {/* Search Bar */}
-            <div className="reports-search-container">
-              <RiSearchLine className="reports-search-icon" size={16} />
-              <input
-                type="text"
-                className="reports-search-input"
-                placeholder="Search by name, phone or group..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-              />
-              {searchQuery && (
-                <button
-                  className="reports-search-clear"
-                  onClick={() => setSearchQuery('')}
-                  title="Clear search"
-                >
-                  <RiCloseLine size={14} />
-                </button>
-              )}
-            </div>
-            
-            <button
-              className="reports-refresh-btn"
-              onClick={fetchDefaulters}
-              title="Refresh list"
-            >
-              <RiRefreshLine size={15} className={loading ? 'spin-anim' : ''} />
-              <span>Refresh</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            className="def-refresh-btn"
+            onClick={() => fetchDefaulters(true)}
+            title="Refresh records"
+          >
+            <RiRefreshLine size={14} className={loading ? 'spin-anim' : ''} />
+            <span>Refresh</span>
+          </button>
         </div>
       </div>
 
-      {/* ── Summary Statistics Cards ── */}
+      {/* ── Executive KPI Metric Cards ── */}
       <div className="def-stats-grid">
-        <div 
+        <button
+          type="button"
           className={`def-stat-card ${activeTab === 'all' ? 'active' : ''}`}
           onClick={() => setActiveTab('all')}
-          title="Click to show all records"
+          title="Show all outstanding records"
         >
-          <div className="def-stat-icon-wrap" style={{ background: '#EBF3ED', color: '#1B5E20' }}>
-            <RiWalletLine size={20} />
+          <div className="def-stat-icon-wrap forest">
+            <RiWalletLine size={19} />
           </div>
           <div className="def-stat-info">
             <span className="def-stat-label">Total Outstanding</span>
             <span className="def-stat-value">{formatCurrency(stats.totalOutstanding)}</span>
             <span className="def-stat-sub">{stats.totalCount} total dues</span>
           </div>
-        </div>
+        </button>
 
-        <div 
+        <button
+          type="button"
           className={`def-stat-card ${activeTab === 'pending' ? 'active' : ''}`}
           onClick={() => setActiveTab('pending')}
-          title="Click to filter pending dues"
+          title="Filter current cycle pending dues"
         >
-          <div className="def-stat-icon-wrap" style={{ background: '#FEF3C7', color: '#D97706' }}>
-            <RiTimeLine size={20} />
+          <div className="def-stat-icon-wrap slate">
+            <RiTimeLine size={19} />
           </div>
           <div className="def-stat-info">
             <span className="def-stat-label">Current Cycle</span>
             <span className="def-stat-value">{formatCurrency(stats.pendingAmount)}</span>
             <span className="def-stat-sub">{stats.pendingCount} pending dues</span>
           </div>
-        </div>
+        </button>
 
-        <div 
+        <button
+          type="button"
           className={`def-stat-card ${activeTab === 'overdue' ? 'active' : ''}`}
           onClick={() => setActiveTab('overdue')}
-          title="Click to filter overdue dues"
+          title="Filter overdue dues"
         >
-          <div className="def-stat-icon-wrap" style={{ background: '#FEE2E2', color: '#DC2626' }}>
-            <RiAlertLine size={20} />
+          <div className="def-stat-icon-wrap warn">
+            <RiAlertLine size={19} />
           </div>
           <div className="def-stat-info">
             <span className="def-stat-label">Overdue Dues</span>
             <span className="def-stat-value">{formatCurrency(stats.overdueAmount)}</span>
             <span className="def-stat-sub">{stats.overdueCount} overdue dues</span>
           </div>
-        </div>
+        </button>
 
-        <div 
+        <button
+          type="button"
           className={`def-stat-card ${activeTab === 'critical' ? 'active' : ''}`}
           onClick={() => setActiveTab('critical')}
-          title="Click to filter critical dues (>30d late)"
+          title="Filter critical dues (>30d late)"
         >
-          <div className="def-stat-icon-wrap" style={{ background: '#7F1D1D', color: '#FECACA' }}>
-            <RiAlertOctagonLine size={20} />
+          <div className="def-stat-icon-wrap danger">
+            <RiAlertOctagonLine size={19} />
           </div>
           <div className="def-stat-info">
             <span className="def-stat-label">Critical (&gt;30d Late)</span>
             <span className="def-stat-value">{formatCurrency(stats.criticalAmount)}</span>
-            <span className="def-stat-sub">{stats.criticalCount} high risk dues</span>
+            <span className="def-stat-sub">{stats.criticalCount} high-risk dues</span>
           </div>
-        </div>
+        </button>
       </div>
 
-      {notice && (
-        <div style={{
-          padding: '10px 16px',
-          borderRadius: 8,
-          background: notice.isError ? '#FDE8E8' : '#E8F5E9',
-          color: notice.isError ? '#9B1C1C' : '#1B3322',
-          fontWeight: 600,
-          fontSize: 13,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          border: `1px solid ${notice.isError ? '#F8B4B4' : '#C8E6C9'}`,
-          marginBottom: 16
-        }}>
-          {notice.isError ? <RiAlertLine size={16} /> : <RiCheckLine size={16} />}
-          {notice.msg}
-        </div>
-      )}
-
-      {/* Content */}
+      {/* ── Main Content Table / Empty / Error ── */}
       {loading ? (
         <DefaultersSkeleton />
       ) : error ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 360, textAlign: 'center', padding: '40px 20px' }}>
-          <RiAlertLine size={48} color="var(--danger)" style={{ marginBottom: 14 }} />
-          <h3 style={{ margin: '0 0 8px', fontSize: 17, fontWeight: 700, color: '#0B140E' }}>Failed to Load</h3>
-          <p style={{ margin: 0, fontSize: 13, color: '#6B7A6E' }}>{error}</p>
+        <div className="def-table-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 340, textAlign: 'center', padding: '40px 20px' }}>
+          <RiAlertLine size={42} color="#B91C1C" style={{ marginBottom: 12 }} />
+          <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 700, color: '#0B140E' }}>Unable to Load Records</h3>
+          <p style={{ margin: '0 0 16px', fontSize: 13, color: '#6B7A6E' }}>{error}</p>
+          <button type="button" className="def-refresh-btn" onClick={() => fetchDefaulters(true)}>
+            <RiRefreshLine size={14} />
+            <span>Retry</span>
+          </button>
         </div>
       ) : filteredDefaulters.length === 0 ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 380, textAlign: 'center', padding: '48px 20px' }}>
+        <div className="def-table-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 360, textAlign: 'center', padding: '44px 20px' }}>
           <LottieComponent
             animationData={noFileAnimation}
             loop={true}
-            style={{ width: 220, height: 220, marginBottom: 12 }}
+            style={{ width: 200, height: 200, marginBottom: 10 }}
           />
           <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 800, color: '#0B140E' }}>
             All Caught Up!
           </h3>
           <p style={{ margin: 0, fontSize: 13, color: '#6B7A6E', fontWeight: 500, maxWidth: 360 }}>
-            {searchQuery ? `No results match "${searchQuery}"` : 'There are no pending or overdue payments.'}
+            {searchQuery ? `No dues matched "${searchQuery}".` : 'There are no pending or overdue installments in this category.'}
           </p>
         </div>
       ) : (
-        <div className="mu-table-container">
-          <div className="mu-table-wrapper">
-            <table className="mu-table">
+        <div className="def-table-card">
+          <div className="def-table-topbar">
+            <div className="def-table-topbar-left">
+              <h3 className="def-table-title">Outstanding Installment Queue</h3>
+              <span className="def-table-count-pill">
+                {filteredDefaulters.length} {filteredDefaulters.length === 1 ? 'Record' : 'Records'}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="def-sort-toggle"
+              onClick={() => setSortBy(prev => (prev === 'days' ? 'amount' : 'days'))}
+              title="Toggle sort order"
+            >
+              <RiSortLine size={13} />
+              <span>Sort: {sortBy === 'days' ? 'Most Overdue First' : 'Highest Amount First'}</span>
+            </button>
+          </div>
+
+          <div className="def-table-wrapper">
+            <table className="def-table">
               <thead>
                 <tr>
-                  <th>Member</th>
-                  <th>Group & Month</th>
-                  <th>Status & Due</th>
-                  <th>Amount</th>
-                  <th style={{ width: 220, textAlign: 'right' }}>Action</th>
+                  <th className="def-col-idx">#</th>
+                  <th>Subscriber</th>
+                  <th>Scheme &amp; Cycle</th>
+                  <th>Status &amp; Due Date</th>
+                  <th className="def-col-amount">Due Amount</th>
+                  <th className="def-col-action">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {filteredDefaulters.map((item) => (
-                  <tr key={item.id} className="def-row">
-                    <td>
-                      <div className="mu-cell-member">
-                        <div 
-                          className="mu-cell-avatar" 
-                          style={{ 
-                            background: '#EBF3ED', 
-                            color: '#1B3322',
-                            border: '1px solid #DCE3DC',
-                            fontWeight: 800
-                          }}
-                        >
-                          {item.user_name ? item.user_name.charAt(0).toUpperCase() : '?'}
+                {filteredDefaulters.map((item, idx) => {
+                  const isCritical = item.days_overdue > 30;
+                  const statusClass = isCritical ? 'critical' : item.status;
+                  const statusLabel = isCritical ? 'CRITICAL' : String(item.status || 'pending').toUpperCase();
+                  return (
+                    <tr key={item.id}>
+                      <td className="def-cell-idx">{idx + 1}</td>
+                      <td>
+                        <div className="def-member-cell">
+                          <div className="def-member-avatar">
+                            {item.user_name ? item.user_name.charAt(0).toUpperCase() : '?'}
+                          </div>
+                          <div className="def-member-meta">
+                            <span className="def-member-name">{item.user_name}</span>
+                            <span className="def-member-phone">
+                              <RiPhoneLine size={11} />
+                              <span>{item.user_phone || 'No phone'}</span>
+                            </span>
+                          </div>
                         </div>
-                        <div className="mu-cell-name-info">
-                          <span className="mu-cell-name">{item.user_name}</span>
-                          <span className="mu-cell-sub">
-                            <RiPhoneLine size={12} /> {item.user_phone || 'N/A'}
-                          </span>
+                      </td>
+                      <td>
+                        <div>
+                          <button
+                            type="button"
+                            className="def-group-link-btn"
+                            onClick={() => handleInspectGroup(item)}
+                            title="Open group collection report"
+                          >
+                            <span>{item.group_name}</span>
+                            <RiExternalLinkLine size={12} style={{ opacity: 0.55 }} />
+                          </button>
                         </div>
-                      </div>
-                    </td>
-                    <td>
-                      <div className="def-group-name">
-                        <button 
-                          className="def-group-link-btn"
-                          onClick={() => handleInspectGroup(item)}
-                          title="Open group collection reports"
-                        >
-                          {item.group_name}
-                          <RiExternalLinkLine size={12} style={{ opacity: 0.6 }} />
-                        </button>
-                      </div>
-                      <div className="def-month-lbl">{item.monthName}</div>
-                    </td>
-                    <td>
-                      <span className={`def-badge ${item.days_overdue > 30 ? 'critical' : item.status}`}>
-                        {item.days_overdue > 30 ? (
-                          <RiAlertOctagonLine size={10} />
-                        ) : item.status === 'overdue' ? (
-                          <RiAlertLine size={10} />
-                        ) : (
-                          <RiTimeLine size={10} />
-                        )}
-                        {item.days_overdue > 30 ? 'CRITICAL' : item.status.toUpperCase()}
-                      </span>
-                      <div className="def-due-date">
-                        {formatDate(item.due_date)}
-                        {item.days_overdue > 0 && <span className="def-days-late"> ({item.days_overdue}d late)</span>}
-                      </div>
-                    </td>
-                    <td>
-                      <strong className="def-amount">{formatCurrency(item.amount)}</strong>
-                    </td>
-                    <td className="def-action-cell">
-                      <div className="def-action-group">
-                        <button 
-                          className="def-accept-btn"
-                          onClick={() => {
-                            setAcceptingItem(item);
-                            setAcceptAmount(String(item.amount || ''));
-                            setAcceptNotes('');
-                          }}
-                          title="Accept and Record Payment"
-                        >
-                          <RiCheckLine size={14} />
-                          <span>Accept</span>
-                        </button>
+                        <div className="def-month-lbl">{item.monthName}</div>
+                      </td>
+                      <td>
+                        <span className={`def-badge ${statusClass}`}>
+                          {isCritical ? (
+                            <RiAlertOctagonLine size={11} />
+                          ) : item.status === 'overdue' ? (
+                            <RiAlertLine size={11} />
+                          ) : (
+                            <RiTimeLine size={11} />
+                          )}
+                          <span>{statusLabel}</span>
+                        </span>
+                        <div className="def-due-date">
+                          {formatDate(item.due_date)}
+                          {item.days_overdue > 0 && (
+                            <span className="def-days-late"> · {item.days_overdue}d late</span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="def-amount-cell">
+                        <strong className="def-amount">{formatCurrency(item.amount)}</strong>
+                      </td>
+                      <td className="def-action-cell">
+                        <div className="def-action-group">
+                          <button
+                            type="button"
+                            className="def-accept-btn"
+                            onClick={() => {
+                              setAcceptingItem(item);
+                              setAcceptAmount(String(item.amount || ''));
+                              setAcceptNotes('');
+                            }}
+                            title="Accept and Record Payment"
+                          >
+                            <RiCheckLine size={14} />
+                            <span>Accept</span>
+                          </button>
 
-                        <button 
-                          className="def-reminder-btn"
-                          onClick={() => openReminderModal(item)}
-                          title="Send In-App Chat Reminder"
-                        >
-                          <RiMessageSquareLine size={13} />
-                          <span>Reminder</span>
-                        </button>
+                          <button
+                            type="button"
+                            className="def-reminder-btn"
+                            onClick={() => openReminderModal(item)}
+                            title="Send In-App Chat Reminder"
+                          >
+                            <RiMessageSquareLine size={13} />
+                            <span>Reminder</span>
+                          </button>
 
-                        <button 
-                          className="def-whatsapp-icon-btn"
-                          onClick={() => handleWhatsApp(item.user_phone, item.user_name, item.amount, item.group_name, item.monthName)}
-                          title="Send WhatsApp Reminder"
-                        >
-                          <RiMessageCircleLine size={15} />
-                        </button>
+                          <button
+                            type="button"
+                            className="def-icon-btn whatsapp"
+                            onClick={() => handleWhatsApp(item.user_phone, item.user_name, item.amount, item.group_name, item.monthName)}
+                            title="Send WhatsApp Reminder"
+                            aria-label="Send WhatsApp Reminder"
+                          >
+                            <WhatsAppIcon size={17} />
+                          </button>
 
-                        <button 
-                          className="def-link-icon-btn"
-                          onClick={() => handleInspectGroup(item)}
-                          title="View Group Collection Ledger"
-                        >
-                          <RiArrowRightSLine size={16} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          <button
+                            type="button"
+                            className="def-icon-btn"
+                            onClick={() => handleInspectGroup(item)}
+                            title="View Group Collection Ledger"
+                            aria-label="View Group Collection Ledger"
+                          >
+                            <RiArrowRightSLine size={16} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -613,81 +671,65 @@ const Defaulters = () => {
         <div className="def-modal-backdrop" onClick={() => !isAccepting && setAcceptingItem(null)}>
           <div className="def-modal-card" onClick={e => e.stopPropagation()}>
             <div className="def-modal-header">
-              <h3 className="def-modal-title">
-                <RiCheckLine size={18} color="var(--primary)" />
-                Accept Payment
-              </h3>
-              <button 
+              <div className="def-modal-title-wrap">
+                <div className="def-modal-title-icon">
+                  <RiCheckLine size={17} />
+                </div>
+                <div>
+                  <h3 className="def-modal-title">Record Installment Payment</h3>
+                  <p className="def-modal-subtitle">Confirm collected amount and update ledger</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="def-modal-close"
                 onClick={() => !isAccepting && setAcceptingItem(null)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
+                aria-label="Close"
               >
-                <RiCloseLine size={20} />
+                <RiCloseLine size={17} />
               </button>
             </div>
 
             <div className="def-modal-body">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#F8FAF8', padding: '14px 16px', borderRadius: 10, border: '1px solid #E2E8E2' }}>
-                <div style={{ width: 44, height: 44, borderRadius: '50%', background: '#EBF3ED', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: '#1B3322', fontSize: 16 }}>
+              <div className="def-modal-summary">
+                <div className="def-member-avatar" style={{ width: 42, height: 42, fontSize: 15 }}>
                   {acceptingItem.user_name?.charAt(0).toUpperCase()}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#0B140E' }}>
+                  <h4 style={{ margin: 0, fontSize: 14.5, fontWeight: 700, color: '#0B140E' }}>
                     {acceptingItem.user_name}
                   </h4>
-                  <p style={{ margin: '3px 0 0', fontSize: 12.5, color: '#6B7A6E' }}>
-                    Group: <strong>{acceptingItem.group_name}</strong> · Month: <strong>{acceptingItem.monthName}</strong>
+                  <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#6B7A6E' }}>
+                    {acceptingItem.group_name} · {acceptingItem.monthName}
                   </p>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <span style={{ fontSize: 11, color: '#64748b', fontWeight: 600, display: 'block' }}>Amount</span>
-                  <strong style={{ fontSize: 16, color: '#1B5E20', fontWeight: 800 }}>
+                  <span style={{ fontSize: 11, color: '#6B7A6E', fontWeight: 600, display: 'block' }}>Due Amount</span>
+                  <strong style={{ fontSize: 16, color: '#1B3322', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
                     {formatCurrency(acceptingItem.amount)}
                   </strong>
                 </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1B3322', marginBottom: 6 }}>
-                  Amount Collected (₹) — Customizable
-                </label>
+                <label className="def-modal-label">Amount Collected (₹)</label>
                 <input
                   type="number"
+                  className="def-modal-input"
+                  style={{ fontWeight: 700 }}
                   value={acceptAmount}
                   onChange={e => setAcceptAmount(e.target.value)}
                   disabled={isAccepting}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: 8,
-                    border: '1px solid #DCE3DC',
-                    fontSize: 13.5,
-                    fontWeight: 700,
-                    fontFamily: 'inherit',
-                    outline: 'none',
-                    background: '#ffffff',
-                    boxSizing: 'border-box'
-                  }}
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1B3322', marginBottom: 6 }}>
-                  Payment Method
-                </label>
+                <label className="def-modal-label">Payment Method</label>
                 <select
+                  className="def-modal-input"
                   value={paymentMethod}
                   onChange={e => setPaymentMethod(e.target.value)}
                   disabled={isAccepting}
-                  style={{
-                    width: '100%',
-                    padding: '10px 12px',
-                    borderRadius: 8,
-                    border: '1px solid #DCE3DC',
-                    fontSize: 13,
-                    fontFamily: 'inherit',
-                    outline: 'none',
-                    background: '#ffffff'
-                  }}
                 >
                   <option value="cash">Cash</option>
                   <option value="upi">UPI / GPay / PhonePe</option>
@@ -697,37 +739,26 @@ const Defaulters = () => {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1B3322', marginBottom: 6 }}>
-                  Admin Note / Waiver Remark (Optional)
-                </label>
+                <label className="def-modal-label">Admin Note / Waiver Remark (Optional)</label>
                 <input
                   type="text"
+                  className="def-modal-input"
                   value={acceptNotes}
                   onChange={e => setAcceptNotes(e.target.value)}
                   placeholder="e.g. Discount adjusted or late fee waived"
                   disabled={isAccepting}
-                  style={{
-                    width: '100%',
-                    padding: '9px 12px',
-                    borderRadius: 8,
-                    border: '1px solid #DCE3DC',
-                    fontSize: 13,
-                    fontFamily: 'inherit',
-                    outline: 'none',
-                    background: '#ffffff',
-                    boxSizing: 'border-box'
-                  }}
                 />
               </div>
 
-              <p style={{ margin: 0, fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>
-                Recording this payment will immediately update the collection report, generate a receipt number, and mark the member's dues as resolved.
+              <p style={{ margin: 0, fontSize: 12, color: '#6B7A6E', lineHeight: 1.5 }}>
+                Recording this payment immediately updates the collection ledger, generates a receipt reference, and clears the member&apos;s overdue status.
               </p>
             </div>
 
             <div className="def-modal-footer">
               <button
-                className="reports-refresh-btn"
+                type="button"
+                className="def-refresh-btn"
                 onClick={() => setAcceptingItem(null)}
                 disabled={isAccepting}
               >
@@ -735,10 +766,11 @@ const Defaulters = () => {
               </button>
 
               <button
+                type="button"
                 className="def-accept-btn"
                 onClick={handleConfirmPayment}
                 disabled={isAccepting}
-                style={{ padding: '8px 18px', fontSize: 13 }}
+                style={{ height: 38, padding: '0 18px', fontSize: 13 }}
               >
                 {isAccepting ? (
                   <>
@@ -748,7 +780,7 @@ const Defaulters = () => {
                 ) : (
                   <>
                     <RiCheckLine size={15} />
-                    <span>Confirm & Mark Paid</span>
+                    <span>Confirm &amp; Mark Paid</span>
                   </>
                 )}
               </button>
@@ -762,69 +794,67 @@ const Defaulters = () => {
         <div className="def-modal-backdrop" onClick={() => setReminderModalTarget(null)}>
           <div className="def-modal-card" onClick={e => e.stopPropagation()}>
             <div className="def-modal-header">
-              <h3 className="def-modal-title">
-                <RiMessageSquareLine size={18} color="var(--primary)" />
-                Send Payment Reminder
-              </h3>
-              <button 
+              <div className="def-modal-title-wrap">
+                <div className="def-modal-title-icon">
+                  <RiMessageSquareLine size={17} />
+                </div>
+                <div>
+                  <h3 className="def-modal-title">Send Payment Reminder</h3>
+                  <p className="def-modal-subtitle">Delivers directly to member&apos;s in-app chat</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="def-modal-close"
                 onClick={() => setReminderModalTarget(null)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }}
+                aria-label="Close"
               >
-                <RiCloseLine size={20} />
+                <RiCloseLine size={17} />
               </button>
             </div>
 
             <div className="def-modal-body">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#F8FAF8', padding: '12px 14px', borderRadius: 10, border: '1px solid #E2E8E2' }}>
-                <div style={{ width: 40, height: 40, borderRadius: '50%', background: '#EBF3ED', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, color: '#1B3322' }}>
+              <div className="def-modal-summary">
+                <div className="def-member-avatar" style={{ width: 40, height: 40, fontSize: 14 }}>
                   {reminderModalTarget.user_name?.charAt(0).toUpperCase()}
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#0B140E' }}>
                     {reminderModalTarget.user_name}
                   </h4>
-                  <p style={{ margin: '2px 0 0', fontSize: 12, color: '#6B7A6E' }}>
-                    Group: <strong>{reminderModalTarget.group_name}</strong> · Due: <strong>{formatCurrency(reminderModalTarget.amount)}</strong>
+                  <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#6B7A6E' }}>
+                    {reminderModalTarget.group_name} · Due: <strong style={{ color: '#0B140E' }}>{formatCurrency(reminderModalTarget.amount)}</strong>
                   </p>
                 </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#1B3322', marginBottom: 6 }}>
-                  Reminder Message (Sent via Chat)
-                </label>
+                <label className="def-modal-label">Reminder Message</label>
                 <textarea
                   rows={4}
+                  className="def-modal-input"
+                  style={{ resize: 'vertical', lineHeight: 1.5 }}
                   value={reminderMessage}
                   onChange={e => setReminderMessage(e.target.value)}
-                  style={{
-                    width: '100%',
-                    boxSizing: 'border-box',
-                    padding: '10px 12px',
-                    borderRadius: 8,
-                    border: '1px solid #DCE3DC',
-                    fontSize: 13,
-                    fontFamily: 'inherit',
-                    outline: 'none',
-                    resize: 'vertical'
-                  }}
                 />
               </div>
             </div>
 
             <div className="def-modal-footer">
               <button
-                className="reports-refresh-btn"
+                type="button"
+                className="def-refresh-btn"
                 onClick={() => handleOpenDirectChat(reminderModalTarget)}
-                title="Go to Live Chat with this user"
-                style={{ marginRight: 'auto', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                title="Open direct chat conversation"
+                style={{ marginRight: 'auto' }}
               >
                 <RiExternalLinkLine size={14} />
                 <span>Open Chat Screen</span>
               </button>
-              
+
               <button
-                className="reports-refresh-btn"
+                type="button"
+                className="def-refresh-btn"
                 onClick={() => setReminderModalTarget(null)}
                 disabled={sendingReminder}
               >
@@ -832,9 +862,11 @@ const Defaulters = () => {
               </button>
 
               <button
-                className="def-reminder-btn"
+                type="button"
+                className="def-accept-btn"
                 onClick={handleSendInAppReminder}
                 disabled={sendingReminder || !reminderMessage.trim()}
+                style={{ height: 38, padding: '0 16px', fontSize: 13 }}
               >
                 {sendingReminder ? (
                   <>
