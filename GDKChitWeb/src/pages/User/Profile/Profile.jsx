@@ -1,12 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useLanguage } from '../../../context/LanguageContext.jsx';
-import { makeRequest } from '../../../api/apiClient.js';
+import { makeRequest, safeJson, resolveMediaUrl } from '../../../api/apiClient.js';
 import {
   User,
-  Landmark,
-  ShieldCheck,
   Users,
   KeyRound,
   Lock,
@@ -27,17 +25,12 @@ import {
   CheckCircle2,
   Phone,
   Clock,
-  Sparkles,
-  Edit3,
-  BadgeCheck,
-  ExternalLink
+  Edit3
 } from 'lucide-react';
 
-// ── All 14 Web Dialog Modals ──
+// ── Connected Account Modals ──
 import AccountDetailsModal from './Modals/AccountDetailsModal.jsx';
-import BankModal from './Modals/BankModal.jsx';
 import NomineeModal from './Modals/NomineeModal.jsx';
-import VerificationModal from './Modals/VerificationModal.jsx';
 import SecurityModal from './Modals/SecurityModal.jsx';
 import OtpRequestsModal from './Modals/OtpRequestsModal.jsx';
 import MyLocationModal from './Modals/MyLocationModal.jsx';
@@ -51,19 +44,41 @@ import RateModal from './Modals/RateModal.jsx';
 
 import './Profile.css';
 
+const MenuItem = ({ item }) => {
+  const IconComp = item.icon;
+  return (
+    <button className="prof-menu-item" onClick={item.onClick} type="button">
+      <div className="prof-menu-left">
+        <div className={`prof-menu-icon ${item.tone || 'forest'}`}>
+          <IconComp size={18} />
+        </div>
+        <div className="prof-menu-text">
+          <div className="prof-menu-title-row">
+            <span className="prof-menu-label">{item.label}</span>
+            {item.badge && <span className="prof-menu-badge">{item.badge}</span>}
+          </div>
+          {item.subtitle && <p className="prof-menu-sub">{item.subtitle}</p>}
+        </div>
+      </div>
+      <div className="prof-menu-right">
+        <ChevronRight size={17} className="prof-chevron" />
+      </div>
+    </button>
+  );
+};
+
 const Profile = () => {
   const { user, logout } = useAuth();
-  const { language, changeLanguage, t } = useLanguage();
+  const { language, changeLanguage } = useLanguage();
   const location = useLocation();
 
   const [profileData, setProfileData] = useState(null);
   const [profileImage, setProfileImage] = useState('');
+  const [imgError, setImgError] = useState(false);
 
   // ── Modal State Toggles ──
   const [showAccountModal, setShowAccountModal] = useState(false);
-  const [showBankModal, setShowBankModal] = useState(false);
   const [showNomineeModal, setShowNomineeModal] = useState(false);
-  const [showVerificationModal, setShowVerificationModal] = useState(false);
   const [showSecurityModal, setShowSecurityModal] = useState(false);
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [showMyLocationModal, setShowMyLocationModal] = useState(false);
@@ -75,27 +90,28 @@ const Profile = () => {
   const [showShareModal, setShowShareModal] = useState(false);
   const [showRateModal, setShowRateModal] = useState(false);
 
-  const fetchProfile = async () => {
+  const fetchProfile = useCallback(async () => {
     try {
       const res = await makeRequest('/auth/profile');
-      const data = await res.json();
-      if (data.success && data.data) {
+      const data = await safeJson(res);
+      if (data?.success && data.data) {
         setProfileData(data.data?.user || data.data);
-        setProfileImage(
+        const rawImg =
           data.data?.profile?.userImage ||
           data.data?.profile?.avatar ||
           data.data?.user?.avatar ||
-          ''
-        );
+          '';
+        setProfileImage(rawImg ? resolveMediaUrl(rawImg) : '');
+        setImgError(false);
       }
     } catch (e) {
       console.warn('Profile fetch error:', e);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchProfile();
-  }, []);
+  }, [fetchProfile]);
 
   // Handle URL query param trigger e.g. /user/profile?modal=bank
   useEffect(() => {
@@ -103,9 +119,7 @@ const Profile = () => {
     const m = params.get('modal');
     if (!m) return;
     if (m === 'account') setShowAccountModal(true);
-    else if (m === 'bank') setShowBankModal(true);
     else if (m === 'nominee') setShowNomineeModal(true);
-    else if (m === 'kyc' || m === 'verification') setShowVerificationModal(true);
     else if (m === 'security') setShowSecurityModal(true);
     else if (m === 'otp') setShowOtpModal(true);
     else if (m === 'my-location') setShowMyLocationModal(true);
@@ -123,37 +137,21 @@ const Profile = () => {
   const displayEmail = profileData?.email || user?.email || 'subscriber@dkchitfunds.com';
   const initial = displayName.charAt(0).toUpperCase();
 
-  // ── Menu List Groups ──
+  // ── Menu List Groups (Uniform Executive Forest Green & Neutral Slate) ──
   const SETTINGS_GROUP = [
     {
       icon: User,
       label: 'Personal Account Details',
       subtitle: 'Name, email, registered mobile & residential address',
-      color: '#1B3322',
+      tone: 'forest',
       badge: 'Profile',
       onClick: () => setShowAccountModal(true),
-    },
-    {
-      icon: Landmark,
-      label: 'Linked Bank Account',
-      subtitle: 'Primary savings bank account & UPI ID for chit payouts',
-      color: '#059669',
-      badge: 'IFSC & UPI',
-      onClick: () => setShowBankModal(true),
-    },
-    {
-      icon: ShieldCheck,
-      label: 'Identity Verification & KYC',
-      subtitle: 'Aadhaar, PAN & government identity documentation',
-      color: '#10b981',
-      badge: 'Verified',
-      onClick: () => setShowVerificationModal(true),
     },
     {
       icon: Users,
       label: 'Nominee Beneficiary Details',
       subtitle: 'Designated legal beneficiaries, relationship & contacts',
-      color: '#d97706',
+      tone: 'neutral',
       badge: 'Nominee',
       onClick: () => setShowNomineeModal(true),
     },
@@ -161,7 +159,7 @@ const Profile = () => {
       icon: KeyRound,
       label: 'Authorization OTP Requests',
       subtitle: 'Active verification codes & session authorization tokens',
-      color: '#4f46e5',
+      tone: 'forest',
       badge: 'Live Codes',
       onClick: () => setShowOtpModal(true),
     },
@@ -172,7 +170,7 @@ const Profile = () => {
       icon: Lock,
       label: 'Security & Web Session Lock',
       subtitle: 'PIN passcode protection, session timeout & lock',
-      color: '#dc2626',
+      tone: 'neutral',
       badge: 'PIN Lock',
       onClick: () => setShowSecurityModal(true),
     },
@@ -180,7 +178,7 @@ const Profile = () => {
       icon: MapPin,
       label: 'My Registered Location',
       subtitle: 'Registered GPS coordinates & home service area',
-      color: '#0284c7',
+      tone: 'neutral',
       badge: 'GPS Location',
       onClick: () => setShowMyLocationModal(true),
     },
@@ -188,15 +186,15 @@ const Profile = () => {
       icon: Building2,
       label: 'Headquarters & Branch Offices',
       subtitle: 'Sri Periyanayagi Amman Chit branches & navigation',
-      color: '#4338ca',
-      badge: 'Google Maps',
+      tone: 'forest',
+      badge: 'Locations',
       onClick: () => setShowAdminLocationModal(true),
     },
     {
       icon: Languages,
       label: 'Language Settings',
       subtitle: 'Switch application interface between English and தமிழ்',
-      color: '#16a34a',
+      tone: 'forest',
       badge: language === 'ta' ? 'தமிழ் (Tamil)' : 'English',
       onClick: () => setShowLanguageModal(true),
     },
@@ -207,7 +205,7 @@ const Profile = () => {
       icon: BookOpen,
       label: 'Interactive User Manual & Guide',
       subtitle: 'Step-by-step visual tutorial and platform feature guide',
-      color: '#7c3aed',
+      tone: 'forest',
       badge: 'Tutorial',
       onClick: () => setShowManualModal(true),
     },
@@ -215,7 +213,7 @@ const Profile = () => {
       icon: FileText,
       label: 'Privacy Policy & Chit Fund Guidelines',
       subtitle: 'Central Chit Funds Act compliance & 12 golden operational rules',
-      color: '#475569',
+      tone: 'neutral',
       badge: '12 Rules',
       onClick: () => setShowPrivacyModal(true),
     },
@@ -223,7 +221,7 @@ const Profile = () => {
       icon: HelpCircle,
       label: 'Help & Customer Support Desk',
       subtitle: '24/7 dedicated support desk, executive hotline & inquiries',
-      color: '#2563eb',
+      tone: 'forest',
       badge: 'Helpline',
       onClick: () => setShowHelpModal(true),
     },
@@ -231,7 +229,7 @@ const Profile = () => {
       icon: Share2,
       label: 'Share DK Chit Fund Portal',
       subtitle: 'Invite relatives and acquaintances to secure chit schemes',
-      color: '#059669',
+      tone: 'neutral',
       badge: 'Invite Link',
       onClick: () => setShowShareModal(true),
     },
@@ -239,50 +237,25 @@ const Profile = () => {
       icon: Star,
       label: 'Rate & Review Chit Platform',
       subtitle: 'Submit customer feedback and review your chit experience',
-      color: '#d97706',
+      tone: 'neutral',
       badge: 'Feedback',
       onClick: () => setShowRateModal(true),
     },
   ];
 
-  const MenuItem = ({ icon: Icon, label, subtitle, color, badge, onClick }) => (
-    <button className="prof-menu-item" onClick={onClick} type="button">
-      <div className="prof-menu-left">
-        <div
-          className="prof-menu-icon"
-          style={{
-            backgroundColor: `${color}14`,
-            color: color,
-            borderColor: `${color}28`
-          }}
-        >
-          <Icon size={19} />
-        </div>
-        <div className="prof-menu-text">
-          <div className="prof-menu-title-row">
-            <span className="prof-menu-label">{label}</span>
-            {badge && <span className="prof-menu-badge">{badge}</span>}
-          </div>
-          {subtitle && <p className="prof-menu-sub">{subtitle}</p>}
-        </div>
-      </div>
-      <div className="prof-menu-right">
-        <ChevronRight size={18} className="prof-chevron" />
-      </div>
-    </button>
-  );
-
   return (
     <div className="prof-page">
-      {/* ── 1. Profile Hero Card (Forest Green Aesthetic) ── */}
-      <div className="prof-card">
-        <div className="prof-card-top-bg">
-          <div className="prof-card-pattern" />
-        </div>
-        <div className="prof-card-content">
+      {/* ── 1. Executive Account Identity Card (Clean Horizontal Layout) ── */}
+      <div className="prof-hero-card">
+        <div className="prof-hero-left">
           <div className="prof-avatar-wrap">
-            {profileImage ? (
-              <img src={profileImage} alt="avatar" className="prof-avatar-img" />
+            {profileImage && !imgError ? (
+              <img
+                src={profileImage}
+                alt={displayName}
+                className="prof-avatar-img"
+                onError={() => setImgError(true)}
+              />
             ) : (
               <div className="prof-avatar">{initial}</div>
             )}
@@ -290,160 +263,150 @@ const Profile = () => {
               className="prof-avatar-edit-btn"
               onClick={() => setShowAccountModal(true)}
               title="Edit Profile & Photo"
+              aria-label="Edit Profile & Photo"
               type="button"
             >
-              <Camera size={15} />
+              <Camera size={13} />
             </button>
           </div>
 
-          <h2 className="prof-name">{displayName}</h2>
-          <p className="prof-phone">
-            <span>{displayPhone}</span>
-            <span className="prof-meta-dot">•</span>
-            <span>{displayEmail}</span>
-          </p>
+          <div className="prof-identity-block">
+            <div className="prof-name-row">
+              <h2 className="prof-name">{displayName}</h2>
+            </div>
 
-          <div className="prof-badge-row">
-            <span className="prof-status-badge">
-              <CheckCircle2 size={13} />
-              Periyanayagi Amman Chit Subscriber
-            </span>
-            <span className="prof-kyc-badge">
-              <ShieldCheck size={13} />
-              KYC Verified Member
-            </span>
-          </div>
+            <div className="prof-contact-row">
+              <span className="prof-contact-val">{displayPhone}</span>
+              <span className="prof-meta-dot">·</span>
+              <span>{displayEmail}</span>
+            </div>
 
-          {/* Quick Hero Action Chips */}
-          <div className="prof-hero-chips">
-            <button
-              className="prof-hero-chip"
-              onClick={() => setShowAccountModal(true)}
-              type="button"
-            >
-              <Edit3 size={13} />
-              <span>Edit Account</span>
-            </button>
-            <button
-              className="prof-hero-chip"
-              onClick={() => setShowLanguageModal(true)}
-              type="button"
-            >
-              <Languages size={13} />
-              <span>{language === 'ta' ? 'தமிழ்' : 'English'}</span>
-            </button>
-            <button
-              className="prof-hero-chip"
-              onClick={() => setShowSecurityModal(true)}
-              type="button"
-            >
-              <Lock size={13} />
-              <span>PIN Passcode</span>
-            </button>
-            <button
-              className="prof-hero-chip"
-              onClick={() => setShowBankModal(true)}
-              type="button"
-            >
-              <Landmark size={13} />
-              <span>Bank & UPI</span>
-            </button>
+            <div className="prof-badge-row">
+              <span className="prof-status-badge">
+                <CheckCircle2 size={12} />
+                <span>Periyanayagi Amman Chit Subscriber</span>
+              </span>
+            </div>
           </div>
+        </div>
+
+        <div className="prof-hero-actions">
+          <button
+            className="prof-hero-chip primary"
+            onClick={() => setShowAccountModal(true)}
+            type="button"
+          >
+            <Edit3 size={14} />
+            <span>Edit Account</span>
+          </button>
+          <button
+            className="prof-hero-chip"
+            onClick={() => setShowSecurityModal(true)}
+            type="button"
+          >
+            <Lock size={14} />
+            <span>PIN Passcode</span>
+          </button>
+          <button
+            className="prof-hero-chip"
+            onClick={() => setShowLanguageModal(true)}
+            type="button"
+          >
+            <Languages size={14} />
+            <span>{language === 'ta' ? 'தமிழ்' : 'English'}</span>
+          </button>
         </div>
       </div>
 
-      {/* ── 2. Settings Grid (Dual Column Corporate Fintech) ── */}
+      {/* ── 2. Dual-Column Account & Settings Panels ── */}
       <div className="prof-columns-grid">
-        {/* Left Column: Account, Banking & Security Settings */}
+        {/* Left Column */}
         <div className="prof-column-stack">
-          {/* Section: Profile & Financial Settings */}
           <div className="prof-section-card">
             <div className="prof-section-header">
               <div className="prof-section-header-left">
-                <div className="prof-section-icon-badge" style={{ background: '#EBF3ED', color: '#1B3322' }}>
-                  <User size={18} />
+                <div className="prof-section-icon-badge forest">
+                  <User size={17} />
                 </div>
                 <div>
-                  <h3 className="prof-section-title">Profile & Financial Settings</h3>
-                  <p className="prof-section-desc">Manage account identity, bank linking & beneficiaries</p>
+                  <h3 className="prof-section-title">Profile &amp; Account Settings</h3>
+                  <p className="prof-section-desc">Account identity, beneficiaries &amp; OTP codes</p>
                 </div>
               </div>
-              <span className="prof-section-count">5 Items</span>
+              <span className="prof-section-count">3 Items</span>
             </div>
             <div className="prof-menu-group">
               {SETTINGS_GROUP.map((item, i) => (
-                <MenuItem key={i} {...item} />
+                <MenuItem key={i} item={item} />
               ))}
             </div>
           </div>
 
-          {/* Section: Security & Regional */}
           <div className="prof-section-card">
             <div className="prof-section-header">
               <div className="prof-section-header-left">
-                <div className="prof-section-icon-badge" style={{ background: '#fef2f2', color: '#dc2626' }}>
-                  <ShieldAlert size={18} />
+                <div className="prof-section-icon-badge neutral">
+                  <ShieldAlert size={17} />
                 </div>
                 <div>
-                  <h3 className="prof-section-title">Security & Environment</h3>
-                  <p className="prof-section-desc">PIN authentication, branch locations & localization</p>
+                  <h3 className="prof-section-title">Security &amp; Environment</h3>
+                  <p className="prof-section-desc">PIN authentication, branch locations &amp; language</p>
                 </div>
               </div>
               <span className="prof-section-count">4 Items</span>
             </div>
             <div className="prof-menu-group">
               {ADVANCED_GROUP.map((item, i) => (
-                <MenuItem key={i} {...item} />
+                <MenuItem key={i} item={item} />
               ))}
             </div>
           </div>
         </div>
 
-        {/* Right Column: Policies, Support & Outreach */}
+        {/* Right Column */}
         <div className="prof-column-stack">
-          {/* Section: Guidelines & Support */}
           <div className="prof-section-card">
             <div className="prof-section-header">
               <div className="prof-section-header-left">
-                <div className="prof-section-icon-badge" style={{ background: '#f8fafc', color: '#475569' }}>
-                  <FileText size={18} />
+                <div className="prof-section-icon-badge neutral">
+                  <FileText size={17} />
                 </div>
                 <div>
-                  <h3 className="prof-section-title">Guidelines, Support & Ratings</h3>
-                  <p className="prof-section-desc">Legal chit rules, user manual & customer care</p>
+                  <h3 className="prof-section-title">Guidelines, Support &amp; Ratings</h3>
+                  <p className="prof-section-desc">Chit Funds Act rules, user manual &amp; care</p>
                 </div>
               </div>
               <span className="prof-section-count">5 Items</span>
             </div>
             <div className="prof-menu-group">
               {GENERAL_GROUP.map((item, i) => (
-                <MenuItem key={i} {...item} />
+                <MenuItem key={i} item={item} />
               ))}
             </div>
           </div>
 
-          {/* Enhanced Customer Assistance Box */}
+          {/* Executive Customer Assistance Box */}
           <div className="prof-support-card">
             <div className="prof-support-top">
               <div className="prof-support-icon-wrap">
-                <HelpCircle size={22} />
+                <HelpCircle size={20} />
               </div>
               <div className="prof-support-info">
                 <h4 className="prof-support-title">Need Subscriber Assistance?</h4>
                 <p className="prof-support-desc">
-                  Our customer desk is active Monday to Saturday from 9:00 AM to 6:30 PM.
+                  Our support desk is available Monday to Saturday, 9:00 AM to 6:30 PM.
                 </p>
               </div>
             </div>
 
             <div className="prof-support-meta-row">
               <div className="prof-support-pill">
-                <Phone size={13} />
+                <Phone size={12} />
                 <span>+91 98765 43210</span>
               </div>
               <div className="prof-support-pill">
-                <Clock size={13} />
-                <span>Mon - Sat: 9 AM - 6:30 PM</span>
+                <Clock size={12} />
+                <span>Mon – Sat · 9 AM – 6:30 PM</span>
               </div>
             </div>
 
@@ -469,75 +432,62 @@ const Profile = () => {
         </div>
       </div>
 
-      {/* ── 3. Social Links, Sign Out & Version ── */}
+      {/* ── 3. Channels, Sign Out & Build Metadata Footer ── */}
       <div className="prof-footer">
-        <p className="prof-follow-text">
-          Sri Periyanayagi Amman Chit Funds Official Communication Channels
-        </p>
-        <div className="prof-socials">
-          <a
-            href="https://wa.me/919876543210"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="prof-social-btn whatsapp"
-            title="WhatsApp Support"
-          >
-            <MessageCircle size={18} />
-          </a>
-          <a
-            href="https://youtube.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="prof-social-btn youtube"
-            title="YouTube Channel"
-          >
-            <Play size={18} />
-          </a>
-          <a
-            href="https://instagram.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="prof-social-btn instagram"
-            title="Instagram"
-          >
-            <Camera size={18} />
-          </a>
-        </div>
-
-        <div className="prof-logout-container">
-          <button className="prof-logout" onClick={logout} type="button">
-            <LogOut size={16} />
-            <span>Secure Sign Out</span>
-          </button>
-        </div>
-
-        <div className="prof-version-container">
-          <span className="prof-version">
-            Sri Periyanayagi Amman Chit Funds Web Portal • v2.4.0 Production Build
+        <div className="prof-footer-left">
+          <span className="prof-follow-text">
+            Sri Periyanayagi Amman Chit Funds · Member Portal v2.4.0
           </span>
+          <div className="prof-socials">
+            <a
+              href="https://wa.me/919876543210"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="prof-social-btn"
+              title="WhatsApp Support"
+              aria-label="WhatsApp Support"
+            >
+              <MessageCircle size={16} />
+            </a>
+            <a
+              href="https://youtube.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="prof-social-btn"
+              title="YouTube Channel"
+              aria-label="YouTube Channel"
+            >
+              <Play size={16} />
+            </a>
+            <a
+              href="https://instagram.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="prof-social-btn"
+              title="Instagram"
+              aria-label="Instagram"
+            >
+              <Camera size={16} />
+            </a>
+          </div>
         </div>
+
+        <button className="prof-logout" onClick={logout} type="button">
+          <LogOut size={15} />
+          <span>Secure Sign Out</span>
+        </button>
       </div>
 
-      {/* ── 4. All 14 Modals Connected ── */}
+      {/* ── 4. Connected Dialog Modals ── */}
       <AccountDetailsModal
         isOpen={showAccountModal}
         onClose={() => setShowAccountModal(false)}
         onUpdated={fetchProfile}
       />
 
-      <BankModal
-        isOpen={showBankModal}
-        onClose={() => setShowBankModal(false)}
-      />
-
       <NomineeModal
         isOpen={showNomineeModal}
         onClose={() => setShowNomineeModal(false)}
-      />
-
-      <VerificationModal
-        isOpen={showVerificationModal}
-        onClose={() => setShowVerificationModal(false)}
       />
 
       <SecurityModal
@@ -595,4 +545,3 @@ const Profile = () => {
 };
 
 export default Profile;
-

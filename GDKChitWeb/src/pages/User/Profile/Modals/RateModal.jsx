@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
-import { Star, X, CheckCircle2, MessageSquare, ExternalLink } from 'lucide-react';
+import { Star, X, CheckCircle2, Loader2 } from 'lucide-react';
 import { makeRequest } from '../../../../api/apiClient.js';
+import './ProfileModals.css';
+
+const RATING_LABELS = {
+  1: 'Needs Improvement',
+  2: 'Fair Experience',
+  3: 'Good Service',
+  4: 'Very Good Experience',
+  5: 'Excellent Service'
+};
 
 const RateModal = ({ isOpen, onClose }) => {
   const [rating, setRating] = useState(5);
@@ -10,6 +19,8 @@ const RateModal = ({ isOpen, onClose }) => {
   const [success, setSuccess] = useState(false);
 
   if (!isOpen) return null;
+
+  const activeRating = hoverRating || rating;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -25,7 +36,7 @@ const RateModal = ({ isOpen, onClose }) => {
         setSuccess(false);
         onClose();
       }, 1500);
-    } catch (e) {
+    } catch {
       // Local fallback save
       localStorage.setItem('user_app_rating', JSON.stringify({ rating, feedback, date: Date.now() }));
       setSuccess(true);
@@ -39,158 +50,133 @@ const RateModal = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: 16,
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          background: 'var(--surface)',
-          borderRadius: 'var(--radius-xl)',
-          padding: '32px 28px',
-          maxWidth: 440,
-          width: '100%',
-          textAlign: 'center',
-          boxShadow: 'var(--shadow-lg)',
-          position: 'relative',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          onClick={onClose}
-          style={{
-            position: 'absolute',
-            top: 18,
-            right: 18,
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: 'var(--muted)',
-          }}
-        >
-          <X size={20} />
-        </button>
+    <div className="pm-backdrop" onClick={onClose}>
+      <div className="pm-sheet compact" onClick={(e) => e.stopPropagation()}>
+        <div className="pm-header">
+          <div className="pm-title-group">
+            <div className="pm-title-icon">
+              <Star size={18} />
+            </div>
+            <div>
+              <h3 className="pm-title">Rate DK Chit Fund</h3>
+              <p className="pm-subtitle">Share your experience with our portal</p>
+            </div>
+          </div>
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+            <X size={17} />
+          </button>
+        </div>
 
         {success ? (
-          <div>
-            <div
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: '50%',
-                background: '#ecfdf5',
-                color: '#10b981',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 16px',
-              }}
-            >
-              <CheckCircle2 size={36} />
+          <>
+            <div className="pm-body" style={{ textAlign: 'center', padding: '32px 22px', alignItems: 'center' }}>
+              <div
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: '50%',
+                  background: '#EBF3ED',
+                  border: '1px solid #C8DEC9',
+                  color: '#1B3322',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <CheckCircle2 size={30} />
+              </div>
+              <h4 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0B140E' }}>
+                Thank You for Your Feedback
+              </h4>
+              <p className="pm-desc" style={{ maxWidth: 320 }}>
+                Your rating has been recorded. We appreciate your continued trust in DK Chit Fund.
+              </p>
             </div>
-            <h3 style={{ margin: '0 0 8px', fontSize: 22, color: 'var(--text)' }}>Thank You! 🎉</h3>
-            <p style={{ margin: 0, color: 'var(--muted)', fontSize: 14 }}>
-              Your rating has been saved successfully. We appreciate your valuable feedback!
-            </p>
-          </div>
+            <div className="pm-footer">
+              <button type="button" className="pm-btn-primary" onClick={onClose} style={{ width: '100%' }}>
+                Done
+              </button>
+            </div>
+          </>
         ) : (
-          <form onSubmit={handleSubmit}>
-            <div
-              style={{
-                width: 60,
-                height: 60,
-                borderRadius: '50%',
-                background: '#fffbeb',
-                color: '#f59e0b',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                margin: '0 auto 16px',
-              }}
-            >
-              <Star size={30} fill="#f59e0b" />
+          <form onSubmit={handleSubmit} className="pm-form">
+            <div className="pm-body">
+              <p className="pm-desc">
+                How has your experience been with our chit savings schemes, passbooks, and auction floor?
+              </p>
+
+              {/* Stars */}
+              <div
+                className="pm-card tinted"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '16px 14px'
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'center', gap: 8 }}>
+                  {[1, 2, 3, 4, 5].map((star) => {
+                    const filled = activeRating >= star;
+                    return (
+                      <button
+                        key={star}
+                        type="button"
+                        onMouseEnter={() => setHoverRating(star)}
+                        onMouseLeave={() => setHoverRating(0)}
+                        onClick={() => setRating(star)}
+                        aria-label={`Rate ${star} out of 5 stars`}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          cursor: 'pointer',
+                          padding: 4,
+                          transition: 'transform 0.15s ease',
+                          transform: filled ? 'scale(1.12)' : 'scale(1)',
+                        }}
+                      >
+                        <Star
+                          size={30}
+                          color={filled ? '#1B3322' : '#C8DEC9'}
+                          fill={filled ? '#2E7D32' : 'transparent'}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="pm-badge soft">
+                  {RATING_LABELS[activeRating]} ({activeRating}/5)
+                </span>
+              </div>
+
+              <div className="pm-form-group">
+                <label className="pm-label">Additional Comments (Optional)</label>
+                <textarea
+                  placeholder="Tell us what you appreciate or how we can improve..."
+                  value={feedback}
+                  onChange={(e) => setFeedback(e.target.value)}
+                  rows={3}
+                  className="pm-textarea"
+                />
+              </div>
             </div>
 
-            <h3 style={{ margin: '0 0 6px', fontSize: 22, color: 'var(--text)', fontWeight: 800 }}>
-              Rate DK Chit Fund
-            </h3>
-            <p style={{ margin: '0 0 20px', color: 'var(--muted)', fontSize: 14 }}>
-              How is your experience with our chit savings & auction platform?
-            </p>
-
-            {/* Stars */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 20 }}>
-              {[1, 2, 3, 4, 5].map((star) => (
-                <button
-                  key={star}
-                  type="button"
-                  onMouseEnter={() => setHoverRating(star)}
-                  onMouseLeave={() => setHoverRating(0)}
-                  onClick={() => setRating(star)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 4,
-                    transition: 'transform 0.15s ease',
-                    transform: (hoverRating || rating) >= star ? 'scale(1.15)' : 'scale(1)',
-                  }}
-                >
-                  <Star
-                    size={32}
-                    color="#f59e0b"
-                    fill={(hoverRating || rating) >= star ? '#f59e0b' : 'transparent'}
-                  />
-                </button>
-              ))}
+            <div className="pm-footer">
+              <button type="button" className="pm-btn-secondary" onClick={onClose}>
+                Cancel
+              </button>
+              <button type="submit" disabled={submitting} className="pm-btn-primary">
+                {submitting ? (
+                  <>
+                    <Loader2 size={15} className="pm-spin" />
+                    <span>Submitting...</span>
+                  </>
+                ) : (
+                  <span>Submit Rating</span>
+                )}
+              </button>
             </div>
-
-            <textarea
-              placeholder="Tell us what you love or how we can improve (optional)..."
-              value={feedback}
-              onChange={(e) => setFeedback(e.target.value)}
-              rows={3}
-              style={{
-                width: '100%',
-                padding: '12px 14px',
-                borderRadius: 'var(--radius)',
-                border: '1.5px solid var(--border)',
-                background: 'var(--surface2)',
-                fontSize: 14,
-                color: 'var(--text)',
-                resize: 'none',
-                marginBottom: 20,
-                outline: 'none',
-              }}
-            />
-
-            <button
-              type="submit"
-              disabled={submitting}
-              style={{
-                width: '100%',
-                padding: 13,
-                background: 'var(--primary)',
-                color: '#fff',
-                fontSize: 15,
-                fontWeight: 700,
-                border: 'none',
-                borderRadius: 'var(--radius)',
-                cursor: 'pointer',
-              }}
-            >
-              {submitting ? 'Submitting...' : 'Submit Rating'}
-            </button>
           </form>
         )}
       </div>

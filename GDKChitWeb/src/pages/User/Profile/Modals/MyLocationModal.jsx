@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { makeRequest } from '../../../../api/apiClient.js';
-import { MapPin, X, Navigation, Check, AlertCircle, Loader2, Compass, ExternalLink, RefreshCw } from 'lucide-react';
+import { MapPin, X, Navigation, Check, AlertCircle, Loader2, Compass, ExternalLink } from 'lucide-react';
 import './ProfileModals.css';
 
 const MyLocationModal = ({ isOpen, onClose }) => {
@@ -12,12 +12,7 @@ const MyLocationModal = ({ isOpen, onClose }) => {
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
-  useEffect(() => {
-    if (!isOpen) return;
-    fetchSavedLocation();
-  }, [isOpen]);
-
-  const fetchSavedLocation = async () => {
+  const fetchSavedLocation = useCallback(async () => {
     setLoading(true);
     setErrorMsg('');
     try {
@@ -40,7 +35,9 @@ const MyLocationModal = ({ isOpen, onClose }) => {
             const parsed = JSON.parse(stored);
             setCurrentLocation(parsed);
             setAddress(parsed.address || '');
-          } catch (e) {}
+          } catch {
+            // Ignore malformed cached location
+          }
         }
       }
     } catch (err) {
@@ -48,7 +45,15 @@ const MyLocationModal = ({ isOpen, onClose }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
+      fetchSavedLocation();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [isOpen, fetchSavedLocation]);
 
   const handleDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -84,7 +89,7 @@ const MyLocationModal = ({ isOpen, onClose }) => {
               newLoc.address = geoData.display_name;
             }
           }
-        } catch (e) {
+        } catch {
           // If nominatim fails, default format
           if (!address) {
             setAddress(`${latitude.toFixed(5)}° N, ${longitude.toFixed(5)}° E`);
@@ -159,82 +164,77 @@ const MyLocationModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="prof-modal-backdrop" onClick={onClose}>
-      <div className="prof-modal-card" style={{ maxWidth: 560 }} onClick={(e) => e.stopPropagation()}>
-        <div className="prof-modal-header">
-          <div className="prof-modal-title-group">
-            <div className="prof-modal-icon-badge" style={{ background: '#ecfdf5', color: '#059669' }}>
-              <MapPin size={20} />
+    <div className="pm-backdrop" onClick={onClose}>
+      <div className="pm-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="pm-header">
+          <div className="pm-title-group">
+            <div className="pm-title-icon">
+              <MapPin size={18} />
             </div>
             <div>
-              <h2 className="prof-modal-title">My Registered Location</h2>
-              <p className="prof-modal-subtitle">Verify and link your physical coordinates for chit safety</p>
+              <h3 className="pm-title">My Registered Location</h3>
+              <p className="pm-subtitle">Verify and link your physical coordinates for chit safety</p>
             </div>
           </div>
-          <button className="prof-modal-close-btn" onClick={onClose} aria-label="Close modal">
-            <X size={18} />
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+            <X size={17} />
           </button>
         </div>
 
-        <div className="prof-modal-body">
+        <div className="pm-body">
           {errorMsg && (
-            <div className="prof-alert prof-alert-error">
+            <div className="pm-alert-error">
               <AlertCircle size={16} />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="prof-alert prof-alert-success">
+            <div className="pm-alert-success">
               <Check size={16} />
               <span>{successMsg}</span>
             </div>
           )}
 
           {loading ? (
-            <div style={{ padding: '40px 0', textAlign: 'center', color: '#64748b' }}>
-              <Loader2 size={24} className="prof-spinner" style={{ margin: '0 auto 8px' }} />
-              <p style={{ margin: 0, fontSize: 13 }}>Loading saved location...</p>
+            <div className="pm-loading">
+              <Loader2 size={26} color="#1B3322" className="pm-spin" />
+              <p>Loading saved location...</p>
             </div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {currentLocation ? (
-                <div style={{
-                  background: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: 10,
-                  padding: 16
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <div className="pm-card tinted">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Compass size={16} color="#059669" />
-                      <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>
+                      <Compass size={16} color="#1B3322" />
+                      <span style={{ fontSize: 13, fontWeight: 700, color: '#0B140E' }}>
                         Active GPS Coordinates
                       </span>
                     </div>
                     {currentLocation.accuracy && (
-                      <span style={{ fontSize: 11, color: '#059669', background: '#d1fae5', padding: '2px 8px', borderRadius: 10, fontWeight: 600 }}>
+                      <span className="pm-badge success">
                         Accuracy ±{currentLocation.accuracy}m
                       </span>
                     )}
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
-                    <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 12px' }}>
-                      <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Latitude</span>
-                      <strong style={{ fontSize: 13, color: '#1e293b' }}>{currentLocation.latitude.toFixed(6)}°</strong>
+                  <div className="pm-form-row" style={{ marginBottom: 12 }}>
+                    <div style={{ background: '#FFFFFF', border: '1px solid #DCE3DC', borderRadius: 8, padding: '8px 12px' }}>
+                      <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>Latitude</span>
+                      <strong style={{ fontSize: 13.5, color: '#0B140E', fontVariantNumeric: 'tabular-nums' }}>{currentLocation.latitude.toFixed(6)}°</strong>
                     </div>
-                    <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 12px' }}>
-                      <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Longitude</span>
-                      <strong style={{ fontSize: 13, color: '#1e293b' }}>{currentLocation.longitude.toFixed(6)}°</strong>
+                    <div style={{ background: '#FFFFFF', border: '1px solid #DCE3DC', borderRadius: 8, padding: '8px 12px' }}>
+                      <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>Longitude</span>
+                      <strong style={{ fontSize: 13.5, color: '#0B140E', fontVariantNumeric: 'tabular-nums' }}>{currentLocation.longitude.toFixed(6)}°</strong>
                     </div>
                   </div>
 
-                  <div className="prof-form-group">
-                    <label className="prof-form-label">Verified Address Description</label>
+                  <div className="pm-form-group">
+                    <label className="pm-label">Verified Address Description</label>
                     <textarea
-                      className="prof-form-input"
-                      style={{ height: 70, resize: 'vertical', paddingTop: 8 }}
+                      className="pm-textarea"
+                      style={{ minHeight: 68 }}
                       value={address}
                       onChange={(e) => setAddress(e.target.value)}
                       placeholder="e.g. 12/4 Nehru Street, Tiruppur"
@@ -242,7 +242,7 @@ const MyLocationModal = ({ isOpen, onClose }) => {
                   </div>
 
                   {currentLocation.updatedAt && (
-                    <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 8 }}>
+                    <div style={{ fontSize: 11.5, color: '#6B7A6E', marginTop: 8 }}>
                       Last updated: {new Date(currentLocation.updatedAt).toLocaleString()}
                     </div>
                   )}
@@ -251,64 +251,42 @@ const MyLocationModal = ({ isOpen, onClose }) => {
                     <button
                       onClick={openMap}
                       type="button"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 6,
-                        background: '#ffffff',
-                        border: '1px solid #cbd5e1',
-                        padding: '6px 12px',
-                        borderRadius: 6,
-                        fontSize: 12,
-                        fontWeight: 600,
-                        color: '#334155',
-                        cursor: 'pointer'
-                      }}
+                      className="pm-btn-secondary"
+                      style={{ padding: '7px 12px', fontSize: 12 }}
                     >
                       <ExternalLink size={13} />
-                      View on Google Maps
+                      <span>View on Google Maps</span>
                     </button>
                   </div>
                 </div>
               ) : (
-                <div style={{
-                  padding: 24,
-                  textAlign: 'center',
-                  background: '#f8fafc',
-                  border: '1px dashed #cbd5e1',
-                  borderRadius: 10
-                }}>
-                  <MapPin size={32} color="#94a3b8" style={{ margin: '0 auto 8px' }} />
-                  <h4 style={{ margin: 0, fontSize: 14, color: '#334155' }}>No Location Linked Yet</h4>
-                  <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>
-                    Click "Detect Current Location" below to retrieve your browser coordinates.
+                <div
+                  style={{
+                    padding: 24,
+                    textAlign: 'center',
+                    background: '#F8FAF8',
+                    border: '1px dashed #C8DEC9',
+                    borderRadius: 12
+                  }}
+                >
+                  <MapPin size={30} color="#6B7A6E" style={{ margin: '0 auto 8px' }} />
+                  <h4 style={{ margin: 0, fontSize: 14, color: '#0B140E', fontWeight: 700 }}>No Location Linked Yet</h4>
+                  <p style={{ margin: '4px 0 0', fontSize: 12.5, color: '#6B7A6E' }}>
+                    Click &quot;Detect Browser Location&quot; below to retrieve your browser coordinates.
                   </p>
                 </div>
               )}
 
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={handleDetectLocation}
                   disabled={detecting}
-                  style={{
-                    flex: 1,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                    padding: '10px 14px',
-                    borderRadius: 6,
-                    border: '1px solid #059669',
-                    background: '#ecfdf5',
-                    color: '#059669',
-                    fontWeight: 600,
-                    fontSize: 13,
-                    cursor: 'pointer'
-                  }}
+                  className="pm-btn-soft"
+                  style={{ flex: 1 }}
                 >
-                  {detecting ? <Loader2 size={15} className="prof-spinner" /> : <Navigation size={15} />}
-                  {detecting ? 'Detecting GPS...' : 'Detect Browser Location'}
+                  {detecting ? <Loader2 size={15} className="pm-spin" /> : <Navigation size={15} />}
+                  <span>{detecting ? 'Detecting GPS...' : 'Detect Browser Location'}</span>
                 </button>
 
                 {currentLocation && (
@@ -316,11 +294,11 @@ const MyLocationModal = ({ isOpen, onClose }) => {
                     type="button"
                     onClick={handleSaveLocation}
                     disabled={saving}
-                    className="prof-btn-primary"
-                    style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+                    className="pm-btn-primary"
+                    style={{ flex: 1 }}
                   >
-                    {saving ? <Loader2 size={15} className="prof-spinner" /> : <Check size={15} />}
-                    {saving ? 'Saving...' : 'Save Coordinates'}
+                    {saving ? <Loader2 size={15} className="pm-spin" /> : <Check size={15} />}
+                    <span>{saving ? 'Saving...' : 'Save Coordinates'}</span>
                   </button>
                 )}
               </div>
@@ -328,8 +306,8 @@ const MyLocationModal = ({ isOpen, onClose }) => {
           )}
         </div>
 
-        <div className="prof-modal-footer">
-          <button className="prof-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
+        <div className="pm-footer">
+          <button type="button" className="pm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
             Close
           </button>
         </div>

@@ -76,7 +76,7 @@ const Finance = () => {
       <div className="fin-hero-banner">
         <div className="fin-hero-content">
           <div className="fin-hero-tag">
-            <Sparkles size={13} color="#4ADE80" />
+            <Sparkles size={13} color="#F4D88C" />
             <span>Sri Periyanayagi Amman Micro-Credit</span>
           </div>
           <h1 className="fin-hero-title">
@@ -145,6 +145,8 @@ const Finance = () => {
                 max="500000"
                 step="5000"
                 value={calcAmount}
+                aria-label="Borrow amount"
+                aria-valuetext={formatINR(calcAmount)}
                 onChange={(e) => setCalcAmount(Number(e.target.value))}
                 className="fin-range-slider"
               />
@@ -196,14 +198,18 @@ const Finance = () => {
                 <strong>{formatINR(calcAmount)}</strong>
               </div>
               <div className="fin-breakdown-row">
-                <span>Flat Rate (Fixed APR):</span>
-                <strong className="text-emerald">25% Total</strong>
+                <span>Estimated flat charge:</span>
+                <strong className="text-emerald">25% of principal</strong>
               </div>
               <div className="fin-breakdown-row">
                 <span>Total Repayment Amount:</span>
                 <strong>{formatINR(calcTotalRepay)}</strong>
               </div>
             </div>
+
+            <p className="fin-summary-disclaimer">
+              Estimate only. Final repayment terms are confirmed during application review.
+            </p>
 
             <button
               type="button"
@@ -442,13 +448,19 @@ const Finance = () => {
                 type="button"
                 className="fin-faq-btn"
                 onClick={() => toggleFAQ(idx)}
+                aria-expanded={expandedFAQ === idx}
+                aria-controls={`fin-faq-answer-${idx}`}
               >
                 <span>{item.q}</span>
                 {expandedFAQ === idx ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
               </button>
-              {expandedFAQ === idx && (
-                <div className="fin-faq-content">{item.a}</div>
-              )}
+              <div
+                className="fin-faq-content"
+                id={`fin-faq-answer-${idx}`}
+                hidden={expandedFAQ !== idx}
+              >
+                {item.a}
+              </div>
             </div>
           ))}
         </div>

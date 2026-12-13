@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { makeRequest } from '../../../../api/apiClient.js';
-import { Users, X, Check, Loader2, AlertCircle, HeartHandshake } from 'lucide-react';
+import { X, Check, Loader2, AlertCircle, HeartHandshake } from 'lucide-react';
 import './ProfileModals.css';
 
 const RELATIONSHIPS = [
@@ -83,7 +83,7 @@ const NomineeModal = ({ isOpen, onClose }) => {
           onClose();
         }, 1200);
       }
-    } catch (err) {
+    } catch {
       localStorage.setItem('user_nominee_info', JSON.stringify(formData));
       setSuccessMsg('Nominee information saved!');
       setTimeout(() => {
@@ -102,25 +102,28 @@ const NomineeModal = ({ isOpen, onClose }) => {
       <div className="pm-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="pm-header">
           <div className="pm-title-group">
-            <div className="pm-title-icon" style={{ background: '#fef3c7', color: '#d97706' }}>
+            <div className="pm-title-icon">
               <HeartHandshake size={18} />
             </div>
-            <h3 className="pm-title">Nominee Details</h3>
+            <div>
+              <h3 className="pm-title">Nominee Details</h3>
+              <p className="pm-subtitle">Designated beneficiary under the Chit Funds Act</p>
+            </div>
           </div>
-          <button className="pm-close-btn" onClick={onClose} aria-label="Close">
-            <X size={18} />
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close">
+            <X size={17} />
           </button>
         </div>
 
         {loading ? (
-          <div style={{ padding: '60px 0', textAlign: 'center', color: '#64748b' }}>
-            <Loader2 size={32} color="#d97706" style={{ animation: 'spin 1s linear infinite', margin: '0 auto 12px' }} />
-            <p style={{ margin: 0, fontWeight: 600 }}>Loading nominee details...</p>
+          <div className="pm-loading">
+            <Loader2 size={28} color="#1B3322" className="pm-spin" />
+            <p>Loading nominee details...</p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+          <form onSubmit={handleSubmit} className="pm-form">
             <div className="pm-body">
-              <p style={{ margin: 0, fontSize: 13, color: '#64748b', lineHeight: 1.5 }}>
+              <p className="pm-desc">
                 In compliance with the Chit Funds Act, specify a designated beneficiary nominee for your registered chit accounts.
               </p>
 
@@ -207,7 +210,7 @@ const NomineeModal = ({ isOpen, onClose }) => {
               <button type="submit" className="pm-btn-primary" disabled={saving}>
                 {saving ? (
                   <>
-                    <Loader2 size={16} className="spin" />
+                    <Loader2 size={15} className="pm-spin" />
                     <span>Saving...</span>
                   </>
                 ) : (

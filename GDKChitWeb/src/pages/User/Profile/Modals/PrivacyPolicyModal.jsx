@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldCheck, X, FileText, Search, CheckCircle2, Lock, Gavel, HelpCircle } from 'lucide-react';
+import { ShieldCheck, X, Search, CheckCircle2, Lock, Gavel } from 'lucide-react';
 import './ProfileModals.css';
 
 const CHIT_RULES = [
@@ -126,124 +126,80 @@ const PrivacyPolicyModal = ({ isOpen, onClose }) => {
   });
 
   return (
-    <div className="prof-modal-backdrop" onClick={onClose}>
-      <div className="prof-modal-card" style={{ maxWidth: 720 }} onClick={(e) => e.stopPropagation()}>
-        <div className="prof-modal-header">
-          <div className="prof-modal-title-group">
-            <div className="prof-modal-icon-badge" style={{ background: '#f5f3ff', color: '#7c3aed' }}>
-              <ShieldCheck size={20} />
+    <div className="pm-backdrop" onClick={onClose}>
+      <div className="pm-sheet wide" onClick={(e) => e.stopPropagation()}>
+        <div className="pm-header">
+          <div className="pm-title-group">
+            <div className="pm-title-icon">
+              <ShieldCheck size={18} />
             </div>
             <div>
-              <h2 className="prof-modal-title">Privacy Policy & Chit Fund Rules</h2>
-              <p className="prof-modal-subtitle">100% compliant with Chit Funds Act 1982 & RBI guidelines</p>
+              <h3 className="pm-title">Privacy Policy &amp; Chit Fund Rules</h3>
+              <p className="pm-subtitle">100% compliant with Chit Funds Act 1982 &amp; statutory guidelines</p>
             </div>
           </div>
-          <button className="prof-modal-close-btn" onClick={onClose} aria-label="Close modal">
-            <X size={18} />
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+            <X size={17} />
           </button>
         </div>
 
-        <div className="prof-modal-body">
+        <div className="pm-body">
           {/* Tab switches */}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 14, borderBottom: '1px solid #e2e8f0', paddingBottom: 10 }}>
+          <div className="pm-tabs" style={{ alignSelf: 'flex-start' }}>
             <button
+              type="button"
               onClick={() => setActiveTab('rules')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 14px',
-                borderRadius: 6,
-                border: 'none',
-                background: activeTab === 'rules' ? '#7c3aed' : '#f1f5f9',
-                color: activeTab === 'rules' ? '#ffffff' : '#475569',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
+              className={`pm-tab-btn${activeTab === 'rules' ? ' active' : ''}`}
             >
               <Gavel size={14} />
-              12 Chit Fund Rules
+              <span>12 Chit Fund Rules</span>
             </button>
             <button
+              type="button"
               onClick={() => setActiveTab('privacy')}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '6px 14px',
-                borderRadius: 6,
-                border: 'none',
-                background: activeTab === 'privacy' ? '#7c3aed' : '#f1f5f9',
-                color: activeTab === 'privacy' ? '#ffffff' : '#475569',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
+              className={`pm-tab-btn${activeTab === 'privacy' ? ' active' : ''}`}
             >
               <Lock size={14} />
-              Data Privacy & Security
+              <span>Data Privacy &amp; Security</span>
             </button>
           </div>
 
           {activeTab === 'rules' && (
             <>
               {/* Search & Language Toggle */}
-              <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, position: 'relative', minWidth: 200 }}>
-                  <Search size={14} style={{ position: 'absolute', left: 10, top: 10, color: '#94a3b8' }} />
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                <div className="pm-search-wrap">
+                  <Search size={14} className="pm-search-icon" />
                   <input
                     type="text"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     placeholder="Search rules..."
-                    className="prof-form-input"
-                    style={{ paddingLeft: 32, height: 36, fontSize: 13 }}
+                    className="pm-search-input"
                   />
                 </div>
-                <div style={{ display: 'flex', background: '#f1f5f9', borderRadius: 6, padding: 2 }}>
+                <div className="pm-tabs">
                   <button
+                    type="button"
                     onClick={() => setLangView('both')}
-                    style={{
-                      border: 'none',
-                      background: langView === 'both' ? '#fff' : 'transparent',
-                      color: langView === 'both' ? '#1e293b' : '#64748b',
-                      fontWeight: 600,
-                      fontSize: 11,
-                      padding: '4px 10px',
-                      borderRadius: 4,
-                      cursor: 'pointer'
-                    }}
+                    className={`pm-tab-btn${langView === 'both' ? ' active' : ''}`}
+                    style={{ padding: '5px 10px', fontSize: 11.5 }}
                   >
                     Both
                   </button>
                   <button
+                    type="button"
                     onClick={() => setLangView('en')}
-                    style={{
-                      border: 'none',
-                      background: langView === 'en' ? '#fff' : 'transparent',
-                      color: langView === 'en' ? '#1e293b' : '#64748b',
-                      fontWeight: 600,
-                      fontSize: 11,
-                      padding: '4px 10px',
-                      borderRadius: 4,
-                      cursor: 'pointer'
-                    }}
+                    className={`pm-tab-btn${langView === 'en' ? ' active' : ''}`}
+                    style={{ padding: '5px 10px', fontSize: 11.5 }}
                   >
                     English
                   </button>
                   <button
+                    type="button"
                     onClick={() => setLangView('ta')}
-                    style={{
-                      border: 'none',
-                      background: langView === 'ta' ? '#fff' : 'transparent',
-                      color: langView === 'ta' ? '#1e293b' : '#64748b',
-                      fontWeight: 600,
-                      fontSize: 11,
-                      padding: '4px 10px',
-                      borderRadius: 4,
-                      cursor: 'pointer'
-                    }}
+                    className={`pm-tab-btn${langView === 'ta' ? ' active' : ''}`}
+                    style={{ padding: '5px 10px', fontSize: 11.5 }}
                   >
                     தமிழ்
                   </button>
@@ -255,42 +211,41 @@ const PrivacyPolicyModal = ({ isOpen, onClose }) => {
                 {filteredRules.map((rule) => (
                   <div
                     key={rule.num}
-                    style={{
-                      display: 'flex',
-                      gap: 12,
-                      padding: 12,
-                      borderRadius: 8,
-                      border: '1px solid #e2e8f0',
-                      background: '#ffffff'
-                    }}
+                    className="pm-card"
+                    style={{ display: 'flex', gap: 12, padding: 13 }}
                   >
-                    <div style={{
-                      minWidth: 26,
-                      height: 26,
-                      borderRadius: '50%',
-                      background: '#f5f3ff',
-                      color: '#7c3aed',
-                      fontWeight: 700,
-                      fontSize: 12,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}>
+                    <div
+                      style={{
+                        minWidth: 28,
+                        height: 28,
+                        borderRadius: 8,
+                        background: '#EBF3ED',
+                        border: '1px solid #C8DEC9',
+                        color: '#1B3322',
+                        fontWeight: 800,
+                        fontSize: 12,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0,
+                        fontVariantNumeric: 'tabular-nums'
+                      }}
+                    >
                       {rule.num}
                     </div>
                     <div style={{ flex: 1 }}>
                       {(langView === 'both' || langView === 'en') && (
                         <div>
-                          <strong style={{ fontSize: 13, color: '#1e293b' }}>{rule.titleEn}</strong>
-                          <p style={{ margin: '2px 0 0', fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
+                          <strong style={{ fontSize: 13.5, color: '#0B140E' }}>{rule.titleEn}</strong>
+                          <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#334136', lineHeight: 1.5 }}>
                             {rule.descEn}
                           </p>
                         </div>
                       )}
                       {(langView === 'both' || langView === 'ta') && (
-                        <div style={{ marginTop: langView === 'both' ? 6 : 0, borderTop: langView === 'both' ? '1px dashed #f1f5f9' : 'none', paddingTop: langView === 'both' ? 4 : 0 }}>
-                          <strong style={{ fontSize: 13, color: '#6d28d9' }}>{rule.titleTa}</strong>
-                          <p style={{ margin: '2px 0 0', fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>
+                        <div style={{ marginTop: langView === 'both' ? 7 : 0, borderTop: langView === 'both' ? '1px dashed #E2E8E2' : 'none', paddingTop: langView === 'both' ? 6 : 0 }}>
+                          <strong style={{ fontSize: 13, color: '#1B3322' }}>{rule.titleTa}</strong>
+                          <p style={{ margin: '2px 0 0', fontSize: 12, color: '#536457', lineHeight: 1.5 }}>
                             {rule.descTa}
                           </p>
                         </div>
@@ -305,43 +260,27 @@ const PrivacyPolicyModal = ({ isOpen, onClose }) => {
           {activeTab === 'privacy' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {PRIVACY_SECTIONS.map((sec, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    padding: 14,
-                    borderRadius: 8,
-                    border: '1px solid #e2e8f0',
-                    background: '#f8fafc'
-                  }}
-                >
+                <div key={idx} className="pm-card tinted">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <CheckCircle2 size={16} color="#16a34a" />
-                    <h4 style={{ margin: 0, fontSize: 14, color: '#1e293b' }}>{sec.title}</h4>
+                    <CheckCircle2 size={16} color="#2E7D32" />
+                    <h4 style={{ margin: 0, fontSize: 14, color: '#0B140E', fontWeight: 700 }}>{sec.title}</h4>
                   </div>
-                  <p style={{ margin: 0, fontSize: 13, color: '#475569', lineHeight: 1.5 }}>
+                  <p style={{ margin: 0, fontSize: 13, color: '#334136', lineHeight: 1.55 }}>
                     {sec.desc}
                   </p>
                 </div>
               ))}
 
-              <div style={{
-                background: '#eff6ff',
-                border: '1px solid #bfdbfe',
-                padding: 12,
-                borderRadius: 8,
-                fontSize: 12,
-                color: '#1e40af',
-                lineHeight: 1.5
-              }}>
-                <strong>Last Updated:</strong> March 2026. Certified under Chit Funds (Regulation) Act 1982.
+              <div className="pm-info-banner">
+                <span><strong>Last Updated:</strong> March 2026. Certified under Chit Funds (Regulation) Act 1982.</span>
               </div>
             </div>
           )}
         </div>
 
-        <div className="prof-modal-footer">
-          <button className="prof-btn-primary" onClick={onClose} style={{ width: '100%' }}>
-            I Understand & Acknowledge
+        <div className="pm-footer">
+          <button type="button" className="pm-btn-primary" onClick={onClose} style={{ width: '100%' }}>
+            I Understand &amp; Acknowledge
           </button>
         </div>
       </div>

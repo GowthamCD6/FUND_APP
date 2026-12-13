@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useLanguage } from '../../../../context/LanguageContext.jsx';
-import { Languages, X, Check, Globe } from 'lucide-react';
+import { Languages, X, Check } from 'lucide-react';
 import './ProfileModals.css';
 
 const LANGUAGES = [
@@ -23,13 +23,9 @@ const LANGUAGES = [
 ];
 
 const LanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
-  const { language, changeLanguage, t } = useLanguage();
-  const [selectedLang, setSelectedLang] = useState(language);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setSelectedLang(language);
-  }, [isOpen, language]);
+  const { language, changeLanguage } = useLanguage();
+  const [selectedLang, setSelectedLang] = useState(null);
+  const currentLang = selectedLang || language;
 
   const handleSelect = async (code) => {
     setSelectedLang(code);
@@ -44,99 +40,77 @@ const LanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
 
 
   return (
-    <div className="prof-modal-backdrop" onClick={onClose}>
-      <div className="prof-modal-card" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
-        <div className="prof-modal-header">
-          <div className="prof-modal-title-group">
-            <div className="prof-modal-icon-badge" style={{ background: '#eff6ff', color: '#2563eb' }}>
-              <Languages size={20} />
+    <div className="pm-backdrop" onClick={onClose}>
+      <div className="pm-sheet compact" onClick={(e) => e.stopPropagation()}>
+        <div className="pm-header">
+          <div className="pm-title-group">
+            <div className="pm-title-icon">
+              <Languages size={18} />
             </div>
             <div>
-              <h2 className="prof-modal-title">Language Preferences</h2>
-              <p className="prof-modal-subtitle">Choose your preferred application language</p>
+              <h3 className="pm-title">Language Preferences</h3>
+              <p className="pm-subtitle">Choose your preferred portal language</p>
             </div>
           </div>
-          <button className="prof-modal-close-btn" onClick={onClose} aria-label="Close modal">
-            <X size={18} />
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+            <X size={17} />
           </button>
         </div>
 
-        <div className="prof-modal-body">
-          <p style={{ margin: '0 0 16px', fontSize: 13, color: '#64748b', lineHeight: 1.5 }}>
+        <div className="pm-body">
+          <p className="pm-desc">
             Select the primary language for your dashboard, chit contracts, notices, and payment receipts.
           </p>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {LANGUAGES.map((lang) => {
-              const isSelected = selectedLang === lang.code;
+              const isSelected = currentLang === lang.code;
               return (
                 <div
                   key={lang.code}
                   onClick={() => handleSelect(lang.code)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '14px 16px',
-                    borderRadius: 10,
-                    border: isSelected ? '2px solid #2563eb' : '1px solid #e2e8f0',
-                    background: isSelected ? '#f8faff' : '#ffffff',
-                    cursor: 'pointer',
-                    transition: 'all 0.15s ease'
-                  }}
+                  className={`pm-option-card${isSelected ? ' selected' : ''}`}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSelect(lang.code)}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div style={{
-                      fontSize: 24,
-                      width: 44,
-                      height: 44,
-                      borderRadius: '50%',
-                      background: isSelected ? '#eff6ff' : '#f1f5f9',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
+                    <div
+                      style={{
+                        fontSize: 22,
+                        width: 42,
+                        height: 42,
+                        borderRadius: 10,
+                        background: isSelected ? '#EBF3ED' : '#F4F7F4',
+                        border: isSelected ? '1px solid #C8DEC9' : '1px solid #DCE3DC',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        flexShrink: 0
+                      }}
+                    >
                       {lang.flag}
                     </div>
                     <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span style={{ fontSize: 15, fontWeight: 700, color: '#1e293b' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: 14.5, fontWeight: 700, color: '#0B140E' }}>
                           {lang.name}
                         </span>
-                        <span style={{ fontSize: 13, color: '#64748b' }}>
+                        <span style={{ fontSize: 12.5, color: '#6B7A6E' }}>
                           ({lang.nativeName})
                         </span>
                         {lang.isDefault && (
-                          <span style={{
-                            fontSize: 10,
-                            fontWeight: 700,
-                            background: '#e2e8f0',
-                            color: '#475569',
-                            padding: '2px 6px',
-                            borderRadius: 4
-                          }}>
-                            DEFAULT
-                          </span>
+                          <span className="pm-badge neutral">DEFAULT</span>
                         )}
                       </div>
-                      <p style={{ margin: '2px 0 0', fontSize: 12, color: '#64748b' }}>
+                      <p style={{ margin: '2px 0 0', fontSize: 12, color: '#536457', lineHeight: 1.4 }}>
                         {lang.description}
                       </p>
                     </div>
                   </div>
 
-                  <div style={{
-                    width: 22,
-                    height: 22,
-                    borderRadius: '50%',
-                    border: isSelected ? '2px solid #2563eb' : '2px solid #cbd5e1',
-                    background: isSelected ? '#2563eb' : 'transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: '#fff'
-                  }}>
-                    {isSelected && <Check size={14} strokeWidth={3} />}
+                  <div className="pm-radio-dot">
+                    {isSelected && <Check size={13} strokeWidth={3} />}
                   </div>
                 </div>
               );
@@ -144,9 +118,9 @@ const LanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
           </div>
         </div>
 
-        <div className="prof-modal-footer">
-          <button className="prof-btn-primary" onClick={onClose} style={{ width: '100%' }}>
-            Apply & Close
+        <div className="pm-footer">
+          <button type="button" className="pm-btn-primary" onClick={onClose} style={{ width: '100%' }}>
+            Apply &amp; Close
           </button>
         </div>
       </div>

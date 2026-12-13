@@ -96,12 +96,6 @@ const USER_NAV_GROUPS = [
     ]
   },
   {
-    title: 'OPERATIONS & TOOLS',
-    items: [
-      { id: 'user-tool', to: '/user/tools', label: 'Subscriber Tools', Icon: Zap },
-    ]
-  },
-  {
     title: 'MY ACCOUNT',
     items: [
       { id: 'profile', to: '/user/profile', label: 'Profile Settings', Icon: UserIcon },
@@ -120,8 +114,6 @@ const SUBPAGE_PARENTS = {
   '/admin/password-management': { path: '/admin/admintool', title: 'Admin Tools & Logs' },
   '/admin/user-locations': { path: '/admin/admintool', title: 'Admin Tools & Logs' },
   '/user/profile/account-details': { path: '/user/profile', title: 'Profile Settings' },
-  '/user/profile/link-bank-account': { path: '/user/profile', title: 'Profile Settings' },
-  '/user/profile/identity-verification': { path: '/user/profile', title: 'Profile Settings' },
   '/user/profile/nominee-details': { path: '/user/profile', title: 'Profile Settings' },
   '/user/profile/security-permission': { path: '/user/profile', title: 'Profile Settings' },
   '/user/profile/my-location': { path: '/user/profile', title: 'Profile Settings' },
@@ -164,14 +156,11 @@ const PAGE_TITLES = {
   '/user/chat': 'Messages',
   '/user/notifications': 'Notifications & Activity',
   '/user/profile': 'Profile Settings',
-  '/user/tools': 'Subscriber Tools & Services',
   '/user/join-group': 'Join Chit Group',
   '/user/group-card': 'Member Chit Card',
   '/user/auction': 'Live Auction Bidding',
   '/user/finance': 'Financial Statements',
   '/user/profile/account-details': 'Account Details',
-  '/user/profile/link-bank-account': 'Linked Bank Account',
-  '/user/profile/identity-verification': 'Identity Verification',
   '/user/profile/nominee-details': 'Nominee Details',
   '/user/profile/security-permission': 'Security & Lock PIN',
   '/user/profile/my-location': 'My Location',

@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import {
-  BookOpen, X, ChevronRight, ChevronLeft, Bell, Users,
-  Gavel, Landmark, Coins, CheckCircle2, ShieldCheck, Sparkles
+  BookOpen, X, ChevronRight, ChevronLeft, Users,
+  Gavel, Landmark, Coins, CheckCircle2, Sparkles
 } from 'lucide-react';
+import './ProfileModals.css';
 
 const STEPS = [
   {
     title: 'Welcome to DK Chit Fund',
     icon: Sparkles,
-    color: '#2842C4',
     desc: 'Sri Periyanayagi Amman Chit Fund provides safe, legally-compliant monthly chit investments and credit services trusted since 1999.',
     points: [
       'Transparent reverse auctions every month',
@@ -19,7 +19,6 @@ const STEPS = [
   {
     title: 'Popular Chit Investment Plans',
     icon: Landmark,
-    color: '#6B46C1',
     desc: 'Choose from structured 20-month investment schemes tailored to your savings goals:',
     points: [
       '₹1 Lakh Plan — ₹5,000 / month (Popular entry plan)',
@@ -31,10 +30,9 @@ const STEPS = [
   {
     title: 'Enrolling in a Chit Group',
     icon: Users,
-    color: '#10B981',
     desc: 'Join your designated chit group seamlessly using the group invitation code provided by administration:',
     points: [
-      'Navigate to "Join the Group" on your left sidebar',
+      'Navigate to "Join Chit Group" on your left sidebar',
       'Input the unique code (e.g. DK100K) or choose from active groups',
       'Verify group rules, monthly installment, and member list',
     ],
@@ -42,10 +40,9 @@ const STEPS = [
   {
     title: 'Passbook & Monthly Statements',
     icon: BookOpen,
-    color: '#F59E0B',
     desc: 'Track every rupee deposited and earned through your digital chit passbook:',
     points: [
-      'Open "Group Card" to inspect your active schemes',
+      'Open "My Passbook" to inspect your active schemes',
       'View individual installment due dates, discounts, and payment status',
       'Download or print certified ledger statements anytime',
     ],
@@ -53,7 +50,6 @@ const STEPS = [
   {
     title: 'Live Reverse Auctions',
     icon: Gavel,
-    color: '#EF4444',
     desc: 'Participate in fair, live reverse bidding to claim the monthly prize money pot:',
     points: [
       'Lowest bid wins the prize amount for that monthly cycle',
@@ -64,7 +60,6 @@ const STEPS = [
   {
     title: 'Smart Finance & Credit',
     icon: Coins,
-    color: '#8B5CF6',
     desc: 'Access emergency financing and working capital loans with micro-repayment terms:',
     points: [
       'Shopkeeper Daily Plan — 100-day daily micro collections',
@@ -97,157 +92,96 @@ const UserManualModal = ({ isOpen, onClose }) => {
   };
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(15, 23, 42, 0.7)',
-        backdropFilter: 'blur(6px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        zIndex: 1000,
-        padding: 16,
-      }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          background: 'var(--surface)',
-          borderRadius: 'var(--radius-xl)',
-          padding: '36px 32px',
-          maxWidth: 520,
-          width: '100%',
-          boxShadow: 'var(--shadow-lg)',
-          position: 'relative',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <button
-          onClick={onClose}
-          style={{
-            position: 'absolute',
-            top: 20,
-            right: 20,
-            background: 'none',
-            border: 'none',
-            cursor: 'pointer',
-            color: 'var(--muted)',
-          }}
-        >
-          <X size={20} />
-        </button>
+    <div className="pm-backdrop" onClick={onClose}>
+      <div className="pm-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="pm-header">
+          <div className="pm-title-group">
+            <div className="pm-title-icon">
+              <Icon size={18} />
+            </div>
+            <div>
+              <h3 className="pm-title">Interactive User Manual</h3>
+              <p className="pm-subtitle">
+                Feature Guide · Step {currentStep + 1} of {STEPS.length}
+              </p>
+            </div>
+          </div>
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+            <X size={17} />
+          </button>
+        </div>
 
-        {/* Step counter */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: 1 }}>
-            Feature Guide • Step {currentStep + 1} of {STEPS.length}
-          </span>
-          <div style={{ display: 'flex', gap: 4 }}>
-            {STEPS.map((_, i) => (
-              <div
-                key={i}
-                style={{
-                  width: i === currentStep ? 20 : 6,
-                  height: 6,
-                  borderRadius: 3,
-                  background: i === currentStep ? 'var(--primary)' : 'var(--border)',
-                  transition: 'all 0.2s ease',
-                }}
-              />
+        <div className="pm-body">
+          {/* Step progress indicators */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <span className="pm-badge soft">
+              Section {currentStep + 1} / {STEPS.length}
+            </span>
+            <div style={{ display: 'flex', gap: 5 }}>
+              {STEPS.map((_, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setCurrentStep(i)}
+                  aria-label={`Go to step ${i + 1}`}
+                  style={{
+                    width: i === currentStep ? 24 : 8,
+                    height: 7,
+                    padding: 0,
+                    border: 'none',
+                    borderRadius: 999,
+                    background: i === currentStep ? '#1B3322' : '#DCE3DC',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <h4 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 800, color: '#0B140E', letterSpacing: '-0.01em' }}>
+              {step.title}
+            </h4>
+            <p className="pm-desc">{step.desc}</p>
+          </div>
+
+          {/* Bullet points */}
+          <div
+            className="pm-card tinted"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 11,
+              padding: 16
+            }}
+          >
+            {step.points.map((pt, idx) => (
+              <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13.5, color: '#0B140E', fontWeight: 500 }}>
+                <CheckCircle2 size={16} color="#2E7D32" style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{pt}</span>
+              </div>
             ))}
           </div>
         </div>
 
-        {/* Icon & Title */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
-          <div
-            style={{
-              width: 52,
-              height: 52,
-              borderRadius: 'var(--radius)',
-              background: `${step.color}15`,
-              color: step.color,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Icon size={28} />
-          </div>
-          <div>
-            <h3 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: 'var(--text)' }}>
-              {step.title}
-            </h3>
-          </div>
-        </div>
-
-        <p style={{ fontSize: 14.5, color: 'var(--muted)', lineHeight: 1.6, margin: '0 0 20px 0' }}>
-          {step.desc}
-        </p>
-
-        {/* Bullet points */}
-        <div
-          style={{
-            background: 'var(--surface2)',
-            borderRadius: 'var(--radius)',
-            padding: 16,
-            marginBottom: 26,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-          }}
-        >
-          {step.points.map((pt, idx) => (
-            <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, fontSize: 13.5, color: 'var(--text)' }}>
-              <CheckCircle2 size={16} color={step.color} style={{ flexShrink: 0, marginTop: 2 }} />
-              <span>{pt}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Navigation Buttons */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+        <div className="pm-footer between">
           <button
+            type="button"
             onClick={handlePrev}
             disabled={currentStep === 0}
-            style={{
-              padding: '11px 20px',
-              borderRadius: 'var(--radius)',
-              border: '1px solid var(--border)',
-              background: 'var(--surface)',
-              color: 'var(--text)',
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: currentStep === 0 ? 'not-allowed' : 'pointer',
-              opacity: currentStep === 0 ? 0.4 : 1,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
+            className="pm-btn-secondary"
           >
             <ChevronLeft size={16} />
-            Previous
+            <span>Previous</span>
           </button>
 
           <button
+            type="button"
             onClick={handleNext}
-            style={{
-              padding: '11px 24px',
-              borderRadius: 'var(--radius)',
-              border: 'none',
-              background: 'var(--primary)',
-              color: '#fff',
-              fontSize: 14,
-              fontWeight: 700,
-              cursor: 'pointer',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
+            className="pm-btn-primary"
           >
-            {currentStep === STEPS.length - 1 ? 'Finish Tour' : 'Next Step'}
+            <span>{currentStep === STEPS.length - 1 ? 'Finish Tour' : 'Next Step'}</span>
             <ChevronRight size={16} />
           </button>
         </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Unlock, X, Check, Shield, Key } from 'lucide-react';
+import { AlertCircle, X, Check, Shield } from 'lucide-react';
 import './ProfileModals.css';
 
 const SecurityModal = ({ isOpen, onClose }) => {
@@ -43,19 +43,22 @@ const SecurityModal = ({ isOpen, onClose }) => {
       <div className="pm-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="pm-header">
           <div className="pm-title-group">
-            <div className="pm-title-icon" style={{ background: '#fef2f2', color: '#ef4444' }}>
+            <div className="pm-title-icon">
               <Shield size={18} />
             </div>
-            <h3 className="pm-title">Security & Permissions</h3>
+            <div>
+              <h3 className="pm-title">Security &amp; Permissions</h3>
+              <p className="pm-subtitle">Protect portal sessions with a 4-digit PIN lock</p>
+            </div>
           </div>
-          <button className="pm-close-btn" onClick={onClose} aria-label="Close">
-            <X size={18} />
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close">
+            <X size={17} />
           </button>
         </div>
 
-        <form onSubmit={handleSave} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+        <form onSubmit={handleSave} className="pm-form">
           <div className="pm-body">
-            <p style={{ margin: 0, fontSize: 13, color: '#64748b', lineHeight: 1.5 }}>
+            <p className="pm-desc">
               Protect your portal session with local 4-digit PIN authentication to prevent unauthorized physical access.
             </p>
 
@@ -67,35 +70,36 @@ const SecurityModal = ({ isOpen, onClose }) => {
             )}
             {errorMsg && (
               <div className="pm-alert-error">
+                <AlertCircle size={16} />
                 <span>{errorMsg}</span>
               </div>
             )}
 
             <div
+              className="pm-card tinted"
               style={{
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                padding: '14px 18px',
-                background: '#f8fafc',
-                borderRadius: '8px',
-                border: '1px solid #e2e8f0'
+                gap: 14
               }}
             >
               <div>
-                <div style={{ fontWeight: 700, fontSize: 14.5, color: '#111827' }}>
+                <div style={{ fontWeight: 700, fontSize: 14, color: '#0B140E' }}>
                   Enable Session PIN Lock
                 </div>
-                <div style={{ fontSize: 12.5, color: '#64748b' }}>
+                <div style={{ fontSize: 12.5, color: '#6B7A6E', marginTop: 2 }}>
                   Requires 4-digit PIN verification on tab wake-up
                 </div>
               </div>
-              <input
-                type="checkbox"
-                checked={passcodeEnabled}
-                onChange={(e) => setPasscodeEnabled(e.target.checked)}
-                style={{ width: 20, height: 20, cursor: 'pointer', accentColor: '#1e40af' }}
-              />
+              <label className="pm-switch" aria-label="Enable Session PIN Lock">
+                <input
+                  type="checkbox"
+                  checked={passcodeEnabled}
+                  onChange={(e) => setPasscodeEnabled(e.target.checked)}
+                />
+                <span className="pm-switch-track" />
+              </label>
             </div>
 
             {passcodeEnabled && (

@@ -8,8 +8,7 @@ import {
   MessageSquare,
   Mail,
   Clock,
-  Search,
-  ExternalLink
+  Search
 } from 'lucide-react';
 import './ProfileModals.css';
 
@@ -89,46 +88,37 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
   });
 
   return (
-    <div className="prof-modal-backdrop" onClick={onClose}>
-      <div className="prof-modal-card" style={{ maxWidth: 720 }} onClick={(e) => e.stopPropagation()}>
-        <div className="prof-modal-header">
-          <div className="prof-modal-title-group">
-            <div className="prof-modal-icon-badge" style={{ background: '#ecfdf5', color: '#059669' }}>
-              <HelpCircle size={20} />
+    <div className="pm-backdrop" onClick={onClose}>
+      <div className="pm-sheet wide" onClick={(e) => e.stopPropagation()}>
+        <div className="pm-header">
+          <div className="pm-title-group">
+            <div className="pm-title-icon">
+              <HelpCircle size={18} />
             </div>
             <div>
-              <h2 className="prof-modal-title">Help & Customer Support</h2>
-              <p className="prof-modal-subtitle">Frequently Asked Questions and dedicated subscriber helpline</p>
+              <h3 className="pm-title">Help &amp; Customer Support</h3>
+              <p className="pm-subtitle">Frequently Asked Questions and dedicated subscriber helpline</p>
             </div>
           </div>
-          <button className="prof-modal-close-btn" onClick={onClose} aria-label="Close modal">
-            <X size={18} />
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+            <X size={17} />
           </button>
         </div>
 
-        <div className="prof-modal-body">
+        <div className="pm-body">
           {/* Quick Contact Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10, marginBottom: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
             <a
               href="tel:+914433445566"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: 12,
-                borderRadius: 8,
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                textDecoration: 'none',
-                color: 'inherit'
-              }}
+              className="pm-card tinted"
+              style={{ display: 'flex', alignItems: 'center', gap: 11, textDecoration: 'none', color: 'inherit', padding: 12 }}
             >
-              <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Phone size={18} />
+              <div style={{ width: 36, height: 36, borderRadius: 9, background: '#EBF3ED', border: '1px solid #C8DEC9', color: '#1B3322', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Phone size={16} />
               </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Direct Helpline</span>
-                <strong style={{ fontSize: 13, color: '#1e293b' }}>+91 44 3344 5566</strong>
+              <div style={{ minWidth: 0 }}>
+                <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>Direct Helpline</span>
+                <strong style={{ fontSize: 13, color: '#0B140E' }}>+91 44 3344 5566</strong>
               </div>
             </a>
 
@@ -136,126 +126,82 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
               href="https://wa.me/919876543210?text=Hello%2C%20I%20need%20help%20with%20DK%20Chit%20Fund"
               target="_blank"
               rel="noopener noreferrer"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: 12,
-                borderRadius: 8,
-                background: '#f0fdf4',
-                border: '1px solid #bbf7d0',
-                textDecoration: 'none',
-                color: 'inherit'
-              }}
+              className="pm-card highlight"
+              style={{ display: 'flex', alignItems: 'center', gap: 11, textDecoration: 'none', color: 'inherit', padding: 12 }}
             >
-              <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#dcfce7', color: '#16a34a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <MessageSquare size={18} />
+              <div style={{ width: 36, height: 36, borderRadius: 9, background: '#1B3322', color: '#FFFFFF', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <MessageSquare size={16} />
               </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#15803d', display: 'block' }}>WhatsApp Support</span>
-                <strong style={{ fontSize: 13, color: '#166534' }}>+91 98765 43210</strong>
+              <div style={{ minWidth: 0 }}>
+                <span style={{ fontSize: 11, color: '#2E7D32', display: 'block', fontWeight: 700 }}>WhatsApp Support</span>
+                <strong style={{ fontSize: 13, color: '#0B140E' }}>+91 98765 43210</strong>
               </div>
             </a>
 
             <a
               href="mailto:support@dkchitfunds.com"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 12,
-                padding: 12,
-                borderRadius: 8,
-                background: '#f8fafc',
-                border: '1px solid #e2e8f0',
-                textDecoration: 'none',
-                color: 'inherit'
-              }}
+              className="pm-card tinted"
+              style={{ display: 'flex', alignItems: 'center', gap: 11, textDecoration: 'none', color: 'inherit', padding: 12 }}
             >
-              <div style={{ width: 36, height: 36, borderRadius: '50%', background: '#f5f3ff', color: '#7c3aed', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Mail size={18} />
+              <div style={{ width: 36, height: 36, borderRadius: 9, background: '#EBF3ED', border: '1px solid #C8DEC9', color: '#1B3322', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <Mail size={16} />
               </div>
-              <div>
-                <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Email Desk</span>
-                <strong style={{ fontSize: 13, color: '#1e293b' }}>support@dkchitfunds.com</strong>
+              <div style={{ minWidth: 0 }}>
+                <span style={{ fontSize: 11, color: '#6B7A6E', display: 'block', fontWeight: 600 }}>Email Desk</span>
+                <strong style={{ fontSize: 12.5, color: '#0B140E', wordBreak: 'break-all' }}>support@dkchitfunds.com</strong>
               </div>
             </a>
           </div>
 
           {/* Operating hours note */}
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '8px 12px',
-            borderRadius: 6,
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
-            fontSize: 12,
-            color: '#64748b',
-            marginBottom: 16
-          }}>
-            <Clock size={14} color="#2563eb" />
+          <div className="pm-info-banner">
+            <Clock size={14} />
             <span><strong>Operating Hours:</strong> Monday – Friday: 9:00 AM – 6:00 PM | Saturday: 9:00 AM – 1:00 PM</span>
           </div>
 
           {/* FAQ Search */}
-          <div style={{ position: 'relative', marginBottom: 14 }}>
-            <Search size={14} style={{ position: 'absolute', left: 10, top: 10, color: '#94a3b8' }} />
+          <div className="pm-search-wrap">
+            <Search size={14} className="pm-search-icon" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search frequently asked questions..."
-              className="prof-form-input"
-              style={{ paddingLeft: 32, height: 36, fontSize: 13 }}
+              className="pm-search-input"
             />
           </div>
 
           {/* FAQ Accordions */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {filteredFaqs.map((faq) => {
-              const isOpen = expandedId === faq.id;
+              const isOpenFaq = expandedId === faq.id;
               return (
                 <div
                   key={faq.id}
-                  style={{
-                    border: isOpen ? '1.5px solid #bfdbfe' : '1px solid #e2e8f0',
-                    background: isOpen ? '#f8faff' : '#ffffff',
-                    borderRadius: 8,
-                    overflow: 'hidden'
-                  }}
+                  className={`pm-faq-item${isOpenFaq ? ' active' : ''}`}
                 >
                   <button
-                    onClick={() => setExpandedId(isOpen ? null : faq.id)}
-                    style={{
-                      width: '100%',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '12px 14px',
-                      background: 'transparent',
-                      border: 'none',
-                      textAlign: 'left',
-                      cursor: 'pointer'
-                    }}
+                    type="button"
+                    onClick={() => setExpandedId(isOpenFaq ? null : faq.id)}
+                    className="pm-faq-header"
                   >
                     <div>
-                      <span style={{ fontSize: 14, fontWeight: 600, color: '#1e293b', display: 'block' }}>
+                      <span style={{ fontSize: 13.5, fontWeight: 700, color: '#0B140E', display: 'block' }}>
                         {faq.question}
                       </span>
-                      <span style={{ fontSize: 12, color: '#2563eb', marginTop: 2, display: 'block' }}>
+                      <span style={{ fontSize: 12, color: '#1B3322', fontWeight: 600, marginTop: 2, display: 'block' }}>
                         {faq.questionTamil}
                       </span>
                     </div>
-                    {isOpen ? <ChevronUp size={18} color="#2563eb" /> : <ChevronDown size={18} color="#94a3b8" />}
+                    {isOpenFaq ? <ChevronUp size={18} color="#1B3322" /> : <ChevronDown size={18} color="#6B7A6E" />}
                   </button>
 
-                  {isOpen && (
-                    <div style={{ padding: '0 14px 14px', borderTop: '1px solid #f1f5f9', paddingTop: 10 }}>
-                      <p style={{ margin: 0, fontSize: 13, color: '#475569', lineHeight: 1.6 }}>
+                  {isOpenFaq && (
+                    <div className="pm-faq-body">
+                      <p style={{ margin: 0, fontSize: 13, color: '#334136', lineHeight: 1.6 }}>
                         {faq.answer}
                       </p>
-                      <p style={{ margin: '8px 0 0', fontSize: 12, color: '#64748b', fontStyle: 'italic', lineHeight: 1.5 }}>
+                      <p style={{ margin: '8px 0 0', fontSize: 12, color: '#6B7A6E', fontStyle: 'italic', lineHeight: 1.5 }}>
                         {faq.answerTamil}
                       </p>
                     </div>
@@ -266,8 +212,8 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        <div className="prof-modal-footer">
-          <button className="prof-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
+        <div className="pm-footer">
+          <button type="button" className="pm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
             Close Support
           </button>
         </div>

@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { makeRequest } from '../../../../api/apiClient.js';
-import { MapPin, X, Building2, Phone, ExternalLink, Navigation, Compass, RefreshCw, Check, Copy } from 'lucide-react';
+import { X, Building2, Phone, Navigation, Compass, RefreshCw, Check, Copy } from 'lucide-react';
 import './ProfileModals.css';
 
 const DEFAULT_OFFICES = [
@@ -33,12 +33,7 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    fetchAdminLocations();
-  }, [isOpen]);
-
-  const fetchAdminLocations = async () => {
+  const fetchAdminLocations = useCallback(async () => {
     setLoading(true);
     try {
       const res = await makeRequest('/user/admins/locations');
@@ -51,7 +46,15 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
+      fetchAdminLocations();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [isOpen, fetchAdminLocations]);
 
   const handleCopy = (loc) => {
     navigator.clipboard.writeText(`${loc.name}\n${loc.address}\nPhone: ${loc.phone || 'N/A'}`);
@@ -59,7 +62,7 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
     setTimeout(() => setCopiedId(null), 2500);
   };
 
-  const openMap = (lat, lng, name) => {
+  const openMap = (lat, lng) => {
     const url = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   };
@@ -67,151 +70,98 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="prof-modal-backdrop" onClick={onClose}>
-      <div className="prof-modal-card" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
-        <div className="prof-modal-header">
-          <div className="prof-modal-title-group">
-            <div className="prof-modal-icon-badge" style={{ background: '#f5f3ff', color: '#7c3aed' }}>
-              <Building2 size={20} />
+    <div className="pm-backdrop" onClick={onClose}>
+      <div className="pm-sheet wide" onClick={(e) => e.stopPropagation()}>
+        <div className="pm-header">
+          <div className="pm-title-group">
+            <div className="pm-title-icon">
+              <Building2 size={18} />
             </div>
             <div>
-              <h2 className="prof-modal-title">Registered Branch Locations</h2>
-              <p className="prof-modal-subtitle">Official DK Chit Fund headquarters and branch offices</p>
+              <h3 className="pm-title">Registered Branch Locations</h3>
+              <p className="pm-subtitle">Official DK Chit Fund headquarters and branch offices</p>
             </div>
           </div>
-          <button className="prof-modal-close-btn" onClick={onClose} aria-label="Close modal">
-            <X size={18} />
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close modal">
+            <X size={17} />
           </button>
         </div>
 
-        <div className="prof-modal-body">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <span style={{ fontSize: 13, color: '#64748b', fontWeight: 500 }}>
+        <div className="pm-body">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontSize: 12.5, color: '#6B7A6E', fontWeight: 600 }}>
               Authorized Locations ({locations.length})
             </span>
             <button
+              type="button"
               onClick={fetchAdminLocations}
               disabled={loading}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                background: 'transparent',
-                border: 'none',
-                color: '#2563eb',
-                fontSize: 12,
-                cursor: 'pointer',
-                fontWeight: 600,
-                padding: '4px 8px',
-                borderRadius: 4
-              }}
+              className="pm-btn-soft"
+              style={{ padding: '5px 11px', fontSize: 12 }}
             >
-              <RefreshCw size={13} className={loading ? 'prof-spinner' : ''} />
-              Refresh
+              <RefreshCw size={13} className={loading ? 'pm-spin' : ''} />
+              <span>Refresh</span>
             </button>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {locations.map((loc) => {
               const lat = Number(loc.latitude) || 11.1085;
               const lng = Number(loc.longitude) || 77.3411;
               return (
                 <div
                   key={loc.id}
-                  style={{
-                    border: loc.isHQ ? '1.5px solid #c7d2fe' : '1px solid #e2e8f0',
-                    background: loc.isHQ ? '#f8faff' : '#ffffff',
-                    borderRadius: 10,
-                    padding: 16,
-                    boxShadow: '0 1px 3px rgba(0,0,0,0.04)'
-                  }}
+                  className={loc.isHQ ? 'pm-card highlight' : 'pm-card'}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 6 }}>
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                        <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#1e293b' }}>
-                          {loc.name}
-                        </h4>
-                        {loc.isHQ && (
-                          <span style={{
-                            fontSize: 10,
-                            fontWeight: 700,
-                            background: '#2563eb',
-                            color: '#ffffff',
-                            padding: '2px 8px',
-                            borderRadius: 12,
-                            letterSpacing: '0.04em'
-                          }}>
-                            HEADQUARTERS
-                          </span>
-                        )}
-                      </div>
-                      <p style={{ margin: '4px 0 0', fontSize: 13, color: '#475569', lineHeight: 1.5 }}>
-                        {loc.address || loc.location}
-                      </p>
-                    </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                    <h4 style={{ margin: 0, fontSize: 14.5, fontWeight: 800, color: '#0B140E' }}>
+                      {loc.name}
+                    </h4>
+                    {loc.isHQ && (
+                      <span className="pm-badge forest">HEADQUARTERS</span>
+                    )}
                   </div>
+                  <p style={{ margin: 0, fontSize: 13, color: '#334136', lineHeight: 1.5 }}>
+                    {loc.address || loc.location}
+                  </p>
 
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 10, fontSize: 12, color: '#64748b' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 10, fontSize: 12, color: '#6B7A6E' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <Phone size={13} color="#2563eb" />
-                      <a href={`tel:${loc.phone || '+919842212345'}`} style={{ color: '#2563eb', textDecoration: 'none', fontWeight: 600 }}>
+                      <Phone size={13} color="#1B3322" />
+                      <a href={`tel:${loc.phone || '+919842212345'}`} style={{ color: '#1B3322', textDecoration: 'none', fontWeight: 700 }}>
                         {loc.phone || '+91 98422 12345'}
                       </a>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                      <Compass size={13} color="#64748b" />
-                      <span>{lat.toFixed(4)}° N, {lng.toFixed(4)}° E</span>
+                      <Compass size={13} color="#6B7A6E" />
+                      <span style={{ fontVariantNumeric: 'tabular-nums' }}>{lat.toFixed(4)}° N, {lng.toFixed(4)}° E</span>
                     </div>
                     {loc.timing && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-                        <span style={{ color: '#16a34a', fontWeight: 600 }}>•</span>
+                        <span style={{ color: '#2E7D32', fontWeight: 700 }}>•</span>
                         <span>{loc.timing}</span>
                       </div>
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', gap: 8, marginTop: 14, borderTop: '1px solid #f1f5f9', paddingTop: 10 }}>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 14, borderTop: '1px solid #EEF2EE', paddingTop: 12 }}>
                     <button
-                      onClick={() => openMap(lat, lng, loc.name)}
-                      style={{
-                        flex: 1,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        background: '#2563eb',
-                        color: '#fff',
-                        border: 'none',
-                        padding: '8px 12px',
-                        borderRadius: 6,
-                        fontSize: 12,
-                        fontWeight: 600,
-                        cursor: 'pointer'
-                      }}
+                      type="button"
+                      onClick={() => openMap(lat, lng)}
+                      className="pm-btn-primary"
+                      style={{ flex: 1, padding: '8px 12px', fontSize: 12.5 }}
                     >
                       <Navigation size={13} />
-                      Open Google Maps
+                      <span>Open Google Maps</span>
                     </button>
                     <button
+                      type="button"
                       onClick={() => handleCopy(loc)}
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        background: '#f8fafc',
-                        border: '1px solid #cbd5e1',
-                        color: '#334155',
-                        padding: '8px 14px',
-                        borderRadius: 6,
-                        fontSize: 12,
-                        fontWeight: 600,
-                        cursor: 'pointer'
-                      }}
+                      className={copiedId === loc.id ? 'pm-btn-soft' : 'pm-btn-secondary'}
+                      style={{ padding: '8px 14px', fontSize: 12.5 }}
                     >
-                      {copiedId === loc.id ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
-                      {copiedId === loc.id ? 'Copied' : 'Copy Info'}
+                      {copiedId === loc.id ? <Check size={13} /> : <Copy size={13} />}
+                      <span>{copiedId === loc.id ? 'Copied' : 'Copy Info'}</span>
                     </button>
                   </div>
                 </div>
@@ -220,8 +170,8 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
           </div>
         </div>
 
-        <div className="prof-modal-footer">
-          <button className="prof-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
+        <div className="pm-footer">
+          <button type="button" className="pm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
             Done
           </button>
         </div>

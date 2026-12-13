@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { makeRequest } from '../../../../api/apiClient.js';
-import { User, X, Check, Loader2, AlertCircle, Calendar, MapPin } from 'lucide-react';
+import { User, X, Check, Loader2, AlertCircle } from 'lucide-react';
 import './ProfileModals.css';
 
 const TAMIL_NADU_CITIES = [
@@ -92,7 +92,7 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
       } else {
         setErrorMsg(data.message || 'Failed to update account details.');
       }
-    } catch (err) {
+    } catch {
       setErrorMsg('Network error. Please try again.');
     } finally {
       setSaving(false);
@@ -106,23 +106,26 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
       <div className="pm-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="pm-header">
           <div className="pm-title-group">
-            <div className="pm-title-icon" style={{ background: '#eff6ff', color: '#1e40af' }}>
+            <div className="pm-title-icon">
               <User size={18} />
             </div>
-            <h3 className="pm-title">Account Details</h3>
+            <div>
+              <h3 className="pm-title">Account Details</h3>
+              <p className="pm-subtitle">Update your personal contact &amp; residential profile</p>
+            </div>
           </div>
-          <button className="pm-close-btn" onClick={onClose} aria-label="Close">
-            <X size={18} />
+          <button type="button" className="pm-close-btn" onClick={onClose} aria-label="Close">
+            <X size={17} />
           </button>
         </div>
 
         {loading ? (
-          <div style={{ padding: '60px 0', textAlign: 'center', color: '#64748b' }}>
-            <Loader2 size={32} color="#1e40af" style={{ animation: 'spin 1s linear infinite', margin: '0 auto 12px' }} />
-            <p style={{ margin: 0, fontWeight: 600 }}>Loading account profile...</p>
+          <div className="pm-loading">
+            <Loader2 size={28} color="#1B3322" className="pm-spin" />
+            <p>Loading account profile...</p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+          <form onSubmit={handleSubmit} className="pm-form">
             <div className="pm-body">
               {successMsg && (
                 <div className="pm-alert-success">
@@ -227,7 +230,7 @@ const AccountDetailsModal = ({ isOpen, onClose, onUpdated }) => {
               <button type="submit" className="pm-btn-primary" disabled={saving}>
                 {saving ? (
                   <>
-                    <Loader2 size={16} className="spin" />
+                    <Loader2 size={15} className="pm-spin" />
                     <span>Saving...</span>
                   </>
                 ) : (

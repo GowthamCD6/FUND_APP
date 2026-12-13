@@ -31,7 +31,6 @@ import UserHome from '../pages/User/Home/Home.jsx';
 import Portfolio from '../pages/User/Portfolio/Portfolio.jsx';
 import UserProfile from '../pages/User/Profile/Profile.jsx';
 import UserChat from '../pages/User/Chat/UserChat.jsx';
-import UserTool from '../pages/User/UserTool/UserTool.jsx';
 import UserNotifications from '../pages/User/Notifications/Notifications.jsx';
 
 // ── User Chit Pages ──
@@ -42,8 +41,6 @@ import Finance from '../pages/User/Finance/Finance.jsx';
 
 // ── User Profile Sub-Pages ──
 import AccountDetails from '../pages/User/Profile/Pages/AccountDetails.jsx';
-import LinkBankAccount from '../pages/User/Profile/Pages/LinkBankAccount.jsx';
-import IdentityVerification from '../pages/User/Profile/Pages/IdentityVerification.jsx';
 import NomineeDetails from '../pages/User/Profile/Pages/NomineeDetails.jsx';
 import SecurityPermission from '../pages/User/Profile/Pages/SecurityPermission.jsx';
 import MyLocation from '../pages/User/Profile/Pages/MyLocation.jsx';
@@ -161,7 +158,6 @@ const AppNavigation = () => {
         <Route path="chat" element={<UserChat />} />
         <Route path="notifications" element={<UserNotifications />} />
         <Route path="profile" element={<UserProfile />} />
-        <Route path="tools" element={<UserTool />} />
 
         {/* Chit Actions */}
         <Route path="join-group" element={<JoinGroup />} />
@@ -171,8 +167,6 @@ const AppNavigation = () => {
         
         {/* Profile Sub-Pages */}
         <Route path="profile/account-details" element={<AccountDetails />} />
-        <Route path="profile/link-bank-account" element={<LinkBankAccount />} />
-        <Route path="profile/identity-verification" element={<IdentityVerification />} />
         <Route path="profile/nominee-details" element={<NomineeDetails />} />
         <Route path="profile/security-permission" element={<SecurityPermission />} />
         <Route path="profile/my-location" element={<MyLocation />} />
