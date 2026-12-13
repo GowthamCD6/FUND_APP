@@ -28,6 +28,7 @@ import GlobalNotificationService from '../../../../services/GlobalNotificationSe
 import styles from './Homesty';
 import { useLanguage } from '../../../../utils/LanguageContext';
 import { getCloudinaryAsset } from '../../../../utils/cloudinaryAssetHelper';
+import measureOnScreen from '../../../../utils/measureOnScreen';
 
 const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 47 : (StatusBar.currentHeight || 0);
 
@@ -167,53 +168,38 @@ const Home = () => {
   const socialSectionRef = useRef(null);
   const notifCrossRef = useRef(null);
 
-  const measureNotifBtn = useCallback(() => {
-    if (notifBtnRef.current) {
-      notifBtnRef.current.measureInWindow((x, y, w, h) => {
-        if (w > 0 && h > 0) {
-          DeviceEventEmitter.emit('NOTIF_LAYOUT_MEASURED', { x, y, width: w, height: h });
-        }
-      });
+  const measureNotifBtn = useCallback(async () => {
+    const rect = await measureOnScreen(notifBtnRef);
+    if (rect) {
+      DeviceEventEmitter.emit('NOTIF_LAYOUT_MEASURED', rect);
     }
   }, []);
 
-  const measureNotifModal = useCallback(() => {
-    if (notifModalRef.current) {
-      notifModalRef.current.measureInWindow((x, y, w, h) => {
-        if (w > 0 && h > 0) {
-          DeviceEventEmitter.emit('NOTIF_MODAL_MEASURED', { x, y, width: w, height: h });
-        }
-      });
+  const measureNotifModal = useCallback(async () => {
+    const rect = await measureOnScreen(notifModalRef);
+    if (rect) {
+      DeviceEventEmitter.emit('NOTIF_MODAL_MEASURED', rect);
     }
   }, []);
 
-  const measureNotifCrossBtn = useCallback(() => {
-    if (notifCrossRef.current) {
-      notifCrossRef.current.measureInWindow((x, y, w, h) => {
-        if (w > 0 && h > 0) {
-          DeviceEventEmitter.emit('NOTIF_CROSS_LAYOUT_MEASURED', { x, y, width: w, height: h });
-        }
-      });
+  const measureNotifCrossBtn = useCallback(async () => {
+    const rect = await measureOnScreen(notifCrossRef);
+    if (rect) {
+      DeviceEventEmitter.emit('NOTIF_CROSS_LAYOUT_MEASURED', rect);
     }
   }, []);
 
-  const measurePlansSection = useCallback(() => {
-    if (plansSectionRef.current) {
-      plansSectionRef.current.measureInWindow((x, y, w, h) => {
-        if (w > 0 && h > 0) {
-          DeviceEventEmitter.emit('PLANS_LAYOUT_MEASURED', { x, y, width: w, height: h });
-        }
-      });
+  const measurePlansSection = useCallback(async () => {
+    const rect = await measureOnScreen(plansSectionRef);
+    if (rect) {
+      DeviceEventEmitter.emit('PLANS_LAYOUT_MEASURED', rect);
     }
   }, []);
 
-  const measureSocialSection = useCallback(() => {
-    if (socialSectionRef.current) {
-      socialSectionRef.current.measureInWindow((x, y, w, h) => {
-        if (w > 0 && h > 0) {
-          DeviceEventEmitter.emit('SOCIAL_LAYOUT_MEASURED', { x, y, width: w, height: h });
-        }
-      });
+  const measureSocialSection = useCallback(async () => {
+    const rect = await measureOnScreen(socialSectionRef);
+    if (rect) {
+      DeviceEventEmitter.emit('SOCIAL_LAYOUT_MEASURED', rect);
     }
   }, []);
 
@@ -458,7 +444,9 @@ const Home = () => {
     });
     const scrollToSocialSub = DeviceEventEmitter.addListener('SCROLL_TO_SOCIAL', () => {
       if (mainScrollRef.current) {
-        mainScrollRef.current.scrollTo({ y: Math.max(socialLayoutY.current - 220, 0), animated: true });
+        const winH = Dimensions.get('window').height;
+        const targetY = Math.max(socialLayoutY.current - Math.round(winH * 0.28), 0);
+        mainScrollRef.current.scrollTo({ y: targetY, animated: true });
       }
     });
     return () => {
@@ -879,6 +867,7 @@ const Home = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 ref={notifBtnRef}
+                collapsable={false}
                 style={styles.notificationButton}
                 onPress={handleOpenNotifications}
                 onLayout={measureNotifBtn}
@@ -915,6 +904,7 @@ const Home = () => {
         {/* --- START: UPDATED PLANS SECTION --- */}
         <View
           ref={plansSectionRef}
+          collapsable={false}
           style={styles.plansSection}
           onLayout={(event) => {
             plansLayoutY.current = event.nativeEvent.layout.y;
@@ -1083,6 +1073,7 @@ const Home = () => {
         {/* Social Sections Wrapper (for tour measurement) */}
         <View 
           ref={socialSectionRef}
+          collapsable={false}
           onLayout={(e) => {
             if (e.nativeEvent.layout.y > 0) {
               socialLayoutY.current = e.nativeEvent.layout.y;

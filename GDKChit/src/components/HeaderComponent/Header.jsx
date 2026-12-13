@@ -14,6 +14,7 @@ const Header = ({
   title,
   onBack,
   showBackButton = true,
+  backButtonRef = null,
   backIconWidth = 20,
   backIconHeight = 20,
   backIconFill = '#1F2937',
@@ -36,12 +37,13 @@ const Header = ({
             style={styles.backButton}
             activeOpacity={0.6}
           >
-            <LeftArrowIcon
-              width={backIconWidth}
-              height={backIconHeight}
-              fill={backIconFill}
-              marginTop={-10}
-            />
+            <View ref={backButtonRef} collapsable={false} style={styles.backIconWrap}>
+              <LeftArrowIcon
+                width={backIconWidth}
+                height={backIconHeight}
+                fill={backIconFill}
+              />
+            </View>
           </TouchableOpacity>
         )}
 
@@ -80,6 +82,9 @@ const styles = StyleSheet.create({
   },
   backButton: {
     padding: 4,
+  },
+  backIconWrap: {
+    marginTop: -10,
   },
   headerTitle: {
     fontSize: 22,

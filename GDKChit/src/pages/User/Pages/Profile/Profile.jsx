@@ -28,6 +28,7 @@ import ApiService from '../../../../services/ApiService';
 import { useAuth } from '../../../../utils/AuthContext';
 import { useLanguage } from '../../../../utils/LanguageContext';
 import { API_URL } from '../../../../utils/env';
+import measureOnScreen from '../../../../utils/measureOnScreen';
 
 const Profile = () => {
   const { user: authUser } = useAuth();
@@ -40,6 +41,7 @@ const Profile = () => {
   const [profileLoading, setProfileLoading] = useState(true);
   const navigation = useNavigation();
   const profileScrollViewRef = useRef(null);
+  const profileScrollYRef = useRef(0);
 
   useEffect(() => {
     const scrollSub = DeviceEventEmitter.addListener('SCROLL_PROFILE', (y) => {
@@ -47,7 +49,28 @@ const Profile = () => {
         profileScrollViewRef.current.scrollTo({ y: y, animated: true });
       }
     });
-    return () => scrollSub.remove();
+    const scrollItemSub = DeviceEventEmitter.addListener('SCROLL_PROFILE_TO_ITEM', async ({ stepId }) => {
+      const refMap = {
+        profile_nominee: nomineeRef,
+        profile_security: secRef,
+        profile_location: locRef,
+        profile_language: langRef,
+      };
+      const targetRef = refMap[stepId];
+      if (targetRef?.current && profileScrollViewRef.current) {
+        const rect = await measureOnScreen(targetRef);
+        if (rect && typeof rect.y === 'number') {
+          const winH = Dimensions.get('window').height;
+          const desiredY = Math.round(winH * 0.25);
+          const targetScrollY = Math.max(0, profileScrollYRef.current + (rect.y - desiredY));
+          profileScrollViewRef.current.scrollTo({ y: targetScrollY, animated: true });
+        }
+      }
+    });
+    return () => {
+      scrollSub.remove();
+      scrollItemSub.remove();
+    };
   }, []);
 
   useEffect(() => {
@@ -105,40 +128,19 @@ const Profile = () => {
   const locRef = useRef(null);
 
   useEffect(() => {
-      const sub = DeviceEventEmitter.addListener('REQUEST_PROFILE_LAYOUT', () => {
+    const sub = DeviceEventEmitter.addListener('REQUEST_PROFILE_LAYOUT', async () => {
+      const [nomRect, secRect, langRect, locRect] = await Promise.all([
+        measureOnScreen(nomineeRef),
+        measureOnScreen(secRef),
+        measureOnScreen(langRef),
+        measureOnScreen(locRef),
+      ]);
       const layouts = {};
-      let count = 0;
-      
-      const tryEmit = () => {
-        count++;
-        if (count === 4) DeviceEventEmitter.emit('PROFILE_LAYOUT_MEASURED', layouts);
-      };
-
-      const measure = (ref, key) => {
-        if (ref.current) {
-          let called = false;
-          ref.current.measureInWindow((x, y, w, h) => {
-            if (called) return;
-            called = true;
-            if (w > 0 && h > 0) layouts[key] = { x, y, width: w, height: h };
-            tryEmit();
-          });
-          // Fallback if measureInWindow fails to callback (e.g. element offscreen on Android)
-          setTimeout(() => {
-            if (!called) {
-              called = true;
-              tryEmit();
-            }
-          }, 300);
-        } else {
-          tryEmit();
-        }
-      };
-
-      measure(nomineeRef, 'profile_nominee');
-      measure(secRef, 'profile_security');
-      measure(langRef, 'profile_language');
-      measure(locRef, 'profile_location');
+      if (nomRect) layouts.profile_nominee = nomRect;
+      if (secRect) layouts.profile_security = secRect;
+      if (langRect) layouts.profile_language = langRect;
+      if (locRect) layouts.profile_location = locRect;
+      DeviceEventEmitter.emit('PROFILE_LAYOUT_MEASURED', layouts);
     });
     return () => sub.remove();
   }, []);
@@ -192,6 +194,10 @@ const Profile = () => {
           ref={profileScrollViewRef}
           style={styles.content}
           contentContainerStyle={styles.scrollContent}
+          onScroll={(e) => {
+            profileScrollYRef.current = e.nativeEvent.contentOffset.y;
+          }}
+          scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}>
           {/* ...existing profile, settings, general, follow, and nav sections... */}
           {/* Profile Info Section */}
@@ -276,6 +282,7 @@ const Profile = () => {
               </TouchableOpacity>
               <TouchableOpacity
                 ref={nomineeRef}
+                collapsable={false}
                 style={[styles.menuItem, styles.menuItemBorder]}
                 onPress={() => navigation.navigate('Nominee')}>
                 <View style={styles.menuItemLeft}>
@@ -317,6 +324,7 @@ const Profile = () => {
             <View style={styles.menuSection}>
               <TouchableOpacity
                 ref={secRef}
+                collapsable={false}
                 style={styles.menuItem}
                 onPress={() => navigation.navigate('SecurityPerm')}>
                 <View style={styles.menuItemLeft}>
@@ -356,6 +364,7 @@ const Profile = () => {
               <View style={styles.customDivider} />
               <TouchableOpacity
                 ref={locRef}
+                collapsable={false}
                 style={styles.menuItem}
                 onPress={() => navigation.navigate('UserAdminLocation')}>
                 <View style={styles.menuItemLeft}>
@@ -375,6 +384,7 @@ const Profile = () => {
               <View style={styles.customDivider} />
               <TouchableOpacity
                 ref={langRef}
+                collapsable={false}
                 style={styles.menuItem}
                 onPress={() => navigation.navigate('LanguageSettings')}>
                 <View style={styles.menuItemLeft}>

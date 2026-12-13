@@ -12,6 +12,7 @@ import { useRef } from 'react';
 
 import Header from '../../../components/HeaderComponent/Header';
 import { useLanguage } from '../../../utils/LanguageContext';
+import measureOnScreen from '../../../utils/measureOnScreen';
 
 const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) => {
   const [showJoinPage, setShowJoinPage] = useState(false);
@@ -40,38 +41,21 @@ const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) =
   const closeBtnRef = useRef(null);
 
   useEffect(() => {
-    const sub = DeviceEventEmitter.addListener('REQUEST_MORE_LAYOUT', () => {
+    const sub = DeviceEventEmitter.addListener('REQUEST_MORE_LAYOUT', async () => {
+      const [joinRect, cardRect, auctionRect, financeRect, closeRect] = await Promise.all([
+        measureOnScreen({ current: itemRefs.current[0] }),
+        measureOnScreen({ current: itemRefs.current[1] }),
+        measureOnScreen({ current: itemRefs.current[2] }),
+        measureOnScreen({ current: itemRefs.current[3] }),
+        measureOnScreen(closeBtnRef),
+      ]);
       const layouts = {};
-      let count = 0;
-      
-      const measure = (index, key) => {
-        if (itemRefs.current[index]) {
-          itemRefs.current[index].measureInWindow((x, y, w, h) => {
-            if (w > 0 && h > 0) layouts[key] = { x, y, width: w, height: h };
-            count++;
-            if (count === 5) DeviceEventEmitter.emit('MORE_LAYOUT_MEASURED', layouts);
-          });
-        } else {
-          count++;
-          if (count === 5) DeviceEventEmitter.emit('MORE_LAYOUT_MEASURED', layouts);
-        }
-      };
-
-      measure(0, 'plus_join');
-      measure(1, 'plus_group_card');
-      measure(2, 'plus_auction');
-      measure(3, 'plus_finance');
-
-      if (closeBtnRef.current) {
-        closeBtnRef.current.measureInWindow((x, y, w, h) => {
-          if (w > 0 && h > 0) layouts['plus_close'] = { x, y, width: w, height: h };
-          count++;
-          if (count === 5) DeviceEventEmitter.emit('MORE_LAYOUT_MEASURED', layouts);
-        });
-      } else {
-        count++;
-        if (count === 5) DeviceEventEmitter.emit('MORE_LAYOUT_MEASURED', layouts);
-      }
+      if (joinRect) layouts.plus_join = joinRect;
+      if (cardRect) layouts.plus_group_card = cardRect;
+      if (auctionRect) layouts.plus_auction = auctionRect;
+      if (financeRect) layouts.plus_finance = financeRect;
+      if (closeRect) layouts.plus_close = closeRect;
+      DeviceEventEmitter.emit('MORE_LAYOUT_MEASURED', layouts);
     });
 
     return () => sub.remove();
@@ -270,7 +254,7 @@ const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) =
             </View>
           </ScrollView>
           {/* X Button */}
-          <TouchableOpacity ref={closeBtnRef} style={styles.xButton} onPress={handleModalClose}>
+          <TouchableOpacity ref={closeBtnRef} collapsable={false} style={styles.xButton} onPress={handleModalClose}>
             <Text style={styles.xButtonText}>×</Text>
           </TouchableOpacity>
         </View>
@@ -280,7 +264,7 @@ const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) =
 };
 
 const MenuItem = ({ icon, title, description, onPress, viewRef, language }) => (
-  <TouchableOpacity ref={viewRef} style={styles.menuItemRow} onPress={onPress} activeOpacity={onPress ? 0.7 : 1}>
+  <TouchableOpacity ref={viewRef} collapsable={false} style={styles.menuItemRow} onPress={onPress} activeOpacity={onPress ? 0.7 : 1}>
     <View style={styles.menuIconWrap}>
       <View style={styles.menuIconCircle}>
         {icon}
