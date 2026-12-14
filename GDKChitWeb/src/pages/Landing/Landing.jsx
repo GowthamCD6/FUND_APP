@@ -42,7 +42,6 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import Footer from '../../components/Footer/Footer.jsx';
 import BrandLogo from '../../components/BrandLogo/BrandLogo.jsx';
 import dkChitHeroBusiness from '../../assets/Landing/dk_chit_hero_business.jpg';
-import southIndianHeroFamily from '../../assets/Landing/south_indian_hero_family.jpg';
 import southIndianFamilyLegacy from '../../assets/Landing/south_indian_family_legacy.png';
 import southIndianBusinessCommunity from '../../assets/Landing/south_indian_business_community.jpg';
 import southIndianKuthuvilakkuCelebration from '../../assets/Landing/south_indian_kuthuvilakku_celebration.jpg';
@@ -240,7 +239,7 @@ const JOURNEY_STEPS = [
     text: 'Every member contributes their instalment before the 10th. Every rupee is recorded real-time in your mobile passbook, pooling the full prize fund transparently.',
     icon: HandCoins,
     getMetric1: (p) => ({ label: 'Monthly Pool Formed', value: p.pool }),
-    getMetric2: (p) => ({ label: 'App Passbook', value: 'Live UPI & RTGS' }),
+    getMetric2: () => ({ label: 'App Passbook', value: 'Live UPI & RTGS' }),
     highlight: 'Zero Late Fine If Paid by 10th',
   },
   {
@@ -250,7 +249,7 @@ const JOURNEY_STEPS = [
     text: 'Members needing capital bid down the prize openly (up to 30% discount cap). The member accepting the highest discount wins the month’s pool — broadcast live in app and hall.',
     icon: Building2,
     getMetric1: (p) => ({ label: 'Max Discount Cap', value: `${p.maxDiscount} (30%)` }),
-    getMetric2: (p) => ({ label: 'Audit Trail', value: 'Live Digital Gavel' }),
+    getMetric2: () => ({ label: 'Audit Trail', value: 'Live Digital Gavel' }),
     highlight: 'Guaranteed 0% Collateral Hassle',
   },
   {
@@ -270,7 +269,7 @@ const JOURNEY_STEPS = [
     text: 'Once your bid wins, the prize money is wired directly to your bank account within 24 hours. Ideal for weddings, home purchases, or working capital without loan delays.',
     icon: ShieldCheck,
     getMetric1: (p) => ({ label: 'Liquid Cash Disbursal', value: p.winnerRange }),
-    getMetric2: (p) => ({ label: 'Bank Wire SLA', value: '< 24 Hours Bank RTGS' }),
+    getMetric2: () => ({ label: 'Bank Wire SLA', value: '< 24 Hours Bank RTGS' }),
     highlight: 'No CIBIL Score Impact or Hidden Fee',
   },
   {
@@ -1137,19 +1136,9 @@ const Landing = () => {
   });
   const [menuOpen, setMenuOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [isReviewsPaused, setIsReviewsPaused] = useState(false);
   const [isReviewsHovered, setIsReviewsHovered] = useState(false);
   const reviewsMarqueeRef = useRef(null);
-  const [isOrbitPaused, setIsOrbitPaused] = useState(false);
   const [activeJourneyPlan, setActiveJourneyPlan] = useState('5L');
-
-  const nudgeTestimonials = (direction) => {
-    if (!reviewsMarqueeRef.current) return;
-    reviewsMarqueeRef.current.scrollBy({
-      left: direction * 360,
-      behavior: 'smooth',
-    });
-  };
 
   const isAuthed = status === 'authed';
   const isAdmin = isAdminRole(user?.role);

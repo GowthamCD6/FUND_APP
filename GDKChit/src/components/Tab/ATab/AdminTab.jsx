@@ -1,18 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Platform } from 'react-native';
 import styles from './AdminTabsty.jsx'; // Adjust path if needed
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import Dashboard from '../../../pages/Admin/pages/Dashboard/Dashboard.jsx';
 import Reports from '../../../pages/Admin/pages/Reports/Reports.jsx';
 import Settings from '../../../pages/Admin/pages/Settings/setting.jsx';
 import AdminMoreModal from '../../../pages/Admin/Modals/more.jsx';
 import ChatList from '../../../pages/Admin/pages/Chat/ChatList/ChatList.jsx';
-import { API_URL } from '../../../utils/env.js';
-import { useAuth } from '../../../utils/AuthContext.js';
 
 export const ADMIN_PHONE = '123456789';
 export const ADMIN_PASSWORD = 'abc';
@@ -31,19 +28,6 @@ const DashboardWithSafe = withSafe(Dashboard);
 const ReportsWithSafe = withSafe(Reports);
 const ChatListWithSafe = withSafe(ChatList);
 const SettingsWithSafe = withSafe(Settings);
-
-function MembersScreen() {
-  return (
-    <View style={styles.screenContainer}>
-      <View style={styles.gradientHeader}>
-        <Text style={styles.headerTitle}>Member Management</Text>
-      </View>
-      <View style={styles.screenContent}>
-        <Text style={styles.screenText}>Manage chit fund members</Text>
-      </View>
-    </View>
-  );
-}
 
 function TransactionsScreen() {
   return (

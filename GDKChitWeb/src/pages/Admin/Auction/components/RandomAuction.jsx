@@ -7,7 +7,6 @@ import {
 import './RandomAuction.css';
 
 const RandomAuction = ({
-  selectedGroup,
   participants,
   joinedParticipants,
   declinedParticipants = new Set(),

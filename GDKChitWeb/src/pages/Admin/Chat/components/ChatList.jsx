@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { makeRequest, tokenStore, API_URL, resolveMediaUrl } from '../../../../api/apiClient.js';
+import { makeRequest, API_URL, resolveMediaUrl } from '../../../../api/apiClient.js';
 import { useAuth } from '../../../../context/AuthContext.jsx';
 import { Search as RiSearchLine, RefreshCw as RiRefreshLine, Plus as RiAddLine, Users as RiGroupLine, User as RiUserLine, MoreVertical as RiMore2Fill, Settings as RiSettings3Line } from 'lucide-react';
 import {

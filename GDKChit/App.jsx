@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { StyleSheet, Alert } from "react-native";
-import { SafeAreaProvider, initialWindowMetrics, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, initialWindowMetrics } from "react-native-safe-area-context";
 import Router from "./src/components/Routes/Routes";
 import "react-native-get-random-values";
 import { AuthProvider } from "./src/utils/AuthContext";
@@ -103,9 +102,5 @@ const App = () => {
     </GlobalErrorBoundary>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1 },
-});
 
 export default App;

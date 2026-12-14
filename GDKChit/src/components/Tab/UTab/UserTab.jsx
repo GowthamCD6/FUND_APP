@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, Platform, DeviceEventEmitter } from 'react-native';
+import { Text, View, TouchableOpacity, Platform, DeviceEventEmitter } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { NavigationContainer } from '@react-navigation/native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRef } from 'react';
 import styles from './UserTabsty';
 
@@ -14,10 +13,8 @@ import ChatList from '../../../pages/User/Pages/Chat/ChatList/ChatList';
 
 // Import MaterialCommunityIcons for consistent iconography
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import MoreModal from '../../../pages/User/Modals/More';
-import AdminTab, { ADMIN_PHONE, ADMIN_PASSWORD } from '../ATab/AdminTab';
 import UserManual from '../../../pages/User/manual/usermanule';
 import { useLanguage } from '../../../utils/LanguageContext';
 

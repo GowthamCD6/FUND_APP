@@ -319,7 +319,7 @@ const DefaultSidebar = () => {
   const navigate = useNavigate();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [navSearch, setNavSearch] = useState('');
+  const [navSearch] = useState('');
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const notifRef = useRef(null);
@@ -421,10 +421,6 @@ const DefaultSidebar = () => {
     sessionStorage.removeItem('webSessionUnlocked');
     setIsUnlocked(false);
   };
-
-  const currentMonthYear = useMemo(() => {
-    return new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
-  }, []);
 
   const renderNavItem = (item) => {
     const isActive = item.end

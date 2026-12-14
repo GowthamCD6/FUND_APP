@@ -30,7 +30,6 @@ const BettingAuction = ({
   handleResetBettingAuction,
   handleEndAuction,
   getCurrentLowestBid,
-  resetAuction,
   formatTime,
   formatCurrency,
   errorMessage = ''

@@ -41,7 +41,7 @@ import { Sliders } from 'lucide-react';
 import './Settings.css';
 
 const Settings = () => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 

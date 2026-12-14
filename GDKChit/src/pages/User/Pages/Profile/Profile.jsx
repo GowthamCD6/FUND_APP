@@ -11,16 +11,11 @@ import {
   Image,
   DeviceEventEmitter,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import Header from '../../../../components/HeaderComponent/Header';
-import AccountD from './Page/UserAccountDetails/AccountDetails';
-import Nominee from './Page/UserNominee/Nominee';
-import LinkBA from './Page/LinkBankAccount/LinkBankAccount';
-import IdentityV from './Page/Verification/IdentityVerification';
 import ShareModal from './Modals/Share';
 import RateModal from './Modals/Rate';
-import { Animated, Dimensions, BackHandler } from 'react-native';
+import { BackHandler } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { navigate as navigateRef } from '../../../../utils/navigation';
