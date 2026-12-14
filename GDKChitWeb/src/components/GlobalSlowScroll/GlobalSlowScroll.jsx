@@ -5,10 +5,10 @@ import 'lenis/dist/lenis.css';
 const GlobalSlowScroll = ({ children }) => {
   useEffect(() => {
     const lenis = new Lenis({
-      lerp: 0.04,
+      lerp: 0.06,
       smoothWheel: true,
-      wheelMultiplier: 0.35,
-      touchMultiplier: 0.35,
+      wheelMultiplier: 0.55,
+      touchMultiplier: 0.55,
       allowNestedScroll: true,
       prevent: (node) => {
         const el = node?.nodeType === 1 ? node : node?.parentElement;
@@ -17,7 +17,7 @@ const GlobalSlowScroll = ({ children }) => {
         );
       },
       virtualScroll: (e) => {
-        e.deltaY = Math.max(-30, Math.min(30, e.deltaY));
+        e.deltaY = Math.max(-55, Math.min(55, e.deltaY));
       },
     });
 

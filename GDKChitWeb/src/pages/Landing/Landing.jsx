@@ -1158,12 +1158,12 @@ const Landing = () => {
     setMenuOpen(false);
     if (lenisRef.current && motion) {
       if (id === 'top') {
-        lenisRef.current.scrollTo(0, { duration: 3.4 });
+        lenisRef.current.scrollTo(0, { duration: 2.2 });
         return;
       }
       const target = document.getElementById(id);
       if (target) {
-        lenisRef.current.scrollTo(target, { offset: -70, duration: 3.4 });
+        lenisRef.current.scrollTo(target, { offset: -70, duration: 2.2 });
         return;
       }
     }
@@ -1177,7 +1177,7 @@ const Landing = () => {
     const targetP = ((index + 0.35) / STATS.length) * 0.90;
     const targetY = statsEl.offsetTop + targetP * travel;
     if (lenisRef.current && motion) {
-      lenisRef.current.scrollTo(targetY, { duration: 3.2 });
+      lenisRef.current.scrollTo(targetY, { duration: 2.0 });
     } else {
       window.scrollTo({ top: targetY, behavior: 'smooth' });
     }
