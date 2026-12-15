@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext.jsx';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import { makeRequest, safeJson, resolveMediaUrl } from '../../../api/apiClient.js';
 import {
   User,
@@ -42,6 +43,7 @@ import './Settings.css';
 
 const Settings = () => {
   const { user } = useAuth();
+  const { t, language } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -49,6 +51,7 @@ const Settings = () => {
   const [profileImage, setProfileImage] = useState('');
   const [imageError, setImageError] = useState(false);
   const [currentLang, setCurrentLang] = useState(localStorage.getItem('app_language') || 'en');
+  const activeLang = language || currentLang;
 
   // ── Modal State Toggles ──
   const [showProfileModal, setShowProfileModal] = useState(false);
@@ -110,12 +113,12 @@ const Settings = () => {
     else if (m === 'platform') setShowPlatformModal(true);
   }, [location.search]);
 
-  const displayName = adminProfile?.profile?.name || adminProfile?.name || adminProfile?.username || user?.name || 'Administrator';
+  const displayName = adminProfile?.profile?.name || adminProfile?.name || adminProfile?.username || user?.name || t('Administrator');
   const displayPhone = adminProfile?.phone || user?.phone || '+91 98422 12345';
   const displayEmail = adminProfile?.profile?.email || adminProfile?.mail || adminProfile?.email || user?.email || 'admin@dkchitfunds.com';
   const displayLocation = adminProfile?.profile?.city
-    ? `${adminProfile.profile.city}, ${adminProfile.profile.state || 'Tamil Nadu'}`
-    : 'Tiruppur, Tamil Nadu';
+    ? `${t(adminProfile.profile.city)}, ${t(adminProfile.profile.state || 'Tamil Nadu')}`
+    : `${t('Tiruppur')}, ${t('Tamil Nadu')}`;
   const initial = displayName.charAt(0).toUpperCase();
 
 
@@ -123,18 +126,18 @@ const Settings = () => {
   const ACCOUNT_GROUP = [
     {
       icon: User,
-      label: 'Administrator Profile Details',
-      sub: 'Update administrator identity, contact phone, and avatar',
+      label: t('Administrator Profile Details'),
+      sub: t('Update administrator identity, contact phone, and avatar'),
       color: '#1B3322',
-      badge: 'Profile',
+      badge: t('Profile'),
       onClick: () => setShowProfileModal(true),
     },
     {
       icon: Lock,
-      label: 'Web Session Passcode Lock',
-      sub: 'Configure 4-digit PIN lock screen and session auto-lock',
+      label: t('Web Session Passcode Lock'),
+      sub: t('Configure 4-digit PIN lock screen and session auto-lock'),
       color: '#D32F2F',
-      badge: 'PIN Security',
+      badge: t('PIN Security'),
       onClick: () => setShowSecurityModal(true),
     },
   ];
@@ -142,26 +145,26 @@ const Settings = () => {
   const PREFERENCES_GROUP = [
     {
       icon: Sliders,
-      label: 'Platform Governance & Customization',
-      sub: 'Edit org branding, receipt prefix, late penalty, and feature permissions',
+      label: t('Platform Governance & Customization'),
+      sub: t('Edit org branding, receipt prefix, late penalty, and feature permissions'),
       color: '#059669',
-      badge: 'Admin Privilege',
+      badge: t('Admin Privilege'),
       onClick: () => setShowPlatformModal(true),
     },
     {
       icon: Languages,
-      label: 'Regional Interface Language',
-      sub: 'Switch between English and தமிழ் (Tamil)',
+      label: t('Regional Interface Language'),
+      sub: t('Switch between English and தமிழ் (Tamil)'),
       color: '#2E7D32',
-      badge: currentLang === 'ta' ? 'தமிழ்' : 'English',
+      badge: activeLang === 'ta' ? 'தமிழ்' : t('English'),
       onClick: () => setShowLanguageModal(true),
     },
     {
       icon: Bell,
-      label: 'System Notification Announcements',
-      sub: 'Broadcast administrative notices and collection reminders',
+      label: t('System Notification Announcements'),
+      sub: t('Broadcast administrative notices and collection reminders'),
       color: '#A3704C',
-      badge: 'Alerts',
+      badge: t('Alerts'),
       onClick: () => setShowNotificationModal(true),
     },
   ];
@@ -169,34 +172,34 @@ const Settings = () => {
   const COMPLIANCE_GROUP = [
     {
       icon: FileText,
-      label: 'Chit Funds Act 1982 Compliance Rules',
-      sub: 'Statutory rules, bye-laws, and dispute arbitration framework',
+      label: t('Chit Funds Act 1982 Compliance Rules'),
+      sub: t('Statutory rules, bye-laws, and dispute arbitration framework'),
       color: '#1B3322',
-      badge: 'Compliance',
+      badge: t('Compliance'),
       onClick: () => setShowRulesModal(true),
     },
     {
       icon: HelpCircle,
-      label: 'Technical Operations Help Desk',
-      sub: 'Hotline, support contacts, and system status audit',
+      label: t('Technical Operations Help Desk'),
+      sub: t('Hotline, support contacts, and system status audit'),
       color: '#2E7D32',
-      badge: 'Support',
+      badge: t('Support'),
       onClick: () => setShowHelpModal(true),
     },
     {
       icon: Share2,
-      label: 'Share Platform Access URL',
-      sub: 'Copy official web portal domain for subscribers and staff',
+      label: t('Share Platform Access URL'),
+      sub: t('Copy official web portal domain for subscribers and staff'),
       color: '#A3704C',
-      badge: 'Share',
+      badge: t('Share'),
       onClick: () => setShowShareModal(true),
     },
     {
       icon: Star,
-      label: 'Platform Performance Feedback',
-      sub: 'Submit administrative operational feedback and rating',
+      label: t('Platform Performance Feedback'),
+      sub: t('Submit administrative operational feedback and rating'),
       color: '#2E7D32',
-      badge: 'Rating',
+      badge: t('Rating'),
       onClick: () => setShowRateModal(true),
     },
   ];
@@ -265,7 +268,7 @@ const Settings = () => {
             onClick={() => setShowProfileModal(true)}
             role="button"
             tabIndex={0}
-            title="Click to view or update admin profile photo"
+            title={t('Click to view or update admin profile photo')}
           >
             {profileImage && !imageError ? (
               <img
@@ -281,14 +284,14 @@ const Settings = () => {
             )}
             
             {/* Live Session Online Pulse Indicator */}
-            <span className="adm-profile-status-dot" title="Live Authenticated Admin Session">
+            <span className="adm-profile-status-dot" title={t('Live Authenticated Admin Session')}>
               <span className="adm-status-pulse" />
             </span>
 
             {/* Hover Camera Overlay */}
             <div className="adm-profile-avatar-overlay">
               <Camera size={16} />
-              <span>Change</span>
+              <span>{t('Change')}</span>
             </div>
           </div>
 
@@ -300,11 +303,11 @@ const Settings = () => {
               </h2>
               <span className="adm-profile-badge">
                 <ShieldCheck size={13} strokeWidth={2.5} />
-                SUPER ADMIN
+                {t('SUPER ADMIN')}
               </span>
               <span className="adm-profile-subbadge">
                 <CheckCircle2 size={12} strokeWidth={2.5} />
-                HQ Verified
+                {t('HQ Verified')}
               </span>
             </div>
 
@@ -330,15 +333,15 @@ const Settings = () => {
             <div className="adm-profile-chips-row">
               <span className="adm-chip">
                 <span className="adm-chip-dot green" />
-                Central Ledger Auth
+                {t('Central Ledger Auth')}
               </span>
               <span className="adm-chip">
                 <span className="adm-chip-dot blue" />
-                Chit Funds Act 1982
+                {t('Chit Funds Act 1982')}
               </span>
               <span className="adm-chip">
                 <span className="adm-chip-dot amber" />
-                256-Bit Encrypted
+                {t('256-Bit Encrypted')}
               </span>
             </div>
           </div>
@@ -352,7 +355,7 @@ const Settings = () => {
             type="button"
           >
             <Camera size={15} />
-            Edit Profile & Avatar
+            {t('Edit Profile & Avatar')}
           </button>
           <button
             onClick={() => setShowExportModal(true)}
@@ -360,7 +363,7 @@ const Settings = () => {
             type="button"
           >
             <Download size={15} />
-            Export Data
+            {t('Export Data')}
           </button>
         </div>
       </div>
@@ -372,7 +375,7 @@ const Settings = () => {
           <div className="adm-section-box">
             <h3 className="adm-section-title">
               <ShieldAlert size={16} color="#D32F2F" />
-              Account & Credentials Management
+              {t('Account & Credentials Management')}
             </h3>
             <div className="adm-menu-list">
               {ACCOUNT_GROUP.map((item, i) => (
@@ -384,7 +387,7 @@ const Settings = () => {
           <div className="adm-section-box">
             <h3 className="adm-section-title">
               <Languages size={16} color="#2E7D32" />
-              Application Preferences & Alerts
+              {t('Application Preferences & Alerts')}
             </h3>
             <div className="adm-menu-list">
               {PREFERENCES_GROUP.map((item, i) => (
@@ -398,10 +401,10 @@ const Settings = () => {
             <div style={{ flex: 1, minWidth: 200 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 5 }}>
                 <Zap size={16} color="#2E7D32" />
-                <strong style={{ fontSize: 14.5, color: '#1B3322' }}>Administrative Operations Workbench</strong>
+                <strong style={{ fontSize: 14.5, color: '#1B3322' }}>{t('Administrative Operations Workbench')}</strong>
               </div>
               <p style={{ margin: 0, fontSize: 12.5, color: '#4A564C', lineHeight: 1.5 }}>
-                Data Export, 2FA OTP Stream, Reverse Auction Config, Member Vault, and GPS Location are partitioned in Admin Tools.
+                {t('Data Export, 2FA OTP Stream, Reverse Auction Config, Member Vault, and GPS Location are partitioned in Admin Tools.')}
               </p>
             </div>
             <button
@@ -410,7 +413,7 @@ const Settings = () => {
               className="adm-btn-primary"
               style={{ whiteSpace: 'nowrap' }}
             >
-              Open Tools <ChevronRight size={15} />
+              {t('Open Tools')} <ChevronRight size={15} />
             </button>
           </div>
         </div>
@@ -420,7 +423,7 @@ const Settings = () => {
           <div className="adm-section-box">
             <h3 className="adm-section-title">
               <ShieldCheck size={16} color="#059669" />
-              Compliance, Directives & Support
+              {t('Compliance, Directives & Support')}
             </h3>
             <div className="adm-menu-list">
               {COMPLIANCE_GROUP.map((item, i) => (
@@ -442,11 +445,11 @@ const Settings = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <div style={{ width: 8, height: 8, borderRadius: '50%', background: '#10b981' }} />
               <strong style={{ fontSize: 13, color: '#1e293b' }}>
-                System Status: Operational
+                {t('System Status: Operational')}
               </strong>
             </div>
             <p style={{ margin: 0, fontSize: 12, color: '#64748b', lineHeight: 1.5 }}>
-              Central Chit Fund ledger integrity verified. All automated auctions, SMS alerts, and collections active.
+              {t('Central Chit Fund ledger integrity verified. All automated auctions, SMS alerts, and collections active.')}
             </p>
           </div>
         </div>

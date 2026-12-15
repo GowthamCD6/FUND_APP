@@ -10,10 +10,13 @@ import {
   Layers, Gavel, ShieldAlert, TrendingUp, RefreshCw,
   ArrowUpRight, Send, X, Activity, Radio, CheckCircle2
 } from 'lucide-react';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import './Dashboard.css';
 
 const Dashboard = () => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
+  const locale = language === 'ta' ? 'ta-IN' : 'en-IN';
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [groups, setGroups] = useState([]);
@@ -65,7 +68,7 @@ const Dashboard = () => {
   const handleSendBroadcast = async (e) => {
     if (e) e.preventDefault();
     if (!broadcastTitle.trim() || !broadcastMessage.trim()) {
-      setBroadcastNotice({ type: 'error', text: 'Please fill both title and announcement message.' });
+      setBroadcastNotice({ type: 'error', text: t('Please fill both title and announcement message.') });
       return;
     }
     setSendingBroadcast(true);
@@ -81,7 +84,7 @@ const Dashboard = () => {
       });
       const data = await safeJson(res);
       if (res.ok && data?.success) {
-        setBroadcastNotice({ type: 'success', text: 'Announcement broadcast sent successfully to subscribers!' });
+        setBroadcastNotice({ type: 'success', text: t('Announcement broadcast sent successfully to subscribers!') });
         setTimeout(() => {
           setShowBroadcastModal(false);
           setBroadcastTitle('');
@@ -90,10 +93,10 @@ const Dashboard = () => {
           setBroadcastNotice(null);
         }, 1500);
       } else {
-        setBroadcastNotice({ type: 'error', text: data?.message || 'Failed to send broadcast announcement.' });
+        setBroadcastNotice({ type: 'error', text: data?.message || t('Failed to send broadcast announcement.') });
       }
     } catch (err) {
-      setBroadcastNotice({ type: 'error', text: err.message || 'Network error while broadcasting.' });
+      setBroadcastNotice({ type: 'error', text: err.message || t('Network error while broadcasting.') });
     } finally {
       setSendingBroadcast(false);
     }
@@ -140,21 +143,21 @@ const Dashboard = () => {
   const recentActivities = overview?.recentActivities || [];
 
   const quickShortcuts = [
-    { title: 'Create Chit Group', sub: 'New Monthly Scheme', Icon: Plus, tone: '', action: () => navigate('/admin/create-group') },
-    { title: 'Live Reverse Auction', sub: 'Bidding & Lucky Draw', Icon: Gavel, tone: '', action: () => navigate('/admin/auction') },
-    { title: 'Record Collections', sub: 'Verify Dues & OTP', Icon: RiBarChartLine, tone: 'neutral', action: () => navigate('/admin/reports') },
-    { title: 'Broadcast Alert', sub: 'Push Notice to All', Icon: Radio, tone: '', action: () => setShowBroadcastModal(true) },
-    { title: 'Overdue Tracker', sub: 'Risk & Defaulters', Icon: AlertTriangle, tone: 'risk', action: () => navigate('/admin/defaulters') },
-    { title: 'Add Subscriber', sub: 'Member Onboarding', Icon: RiUserAddLine, tone: 'neutral', action: () => navigate('/admin/admintool/add-user') },
+    { title: t('Create Chit Group'), sub: t('New Monthly Scheme'), Icon: Plus, tone: '', action: () => navigate('/admin/create-group') },
+    { title: t('Live Reverse Auction'), sub: t('Bidding & Lucky Draw'), Icon: Gavel, tone: '', action: () => navigate('/admin/auction') },
+    { title: t('Record Collections'), sub: t('Verify Dues & OTP'), Icon: RiBarChartLine, tone: 'neutral', action: () => navigate('/admin/reports') },
+    { title: t('Broadcast Alert'), sub: t('Push Notice to All'), Icon: Radio, tone: '', action: () => setShowBroadcastModal(true) },
+    { title: t('Overdue Tracker'), sub: t('Risk & Defaulters'), Icon: AlertTriangle, tone: 'risk', action: () => navigate('/admin/defaulters') },
+    { title: t('Add Subscriber'), sub: t('Member Onboarding'), Icon: RiUserAddLine, tone: 'neutral', action: () => navigate('/admin/admintool/add-user') },
   ];
 
   const kpiCards = [
-    { title: 'Total Members', value: totalMembersCount, Icon: RiGroupLine, tone: '', route: '/admin/manage-users' },
-    { title: 'Active Chit Groups', value: activeGroupsCount, Icon: RiTimeLine, tone: '', route: '/admin/manage-groups' },
-    { title: 'Completed Chits', value: completedGroupsCount, Icon: RiCheckLine, tone: 'neutral', route: '/admin/manage-groups' },
-    { title: 'Subscribers', value: users.filter(u => u.type !== 'admin').length || totalMembersCount, Icon: RiUserLine, tone: 'neutral', route: '/admin/manage-users' },
-    { title: 'Admin Officers', value: users.filter(u => u.type === 'admin').length || 1, Icon: RiShieldUserLine, tone: 'neutral', route: '/admin/manage-users' },
-    { title: 'Total Chit Plans', value: groups.length, Icon: Layers, tone: '', route: '/admin/manage-groups' },
+    { title: t('Total Members'), value: totalMembersCount, Icon: RiGroupLine, tone: '', route: '/admin/manage-users' },
+    { title: t('Active Chit Groups'), value: activeGroupsCount, Icon: RiTimeLine, tone: '', route: '/admin/manage-groups' },
+    { title: t('Completed Chits'), value: completedGroupsCount, Icon: RiCheckLine, tone: 'neutral', route: '/admin/manage-groups' },
+    { title: t('Subscribers'), value: users.filter(u => u.type !== 'admin').length || totalMembersCount, Icon: RiUserLine, tone: 'neutral', route: '/admin/manage-users' },
+    { title: t('Admin Officers'), value: users.filter(u => u.type === 'admin').length || 1, Icon: RiShieldUserLine, tone: 'neutral', route: '/admin/manage-users' },
+    { title: t('Total Chit Plans'), value: groups.length, Icon: Layers, tone: '', route: '/admin/manage-groups' },
   ];
 
   return (
@@ -167,15 +170,15 @@ const Dashboard = () => {
             <span className="treasury-label-icon">
               <RiMoneyDollarCircleLine size={14} />
             </span>
-            <span>Total Chit Fund Pool</span>
+            <span>{t('Total Chit Fund Pool')}</span>
           </span>
           <h2 className="treasury-pool-amount">
             {loading ? '—' : formatCurrency(totalPool > 0 ? totalPool : 8500000)}
           </h2>
           <div className="treasury-pool-meta">
-            <span>Active Volume: <strong>{formatCurrency(activePool > 0 ? activePool : 5200000)}</strong></span>
+            <span>{t('Active Volume:')} <strong>{formatCurrency(activePool > 0 ? activePool : 5200000)}</strong></span>
             <span>·</span>
-            <span>Schemes: <strong>{groups.length}</strong></span>
+            <span>{t('Schemes:')} <strong>{groups.length}</strong></span>
           </div>
         </div>
 
@@ -186,16 +189,16 @@ const Dashboard = () => {
               <span className="treasury-label-icon">
                 <TrendingUp size={14} />
               </span>
-              <span>Monthly Realized Collections</span>
+              <span>{t('Monthly Realized Collections')}</span>
             </span>
-            <span className="treasury-collection-pct">{collectionPct}% Realized</span>
+            <span className="treasury-collection-pct">{t('{pct}% Realized', { pct: collectionPct })}</span>
           </div>
           <div className="treasury-progress-track">
             <div className="treasury-progress-fill" style={{ width: `${Math.min(collectionPct, 100)}%` }} />
           </div>
           <div className="treasury-collection-numbers">
-            <span>Collected: <strong>{formatCurrency(collectionCollected)}</strong></span>
-            <span>Target: <strong>{formatCurrency(collectionTarget)}</strong></span>
+            <span>{t('Collected:')} <strong>{formatCurrency(collectionCollected)}</strong></span>
+            <span>{t('Target:')} <strong>{formatCurrency(collectionTarget)}</strong></span>
           </div>
         </div>
 
@@ -206,7 +209,7 @@ const Dashboard = () => {
               <span className={`treasury-label-icon ${overdueAmount > 0 ? 'risk' : ''}`}>
                 {overdueAmount > 0 ? <ShieldAlert size={14} /> : <CheckCircle2 size={14} />}
               </span>
-              <span>Active Collection Risk</span>
+              <span>{t('Active Collection Risk')}</span>
             </span>
 
             <button
@@ -214,10 +217,10 @@ const Dashboard = () => {
               className="treasury-sync-btn"
               onClick={() => loadData(true)}
               disabled={refreshing}
-              title="Sync live treasury data"
+              title={t('Sync live treasury data')}
             >
               <RefreshCw size={12} className={refreshing ? 'dash-spin' : ''} />
-              <span>{refreshing ? 'Syncing' : 'Sync'}</span>
+              <span>{refreshing ? t('Syncing') : t('Sync')}</span>
             </button>
           </div>
 
@@ -232,7 +235,7 @@ const Dashboard = () => {
           >
             {overdueAmount > 0 ? <AlertTriangle size={13} /> : <CheckCircle2 size={13} />}
             <span>
-              {overdueCount > 0 ? `Resolve ${overdueCount} Overdue Accounts` : 'View Overdue Tracker'}
+              {overdueCount > 0 ? t('Resolve {count} Overdue Accounts', { count: overdueCount }) : t('View Overdue Tracker')}
             </span>
           </button>
         </div>
@@ -244,9 +247,9 @@ const Dashboard = () => {
           <div className="dash-action-hub-header">
             <h3 className="dash-action-hub-title">
               <AlertTriangle size={16} color="#8C5A32" />
-              <span>Operational Actions Required This Cycle</span>
+              <span>{t('Operational Actions Required This Cycle')}</span>
               <span className="dash-action-hub-pill">
-                {(unfilledMonthlyGroups.length > 0 ? 1 : 0) + (pendingAuctionWinnerGroups.length > 0 ? 1 : 0) + ((overdueAmount > 0 || overdueCount > 0) ? 1 : 0)} Pending
+                {t('{count} Pending', { count: (unfilledMonthlyGroups.length > 0 ? 1 : 0) + (pendingAuctionWinnerGroups.length > 0 ? 1 : 0) + ((overdueAmount > 0 || overdueCount > 0) ? 1 : 0) })}
               </span>
             </h3>
           </div>
@@ -261,20 +264,24 @@ const Dashboard = () => {
                   <div className="dash-action-item-info">
                     <div className="dash-priority-eyebrow">
                       <span className="dash-priority-dot" />
-                      <span>AUCTION REQUIRED · {pendingAuctionWinnerGroups.length} {pendingAuctionWinnerGroups.length === 1 ? 'GROUP' : 'GROUPS'}</span>
+                      <span>
+                        {pendingAuctionWinnerGroups.length === 1
+                          ? t('AUCTION REQUIRED · {count} GROUP', { count: pendingAuctionWinnerGroups.length })
+                          : t('AUCTION REQUIRED · {count} GROUPS', { count: pendingAuctionWinnerGroups.length })}
+                      </span>
                     </div>
-                    <h4 className="dash-action-item-heading">Conduct Auction &amp; Declare Winner</h4>
+                    <h4 className="dash-action-item-heading">{t('Conduct Auction & Declare Winner')}</h4>
                     <p className="dash-action-item-desc">
-                      Run this cycle&apos;s reverse bidding or lucky draw to finalize the prize disbursement.
+                      {t("Run this cycle's reverse bidding or lucky draw to finalize the prize disbursement.")}
                     </p>
                     <div className="dash-auction-chip-list">
                       {pendingAuctionWinnerGroups.slice(0, 3).map((pg, idx) => (
                         <span key={pg.id || idx} className="dash-auction-chip">
-                          {pg.group_name || pg.name || `Group #${pg.id}`}
+                          {pg.group_name || pg.name || t('Group #{id}', { id: pg.id })}
                         </span>
                       ))}
                       {pendingAuctionWinnerGroups.length > 3 && (
-                        <span className="dash-auction-chip">+{pendingAuctionWinnerGroups.length - 3} more</span>
+                        <span className="dash-auction-chip">{t('+{count} more', { count: pendingAuctionWinnerGroups.length - 3 })}</span>
                       )}
                     </div>
                   </div>
@@ -284,7 +291,7 @@ const Dashboard = () => {
                   className="dash-action-btn-mini"
                   onClick={() => navigate('/admin/auction')}
                 >
-                  <span>Conduct Auction</span>
+                  <span>{t('Conduct Auction')}</span>
                   <ArrowUpRight size={13} />
                 </button>
               </div>
@@ -297,9 +304,9 @@ const Dashboard = () => {
                     <RiBarChartLine size={17} />
                   </div>
                   <div className="dash-action-item-info">
-                    <h4 className="dash-action-item-heading">Record Monthly Installments</h4>
+                    <h4 className="dash-action-item-heading">{t('Record Monthly Installments')}</h4>
                     <p className="dash-action-item-desc">
-                      {unfilledMonthlyGroups.length} active group(s) pending monthly dividend sheet update.
+                      {t('{count} active group(s) pending monthly dividend sheet update.', { count: unfilledMonthlyGroups.length })}
                     </p>
                   </div>
                 </div>
@@ -308,7 +315,7 @@ const Dashboard = () => {
                   className="dash-action-btn-mini subtle"
                   onClick={() => navigate('/admin/reports')}
                 >
-                  Fill Sheet
+                  {t('Fill Sheet')}
                 </button>
               </div>
             )}
@@ -320,9 +327,9 @@ const Dashboard = () => {
                     <AlertTriangle size={17} />
                   </div>
                   <div className="dash-action-item-info">
-                    <h4 className="dash-action-item-heading">Follow Up Overdue Accounts</h4>
+                    <h4 className="dash-action-item-heading">{t('Follow Up Overdue Accounts')}</h4>
                     <p className="dash-action-item-desc">
-                      {overdueCount} member(s) carry past-due balances totaling {formatCurrency(overdueAmount)}.
+                      {t('{count} member(s) carry past-due balances totaling {amount}.', { count: overdueCount, amount: formatCurrency(overdueAmount) })}
                     </p>
                   </div>
                 </div>
@@ -331,7 +338,7 @@ const Dashboard = () => {
                   className="dash-action-btn-mini danger"
                   onClick={() => navigate('/admin/defaulters')}
                 >
-                  Overdue Desk
+                  {t('Overdue Desk')}
                 </button>
               </div>
             )}
@@ -394,14 +401,14 @@ const Dashboard = () => {
               <span className="dash-panel-icon-wrap">
                 <Layers size={15} />
               </span>
-              <h3 className="dash-panel-title">Active Chit Schemes Radar ({activeGroups.length})</h3>
+              <h3 className="dash-panel-title">{t('Active Chit Schemes Radar ({count})', { count: activeGroups.length })}</h3>
             </div>
             <button
               type="button"
               className="dash-panel-action-link"
               onClick={() => navigate('/admin/manage-groups')}
             >
-              <span>Manage All</span>
+              <span>{t('Manage All')}</span>
               <ArrowUpRight size={13} />
             </button>
           </div>
@@ -415,13 +422,13 @@ const Dashboard = () => {
               </div>
             ) : activeGroups.length === 0 ? (
               <div style={{ padding: 36, textAlign: 'center', color: '#6B7A6E' }}>
-                <p style={{ margin: '0 0 12px', fontSize: 13.5 }}>No active chit schemes running currently.</p>
+                <p style={{ margin: '0 0 12px', fontSize: 13.5 }}>{t('No active chit schemes running currently.')}</p>
                 <button
                   type="button"
                   className="dash-action-btn-mini"
                   onClick={() => navigate('/admin/create-group')}
                 >
-                  Create New Scheme
+                  {t('Create New Scheme')}
                 </button>
               </div>
             ) : (
@@ -442,24 +449,24 @@ const Dashboard = () => {
                     </div>
                     <div className="chit-radar-details">
                       <div className="chit-radar-name-bar">
-                        <h4 className="chit-radar-name">{group.name || group.group_name || `Chit Plan #${group.id}`}</h4>
+                        <h4 className="chit-radar-name">{group.name || group.group_name || t('Chit Plan #{id}', { id: group.id })}</h4>
                         <span className="chit-radar-cycle-badge">
-                          Month {currentCycle} of {totalCycles}
+                          {t('Month {cur} of {total}', { cur: currentCycle, total: totalCycles })}
                         </span>
                       </div>
                       <div className="chit-radar-progress-bar">
                         <div className="chit-radar-progress-fill" style={{ width: `${pct}%` }} />
                       </div>
                       <div className="chit-radar-meta-row">
-                        <span>Members: <strong>{group.membersCount || group.totalMembers || 20}</strong></span>
+                        <span>{t('Members:')} <strong>{group.membersCount || group.totalMembers || 20}</strong></span>
                         <span>·</span>
-                        <span>Monthly Share: <strong>{formatCurrency((group.groupAmount || 100000) / totalCycles)}</strong></span>
+                        <span>{t('Monthly Share:')} <strong>{formatCurrency((group.groupAmount || 100000) / totalCycles)}</strong></span>
                       </div>
                     </div>
                     <div className="chit-radar-amount-box">
                       <div className="chit-radar-total-val">{formatCurrency(group.groupAmount || group.group_amount)}</div>
                       <span className={`chit-radar-tag ${needsAuction ? 'due' : ''}`}>
-                        {needsAuction ? 'AUCTION DUE' : 'ACTIVE'}
+                        {needsAuction ? t('AUCTION DUE') : t('ACTIVE')}
                       </span>
                     </div>
                   </div>
@@ -476,10 +483,10 @@ const Dashboard = () => {
               <span className="dash-panel-icon-wrap">
                 <Gavel size={15} />
               </span>
-              <h3 className="dash-panel-title">Auction Winners &amp; Disbursements</h3>
+              <h3 className="dash-panel-title">{t('Auction Winners & Disbursements')}</h3>
               {pendingAuctionWinnerGroups.length > 0 && (
                 <span className="dash-panel-pending-pill">
-                  {pendingAuctionWinnerGroups.length} Due
+                  {t('{count} Due', { count: pendingAuctionWinnerGroups.length })}
                 </span>
               )}
             </div>
@@ -488,7 +495,7 @@ const Dashboard = () => {
               className="dash-panel-action-link"
               onClick={() => navigate('/admin/auction')}
             >
-              <span>Auction Portal</span>
+              <span>{t('Auction Portal')}</span>
               <ArrowUpRight size={13} />
             </button>
           </div>
@@ -502,13 +509,13 @@ const Dashboard = () => {
               </div>
             ) : recentWinners.length === 0 ? (
               <div style={{ padding: 36, textAlign: 'center', color: '#6B7A6E' }}>
-                <p style={{ margin: '0 0 12px', fontSize: 13.5 }}>No recorded auction winner disbursements for recent periods.</p>
+                <p style={{ margin: '0 0 12px', fontSize: 13.5 }}>{t('No recorded auction winner disbursements for recent periods.')}</p>
                 <button
                   type="button"
                   className="dash-action-btn-mini"
                   onClick={() => navigate('/admin/auction')}
                 >
-                  Conduct Auction
+                  {t('Conduct Auction')}
                 </button>
               </div>
             ) : (
@@ -519,14 +526,14 @@ const Dashboard = () => {
                       {String(winner.winner_name || 'W').charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <h4 className="auction-winner-name">{winner.winner_name || 'Subscriber'}</h4>
-                      <p className="auction-winner-group">{winner.group_name || 'Chit Scheme'}</p>
+                      <h4 className="auction-winner-name">{winner.winner_name || t('Subscriber')}</h4>
+                      <p className="auction-winner-group">{winner.group_name || t('Chit Scheme')}</p>
                     </div>
                   </div>
                   <div className="auction-winner-right">
                     <div className="auction-winner-bid">{formatCurrency(winner.amount_taken || 0)}</div>
                     <div className="auction-winner-date">
-                      {winner.auction_date ? new Date(winner.auction_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Recent'}
+                      {winner.auction_date ? new Date(winner.auction_date).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' }) : t('Recent')}
                     </div>
                   </div>
                 </div>
@@ -543,14 +550,14 @@ const Dashboard = () => {
             <span className="dash-panel-icon-wrap">
               <RiBarChartLine size={15} />
             </span>
-            <h3 className="dash-panel-title">Subscribers Due for Reconciliation &amp; Overdue Tracker</h3>
+            <h3 className="dash-panel-title">{t('Subscribers Due for Reconciliation & Overdue Tracker')}</h3>
           </div>
           <button
             type="button"
             className="dash-panel-action-link"
             onClick={() => navigate('/admin/defaulters')}
           >
-            <span>Open Overdue Desk</span>
+            <span>{t('Open Overdue Desk')}</span>
             <ArrowUpRight size={13} />
           </button>
         </div>
@@ -559,13 +566,13 @@ const Dashboard = () => {
           <table className="dash-payments-table">
             <thead>
               <tr>
-                <th>Subscriber Name</th>
-                <th>Chit Scheme</th>
-                <th>Contact</th>
-                <th>Due Date</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th style={{ textAlign: 'right' }}>Action</th>
+                <th>{t('Subscriber Name')}</th>
+                <th>{t('Chit Scheme')}</th>
+                <th>{t('Contact')}</th>
+                <th>{t('Due Date')}</th>
+                <th>{t('Amount')}</th>
+                <th>{t('Status')}</th>
+                <th style={{ textAlign: 'right' }}>{t('Action')}</th>
               </tr>
             </thead>
             <tbody>
@@ -580,7 +587,7 @@ const Dashboard = () => {
               ) : pendingPayments.length === 0 ? (
                 <tr>
                   <td colSpan={7} style={{ textAlign: 'center', padding: '28px', color: '#6B7A6E' }}>
-                    All current cycle subscriptions are verified and up to date.
+                    {t('All current cycle subscriptions are verified and up to date.')}
                   </td>
                 </tr>
               ) : (
@@ -592,13 +599,13 @@ const Dashboard = () => {
                       <td>
                         <div className="dash-member-inline">
                           <span className="dash-member-chip">{initial}</span>
-                          <strong style={{ color: '#0B140E' }}>{pm.user_name || 'Subscriber'}</strong>
+                          <strong style={{ color: '#0B140E' }}>{pm.user_name || t('Subscriber')}</strong>
                         </div>
                       </td>
                       <td>{pm.group_name || '--'}</td>
                       <td style={{ fontVariantNumeric: 'tabular-nums', color: '#536457' }}>{pm.user_phone || '--'}</td>
                       <td style={{ fontVariantNumeric: 'tabular-nums', color: '#536457' }}>
-                        {pm.due_date ? new Date(pm.due_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Current Cycle'}
+                        {pm.due_date ? new Date(pm.due_date).toLocaleDateString(locale, { day: '2-digit', month: 'short', year: 'numeric' }) : t('Current Cycle')}
                       </td>
                       <td>
                         <strong style={{ color: isOverdue ? '#B91C1C' : '#0B140E', fontVariantNumeric: 'tabular-nums' }}>
@@ -607,7 +614,7 @@ const Dashboard = () => {
                       </td>
                       <td>
                         <span className={`dash-status-pill ${isOverdue ? 'dash-status-overdue' : 'dash-status-pending'}`}>
-                          {isOverdue ? `Overdue (${pm.days_overdue || 1}d)` : 'Pending'}
+                          {isOverdue ? t('Overdue ({days}d)', { days: pm.days_overdue || 1 }) : t('Pending')}
                         </span>
                       </td>
                       <td style={{ textAlign: 'right' }}>
@@ -617,7 +624,7 @@ const Dashboard = () => {
                           style={{ padding: '5px 12px', fontSize: 11.5 }}
                           onClick={() => navigate(isOverdue ? '/admin/defaulters' : '/admin/reports')}
                         >
-                          {isOverdue ? 'Collect' : 'Verify'}
+                          {isOverdue ? t('Collect') : t('Verify')}
                         </button>
                       </td>
                     </tr>
@@ -636,14 +643,14 @@ const Dashboard = () => {
             <span className="dash-panel-icon-wrap">
               <Activity size={15} />
             </span>
-            <h3 className="dash-panel-title">Recent Real-Time Collections Feed</h3>
+            <h3 className="dash-panel-title">{t('Recent Real-Time Collections Feed')}</h3>
           </div>
           <button
             type="button"
             className="dash-panel-action-link"
             onClick={() => navigate('/admin/reports')}
           >
-            <span>All Ledger Reports</span>
+            <span>{t('All Ledger Reports')}</span>
             <ArrowUpRight size={13} />
           </button>
         </div>
@@ -652,11 +659,11 @@ const Dashboard = () => {
           <table className="dash-payments-table">
             <thead>
               <tr>
-                <th>Subscriber</th>
-                <th>Chit Scheme</th>
-                <th>Transaction Amount</th>
-                <th>Status</th>
-                <th>Timestamp</th>
+                <th>{t('Subscriber')}</th>
+                <th>{t('Chit Scheme')}</th>
+                <th>{t('Transaction Amount')}</th>
+                <th>{t('Status')}</th>
+                <th>{t('Timestamp')}</th>
               </tr>
             </thead>
             <tbody>
@@ -671,7 +678,7 @@ const Dashboard = () => {
               ) : recentActivities.length === 0 ? (
                 <tr>
                   <td colSpan={5} style={{ textAlign: 'center', padding: '26px', color: '#6B7A6E' }}>
-                    No recent payment records logged yet.
+                    {t('No recent payment records logged yet.')}
                   </td>
                 </tr>
               ) : (
@@ -682,10 +689,10 @@ const Dashboard = () => {
                       <td>
                         <div className="dash-member-inline">
                           <span className="dash-member-chip">{initial}</span>
-                          <strong style={{ color: '#0B140E' }}>{act.user_name || 'Subscriber'}</strong>
+                          <strong style={{ color: '#0B140E' }}>{act.user_name || t('Subscriber')}</strong>
                         </div>
                       </td>
-                      <td>{act.group_name || 'Chit Group'}</td>
+                      <td>{act.group_name || t('Chit Group')}</td>
                       <td>
                         <strong style={{ color: '#1B3322', fontVariantNumeric: 'tabular-nums' }}>
                           {formatCurrency(act.amount)}
@@ -693,11 +700,11 @@ const Dashboard = () => {
                       </td>
                       <td>
                         <span className="dash-status-pill dash-status-paid">
-                          {(act.status || 'PAID').toUpperCase()}
+                          {t((act.status || 'PAID').toUpperCase())}
                         </span>
                       </td>
                       <td style={{ color: '#6B7A6E', fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
-                        {act.updated_at ? new Date(act.updated_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Recently'}
+                        {act.updated_at ? new Date(act.updated_at).toLocaleString(locale, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : t('Recently')}
                       </td>
                     </tr>
                   );
@@ -718,15 +725,15 @@ const Dashboard = () => {
                   <Radio size={18} />
                 </div>
                 <div>
-                  <h4 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0B140E' }}>Broadcast Announcement</h4>
-                  <p style={{ margin: '1px 0 0', fontSize: 12, color: '#6B7A6E' }}>Push instant notice to registered subscribers</p>
+                  <h4 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0B140E' }}>{t('Broadcast Announcement')}</h4>
+                  <p style={{ margin: '1px 0 0', fontSize: 12, color: '#6B7A6E' }}>{t('Push instant notice to registered subscribers')}</p>
                 </div>
               </div>
               <button
                 type="button"
                 className="dash-modal-close-btn"
                 onClick={() => !sendingBroadcast && setShowBroadcastModal(false)}
-                aria-label="Close"
+                aria-label={t('Close')}
               >
                 <X size={17} />
               </button>
@@ -749,25 +756,25 @@ const Dashboard = () => {
 
             <form onSubmit={handleSendBroadcast} style={{ padding: '20px' }}>
               <div style={{ marginBottom: 15 }}>
-                <label className="dash-modal-label">Target Audience</label>
+                <label className="dash-modal-label">{t('Target Audience')}</label>
                 <select
                   className="dash-modal-input"
                   value={broadcastTargetGroup}
                   onChange={e => setBroadcastTargetGroup(e.target.value)}
                 >
-                  <option value="">All Registered Subscribers (Global Broadcast)</option>
+                  <option value="">{t('All Registered Subscribers (Global Broadcast)')}</option>
                   {groups.filter(g => g.status?.toLowerCase() === 'ongoing' || g.status?.toLowerCase() === 'active').map(g => (
-                    <option key={g.id} value={g.id}>{g.name || g.group_name} Members</option>
+                    <option key={g.id} value={g.id}>{t('{name} Members', { name: g.name || g.group_name })}</option>
                   ))}
                 </select>
               </div>
 
               <div style={{ marginBottom: 15 }}>
-                <label className="dash-modal-label">Announcement Title</label>
+                <label className="dash-modal-label">{t('Announcement Title')}</label>
                 <input
                   type="text"
                   className="dash-modal-input"
-                  placeholder="e.g. Reverse Auction Scheduled for Tomorrow at 6 PM"
+                  placeholder={t('e.g. Reverse Auction Scheduled for Tomorrow at 6 PM')}
                   value={broadcastTitle}
                   onChange={e => setBroadcastTitle(e.target.value)}
                   required
@@ -775,10 +782,10 @@ const Dashboard = () => {
               </div>
 
               <div style={{ marginBottom: 20 }}>
-                <label className="dash-modal-label">Message Details</label>
+                <label className="dash-modal-label">{t('Message Details')}</label>
                 <textarea
                   className="dash-modal-input"
-                  placeholder="Type announcement message details for your subscribers..."
+                  placeholder={t('Type announcement message details for your subscribers...')}
                   rows={4}
                   value={broadcastMessage}
                   onChange={e => setBroadcastMessage(e.target.value)}
@@ -794,7 +801,7 @@ const Dashboard = () => {
                   onClick={() => setShowBroadcastModal(false)}
                   disabled={sendingBroadcast}
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button
                   type="submit"
@@ -802,11 +809,11 @@ const Dashboard = () => {
                   disabled={sendingBroadcast}
                 >
                   {sendingBroadcast ? (
-                    <>Sending Broadcast...</>
+                    <>{t('Sending Broadcast...')}</>
                   ) : (
                     <>
                       <Send size={14} />
-                      <span>Send Broadcast</span>
+                      <span>{t('Send Broadcast')}</span>
                     </>
                   )}
                 </button>

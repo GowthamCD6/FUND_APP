@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { makeRequest, safeJson } from '../../../../api/apiClient.js';
 import { formatCurrency, formatDate } from '../../../../utils/formatters.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   RefreshCw as RiRefreshLine, Users as RiGroupLine, Check as RiCheckLine, Clock as RiTimeLine, AlertTriangle as RiAlertLine,
   X as RiCloseLine, Loader2 as RiLoader4Line, Calendar as RiCalendarLine,
@@ -11,10 +12,22 @@ import {
 } from 'lucide-react';
 import { MONTHS, scOf, StatusIcon } from '../Reports.jsx';
 
+const getMonthLabel = (monthIdx, year, language) => {
+  const m = Number(monthIdx);
+  if (Number.isNaN(m) || m < 0 || m > 11) return '';
+  if (language === 'ta') {
+    const dt = new Date(Number(year) || 2024, m, 1);
+    const monthStr = dt.toLocaleDateString('ta-IN', { month: 'long' });
+    return year !== undefined ? `${monthStr} ${year}` : monthStr;
+  }
+  return year !== undefined ? `${MONTHS[m]} ${year}` : MONTHS[m];
+};
+
 /* ════════════════════════════════════════════════════════════════
    PAYMENT OTP VERIFICATION MODAL (Matches Mobile OTP Workflow)
 ════════════════════════════════════════════════════════════════ */
 const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
+  const { t, language } = useLanguage();
   const [otpSent, setOtpSent] = useState(false);
   const [otpInput, setOtpInput] = useState('');
   const [editAmount, setEditAmount] = useState(String(target?.amount || ''));
@@ -54,17 +67,17 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
       });
       const data = await safeJson(res);
       if (!res.ok || !data?.success) {
-        throw new Error(data?.message || 'Failed to send OTP request');
+        throw new Error(data?.message || t('Failed to send OTP request'));
       }
       setOtpSent(true);
       setOtpInput('');
       setSentNotice(
         memberPhone
-          ? `OTP request sent to ${member.name} (${memberPhone}) & mobile app. Valid for 10 minutes.`
-          : `OTP request sent to ${member.name}'s mobile app. Valid for 10 minutes.`
+          ? t('OTP request sent to {name} ({phone}) & mobile app. Valid for 10 minutes.', { name: member.name, phone: memberPhone })
+          : t("OTP request sent to {name}'s mobile app. Valid for 10 minutes.", { name: member.name })
       );
     } catch (err) {
-      setErrorMsg(err?.message || 'Failed to send OTP request');
+      setErrorMsg(err?.message || t('Failed to send OTP request'));
     } finally {
       setSending(false);
     }
@@ -74,7 +87,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
     if (e) e.preventDefault();
     const cleanOtp = otpInput.replace(/\D/g, '').slice(0, 6);
     if (cleanOtp.length !== 6) {
-      setErrorMsg('Please enter the 6-digit OTP provided by the member.');
+      setErrorMsg(t('Please enter the 6-digit OTP provided by the member.'));
       return;
     }
 
@@ -94,7 +107,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
       });
       const verifyData = await safeJson(verifyRes);
       if (!verifyRes.ok || !verifyData?.success) {
-        throw new Error(verifyData?.message || 'OTP verification failed');
+        throw new Error(verifyData?.message || t('OTP verification failed'));
       }
 
       const ok = await onConfirmPayment(memberId, 'paid', resolvedAmount, {
@@ -110,7 +123,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
         onClose();
       }
     } catch (err) {
-      setErrorMsg(err?.message || 'OTP verification failed');
+      setErrorMsg(err?.message || t('OTP verification failed'));
     } finally {
       setVerifying(false);
     }
@@ -131,7 +144,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
         onClose();
       }
     } catch (err) {
-      setErrorMsg(err?.message || 'Failed to accept payment directly');
+      setErrorMsg(err?.message || t('Failed to accept payment directly'));
     } finally {
       setDirectSaving(false);
     }
@@ -147,10 +160,10 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#0f172a' }}>
-                Verify Payment via OTP
+                {t('Verify Payment via OTP')}
               </h3>
               <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#64748b' }}>
-                {otpSent ? 'Enter the 6-digit OTP shared by the member' : 'Send OTP request to member app & phone'}
+                {otpSent ? t('Enter the 6-digit OTP shared by the member') : t('Send OTP request to member app & phone')}
               </p>
             </div>
           </div>
@@ -159,7 +172,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
             className="rp-close"
             onClick={onClose}
             disabled={busy}
-            title="Close"
+            title={t('Close')}
           >
             <RiCloseLine size={18} />
           </button>
@@ -168,19 +181,19 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
         {/* Summary Card */}
         <div className="rp-otp-summary-card">
           <div className="rp-otp-summary-item">
-            <span>Subscriber</span>
+            <span>{t('Subscriber')}</span>
             <strong>{member.name}</strong>
           </div>
           <div className="rp-otp-summary-item">
-            <span>Phone</span>
+            <span>{t('Phone')}</span>
             <strong>{memberPhone || '--'}</strong>
           </div>
           <div className="rp-otp-summary-item">
-            <span>Cycle Period</span>
-            <strong>{monthName || `${MONTHS[month]} ${year}`}</strong>
+            <span>{t('Cycle Period')}</span>
+            <strong>{language === 'ta' ? getMonthLabel(month, year, language) : (monthName || `${MONTHS[month]} ${year}`)}</strong>
           </div>
           <div className="rp-otp-summary-item">
-            <span>Collection Amount</span>
+            <span>{t('Collection Amount')}</span>
             <strong style={{ color: '#059669' }}>{formatCurrency(resolvedAmount)}</strong>
           </div>
         </div>
@@ -240,10 +253,10 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
                 <Send size={22} />
               </div>
               <p style={{ margin: '0 0 4px', fontWeight: 700, fontSize: 14.5, color: '#0f172a' }}>
-                Ready to send OTP request?
+                {t('Ready to send OTP request?')}
               </p>
               <p style={{ margin: 0, fontSize: 12.5, color: '#64748b', lineHeight: 1.45 }}>
-                This sends a 6-digit OTP to <strong>{member.name}</strong>&apos;s app (OTP Requests) and registered phone. Once they share the code, enter it to confirm payment.
+                {t("This sends a 6-digit OTP to {name}'s app (OTP Requests) and registered phone. Once they share the code, enter it to confirm payment.", { name: member.name })}
               </p>
             </div>
 
@@ -255,7 +268,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
                   onClick={onClose}
                   style={{ padding: '11px', borderRadius: 9, border: '1px solid #cbd5e1', background: '#f8fafc', fontWeight: 700, fontSize: 13.5, color: '#334155', cursor: 'pointer' }}
                 >
-                  Cancel
+                  {t('Cancel')}
                 </button>
                 <button
                   type="button"
@@ -277,7 +290,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
                   }}
                 >
                   {sending ? <RiLoader4Line size={16} className="spin-anim" /> : <Send size={15} />}
-                  <span>{sending ? 'Sending...' : 'Send OTP Request'}</span>
+                  <span>{sending ? t('Sending...') : t('Send OTP Request')}</span>
                 </button>
               </div>
 
@@ -301,7 +314,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
                 }}
               >
                 {directSaving ? <RiLoader4Line size={14} className="spin-anim" /> : <RiCheckLine size={14} />}
-                <span>Or Direct Accept Without OTP</span>
+                <span>{t('Or Direct Accept Without OTP')}</span>
               </button>
             </div>
           </>
@@ -315,7 +328,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
 
             <div style={{ marginBottom: 14 }}>
               <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#334155', marginBottom: 6, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Enter 6-Digit OTP from Member
+                {t('Enter 6-Digit OTP from Member')}
               </label>
               <input
                 type="text"
@@ -334,7 +347,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
               <div>
                 <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-                  Amount (₹)
+                  {t('Amount (₹)')}
                 </label>
                 <input
                   type="number"
@@ -346,7 +359,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-                  Payment Method
+                  {t('Payment Method')}
                 </label>
                 <select
                   value={paymentMethod}
@@ -354,23 +367,23 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
                   disabled={busy}
                   style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff', boxSizing: 'border-box' }}
                 >
-                  <option value="cash">Cash</option>
-                  <option value="upi">UPI</option>
-                  <option value="bank_transfer">Bank Transfer</option>
-                  <option value="cheque">Cheque</option>
+                  <option value="cash">{t('Cash')}</option>
+                  <option value="upi">{t('UPI')}</option>
+                  <option value="bank_transfer">{t('Bank Transfer')}</option>
+                  <option value="cheque">{t('Cheque')}</option>
                 </select>
               </div>
             </div>
 
             <div style={{ marginBottom: 16 }}>
               <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#475569', marginBottom: 4 }}>
-                Note (Optional)
+                {t('Note (Optional)')}
               </label>
               <input
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Remark or transaction reference"
+                placeholder={t('Remark or transaction reference')}
                 disabled={busy}
                 style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 12.5, boxSizing: 'border-box' }}
               />
@@ -384,10 +397,10 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
                 style={{ border: 'none', background: 'transparent', padding: 0, color: '#4f46e5', fontSize: 12.5, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 5 }}
               >
                 <RiRefreshLine size={13} className={sending ? 'spin-anim' : ''} />
-                <span>{sending ? 'Resending...' : 'Resend OTP'}</span>
+                <span>{sending ? t('Resending...') : t('Resend OTP')}</span>
               </button>
               <span style={{ fontSize: 11.5, color: '#64748b' }}>
-                {otpInput.length}/6 digits
+                {t('{count}/6 digits', { count: otpInput.length })}
               </span>
             </div>
 
@@ -398,7 +411,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
                 onClick={onClose}
                 style={{ padding: '11px', borderRadius: 9, border: '1px solid #cbd5e1', background: '#f8fafc', fontWeight: 700, fontSize: 13.5, color: '#334155', cursor: 'pointer' }}
               >
-                Cancel
+                {t('Cancel')}
               </button>
               <button
                 type="submit"
@@ -419,7 +432,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
                 }}
               >
                 {verifying ? <RiLoader4Line size={16} className="spin-anim" /> : <RiCheckCircleLine size={16} />}
-                <span>{verifying ? 'Verifying...' : 'Verify & Confirm Paid'}</span>
+                <span>{verifying ? t('Verifying...') : t('Verify & Confirm Paid')}</span>
               </button>
             </div>
           </form>
@@ -442,6 +455,7 @@ const MemberChitCard = ({
   updatingKey,
   lastUpdatedRowKey,
 }) => {
+  const { t, language } = useLanguage();
   const [fetchedRows, setFetchedRows] = useState(null);
   const [loadingCard, setLoadingCard] = useState(true);
 
@@ -570,12 +584,12 @@ const MemberChitCard = ({
           flexWrap: 'wrap',
         }}>
           <p style={{ margin: 0, fontSize: 11, fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Official Ledger &amp; Chit Card ({rows.length} Cycles)
+            {t('Official Ledger & Chit Card ({count} Cycles)', { count: rows.length })}
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 12, fontWeight: 700 }}>
-            <span style={{ color: '#059669' }}>{summary.paid} Paid ({formatCurrency(summary.paidAmt)})</span>
+            <span style={{ color: '#059669' }}>{t('{count} Paid ({amount})', { count: summary.paid, amount: formatCurrency(summary.paidAmt) })}</span>
             <span style={{ color: '#cbd5e1' }}>|</span>
-            <span style={{ color: summary.due > 0 ? '#d97706' : '#64748b' }}>{summary.due} Unpaid Due</span>
+            <span style={{ color: summary.due > 0 ? '#d97706' : '#64748b' }}>{t('{count} Unpaid Due', { count: summary.due })}</span>
           </div>
         </div>
 
@@ -583,11 +597,11 @@ const MemberChitCard = ({
           {loadingCard ? (
             <div style={{ padding: '48px 24px', textAlign: 'center', color: '#64748b' }}>
               <RiLoader4Line size={28} className="spin-anim" style={{ margin: '0 auto 10px' }} />
-              <p style={{ margin: 0, fontWeight: 600 }}>Loading official member chit card...</p>
+              <p style={{ margin: 0, fontWeight: 600 }}>{t('Loading official member chit card...')}</p>
             </div>
           ) : rows.length === 0 ? (
             <p style={{ textAlign: 'center', color: 'var(--muted)', padding: '36px 0' }}>
-              No payment records found.
+              {t('No payment records found.')}
             </p>
           ) : (
             rows.map((p, i) => {
@@ -613,7 +627,7 @@ const MemberChitCard = ({
                         </span>
                       )}
                       <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: 'var(--text-heading, #0B140E)' }}>
-                        {p.monthName || `${MONTHS[p.month]} ${p.year}`}
+                        {language === 'ta' ? getMonthLabel(p.month, p.year, language) : (p.monthName || `${MONTHS[p.month]} ${p.year}`)}
                       </p>
                     </div>
 
@@ -621,14 +635,14 @@ const MemberChitCard = ({
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         <RiCalendarLine size={12} />
                         {isFutureRow
-                          ? `Scheduled: ${formatDate(p.dueDate)}`
+                          ? t('Scheduled: {date}', { date: formatDate(p.dueDate) })
                           : isPaid && p.paidDate
-                            ? `Paid: ${formatDate(p.paidDate)}`
-                            : `Due: ${formatDate(p.dueDate)}`}
+                            ? t('Paid: {date}', { date: formatDate(p.paidDate) })
+                            : t('Due: {date}', { date: formatDate(p.dueDate) })}
                       </span>
                       {(Number(p.discountAmount) > 0 || Number(p.commissionAmount) > 0) && (
                         <span style={{ color: '#64748b' }}>
-                          · Disc: {formatCurrency(p.discountAmount)} · Comm: {formatCurrency(p.commissionAmount)}
+                          · {t('Disc: {amount}', { amount: formatCurrency(p.discountAmount) })} · {t('Comm: {amount}', { amount: formatCurrency(p.commissionAmount) })}
                         </span>
                       )}
                     </p>
@@ -647,11 +661,11 @@ const MemberChitCard = ({
                       </span>
                       {isFutureRow ? (
                         <span style={{ padding: '3px 9px', borderRadius: 100, fontSize: 10, fontWeight: 700, background: '#f1f5f9', color: '#64748b', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <Lock size={10} /> LOCKED
+                          <Lock size={10} /> {t('LOCKED')}
                         </span>
                       ) : (
                         <span style={{ padding: '3px 10px', borderRadius: 100, fontSize: 10, fontWeight: 700, background: `${scOf(statusLower)}18`, color: scOf(statusLower), display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                          <StatusIcon status={statusLower} size={9} /> {statusLower.toUpperCase()}
+                          <StatusIcon status={statusLower} size={9} /> {t(statusLower.toUpperCase())}
                         </span>
                       )}
                     </div>
@@ -664,10 +678,10 @@ const MemberChitCard = ({
                           style={{ height: 28, padding: '2px 9px', fontSize: 11.5 }}
                           disabled={isRowBusy}
                           onClick={() => onOpenOtpForRow(p)}
-                          title="Send OTP to member & verify"
+                          title={t('Send OTP to member & verify')}
                         >
                           <KeyRound size={12} />
-                          <span>Verify OTP</span>
+                          <span>{t('Verify OTP')}</span>
                         </button>
                         <button
                           type="button"
@@ -675,10 +689,10 @@ const MemberChitCard = ({
                           style={{ height: 28, padding: '2px 9px', fontSize: 11.5 }}
                           disabled={isRowBusy}
                           onClick={() => onDirectAcceptRow(p)}
-                          title="Direct Accept without OTP"
+                          title={t('Direct Accept without OTP')}
                         >
                           {isRowBusy ? <RiLoader4Line size={12} className="spin-anim" /> : <RiCheckLine size={12} />}
-                          <span>Direct Accept</span>
+                          <span>{t('Direct Accept')}</span>
                         </button>
                       </div>
                     )}
@@ -697,6 +711,7 @@ const MemberChitCard = ({
    PAYMENT EDITOR MODAL (Direct Status, Amount, Method, Notes)
 ════════════════════════════════════════════════════════════════ */
 const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSave, onSwitchToOtp, onClose, isSubmitting }) => {
+  const { t, language } = useLanguage();
   const [newStatus, setNewStatus] = useState(payment?.status || 'pending');
   const [editAmount, setEditAmount] = useState(String(payment?.amount || monthlyAmount || ''));
   const [paymentMethod, setPaymentMethod] = useState(payment?.paymentMethod || 'cash');
@@ -704,9 +719,9 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
   const [notes, setNotes] = useState(payment?.notes || '');
 
   const OPTIONS = [
-    { value: 'paid', label: 'Direct Accept (Mark Paid)', Icon: RiCheckLine, desc: 'Directly confirm payment in ledger without OTP' },
-    { value: 'pending', label: 'Mark as Pending', Icon: RiTimeLine, desc: 'Awaiting payment from member' },
-    { value: 'overdue', label: 'Mark as Overdue', Icon: RiAlertLine, desc: 'Payment past due date' },
+    { value: 'paid', label: t('Direct Accept (Mark Paid)'), Icon: RiCheckLine, desc: t('Directly confirm payment in ledger without OTP') },
+    { value: 'pending', label: t('Mark as Pending'), Icon: RiTimeLine, desc: t('Awaiting payment from member') },
+    { value: 'overdue', label: t('Mark as Overdue'), Icon: RiAlertLine, desc: t('Payment past due date') },
   ];
 
   const resolvedAmount = editAmount !== '' && !Number.isNaN(Number(editAmount))
@@ -719,7 +734,7 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <RiEditLine size={20} color="var(--primary)" />
-            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Edit &amp; Direct Payment Access</h3>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>{t('Edit & Direct Payment Access')}</h3>
           </div>
           {payment?.status !== 'paid' && onSwitchToOtp && (
             <button
@@ -729,18 +744,18 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
               onClick={() => onSwitchToOtp(resolvedAmount)}
             >
               <KeyRound size={12} />
-              <span>Use OTP</span>
+              <span>{t('Use OTP')}</span>
             </button>
           )}
         </div>
         <p style={{ margin: '4px 0 14px', fontSize: 13.5, color: 'var(--muted)' }}>
-          {member.name} · {MONTHS[selMonth]} {selYear}
+          {member.name} · {getMonthLabel(selMonth, selYear, language)}
         </p>
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
           <div>
             <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-              Amount (₹)
+              {t('Amount (₹)')}
             </label>
             <input
               type="number"
@@ -752,7 +767,7 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
           </div>
           <div>
             <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-              Payment Method
+              {t('Payment Method')}
             </label>
             <select
               value={paymentMethod}
@@ -760,10 +775,10 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
               disabled={isSubmitting}
               style={{ width: '100%', padding: '9px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 13, background: '#fff', boxSizing: 'border-box' }}
             >
-              <option value="cash">Cash</option>
-              <option value="upi">UPI</option>
-              <option value="bank_transfer">Bank Transfer</option>
-              <option value="cheque">Cheque</option>
+              <option value="cash">{t('Cash')}</option>
+              <option value="upi">{t('UPI')}</option>
+              <option value="bank_transfer">{t('Bank Transfer')}</option>
+              <option value="cheque">{t('Cheque')}</option>
             </select>
           </div>
         </div>
@@ -771,26 +786,26 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
           <div>
             <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-              Custom Receipt # (Optional)
+              {t('Custom Receipt # (Optional)')}
             </label>
             <input
               type="text"
               value={receiptNumber}
               onChange={e => setReceiptNumber(e.target.value)}
-              placeholder="Auto-generated if blank"
+              placeholder={t('Auto-generated if blank')}
               disabled={isSubmitting}
               style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 12.5, boxSizing: 'border-box' }}
             />
           </div>
           <div>
             <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, color: '#334155', marginBottom: 5 }}>
-              Admin Note (Optional)
+              {t('Admin Note (Optional)')}
             </label>
             <input
               type="text"
               value={notes}
               onChange={e => setNotes(e.target.value)}
-              placeholder="Adjustment / remark"
+              placeholder={t('Adjustment / remark')}
               disabled={isSubmitting}
               style={{ width: '100%', padding: '8px 10px', borderRadius: 8, border: '1px solid #cbd5e1', fontSize: 12.5, boxSizing: 'border-box' }}
             />
@@ -831,7 +846,7 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
             onClick={onClose}
             style={{ padding: '12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--surface2, #E8ECE8)', fontWeight: 700, cursor: 'pointer', fontSize: 14, color: 'var(--text)' }}
           >
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             type="button"
@@ -853,7 +868,7 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
             }}
           >
             {isSubmitting ? <RiLoader4Line size={16} className="spin-anim" /> : <RiCheckLine size={16} />}
-            Save Changes
+            {t('Save Changes')}
           </button>
         </div>
       </div>
@@ -865,6 +880,7 @@ const PaymentEditor = ({ member, payment, selMonth, selYear, monthlyAmount, onSa
    MEMBER DETAILS PANEL  (Live Data Synchronized)
 ════════════════════════════════════════════════════════════════ */
 const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
+  const { t, language } = useLanguage();
   const now = new Date();
   const [selMonth, setSelMonth] = useState(now.getMonth());
   const [selYear, setSelYear] = useState(now.getFullYear());
@@ -1102,17 +1118,18 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
       setLastUpdatedRowKey(key);
       setTimeout(() => setLastUpdatedRowKey((curr) => (curr === key ? null : curr)), 2500);
 
+      const periodStr = getMonthLabel(targetMonth, targetYear, language);
       showNotice(
         extra.viaOtp
-          ? `OTP verified & payment marked as PAID (${MONTHS[targetMonth]} ${targetYear})`
-          : `Payment status updated to ${newStatus.toUpperCase()} (${MONTHS[targetMonth]} ${targetYear})`,
+          ? t('OTP verified & payment marked as PAID ({period})', { period: periodStr })
+          : t('Payment status updated to {status} ({period})', { status: t(newStatus.toUpperCase()), period: periodStr }),
         true
       );
 
       if (onRefreshParent) onRefreshParent();
       return true;
     } catch (err) {
-      showNotice(err.message || 'Error updating payment status', false);
+      showNotice(err.message || t('Error updating payment status'), false);
       return false;
     } finally {
       setIsSaving(false);
@@ -1143,10 +1160,10 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
   };
 
   const STAT_CARDS = [
-    { label: 'Paid / Accepted', value: stats.paid, Icon: RiCheckLine, color: '#10B981' },
-    { label: 'Pending', value: stats.pending, Icon: RiTimeLine, color: '#F59E0B' },
-    { label: 'Overdue', value: stats.overdue, Icon: RiAlertLine, color: '#EF4444' },
-    { label: 'Collected This Month', value: formatCurrency(stats.collected), Icon: RiMoneyDollarCircleLine, color: 'var(--primary)' },
+    { key: 'paid', label: t('Paid / Accepted'), value: stats.paid, Icon: RiCheckLine, color: '#10B981' },
+    { key: 'pending', label: t('Pending'), value: stats.pending, Icon: RiTimeLine, color: '#F59E0B' },
+    { key: 'overdue', label: t('Overdue'), value: stats.overdue, Icon: RiAlertLine, color: '#EF4444' },
+    { key: 'collected', label: t('Collected This Month'), value: formatCurrency(stats.collected), Icon: RiMoneyDollarCircleLine, color: 'var(--primary)' },
   ];
 
   const getAvailableMonths = () => {
@@ -1186,7 +1203,7 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
         availableMonths.push({
           index: m,
           year: y,
-          name: MONTHS[m],
+          name: getMonthLabel(m, undefined, language),
           id: `${y}-${m}`
         });
       }
@@ -1203,7 +1220,7 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
         <div className="reports-toolbar-row" style={{ borderTop: 'none', padding: '16px 22px', alignItems: 'center' }}>
           {/* Left: Back Button & Title */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: 1 }}>
-            <button type="button" className="md-back-btn" onClick={onClose} title="Back to Groups">
+            <button type="button" className="md-back-btn" onClick={onClose} title={t('Back to Groups')}>
               <RiArrowLeftLine size={18} />
             </button>
             <div>
@@ -1213,14 +1230,14 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                 </h3>
                 {isCurrentMonth && (
                   <span style={{ background: '#2E7D32', color: '#fff', padding: '2px 8px', borderRadius: 100, fontSize: 10, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <RiTimeLine size={10} /> CURRENT CYCLE
+                    <RiTimeLine size={10} /> {t('CURRENT CYCLE')}
                   </span>
                 )}
               </div>
               <p style={{ margin: 0, fontSize: 13, color: 'var(--muted, #6B7A6E)', display: 'flex', alignItems: 'center', gap: 6, fontWeight: 500 }}>
-                <RiMoneyDollarCircleLine size={14} color="#10b981" /> {formatCurrency(monthlyAmt)}/mo per member
+                <RiMoneyDollarCircleLine size={14} color="#10b981" /> {formatCurrency(monthlyAmt)}{t('/mo per member')}
                 <span style={{ color: '#cbd5e1' }}>·</span>
-                <RiGroupLine size={14} /> {members.length} registered members
+                <RiGroupLine size={14} /> {t('{count} registered members', { count: members.length })}
               </p>
             </div>
           </div>
@@ -1231,10 +1248,10 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
               type="button"
               className="reports-refresh-btn"
               onClick={() => loadGroupMembers(selMonth, selYear)}
-              title="Refresh Live Payments"
+              title={t('Refresh Live Payments')}
             >
               <RiRefreshLine size={15} className={loading ? 'spin-anim' : ''} />
-              <span>Refresh</span>
+              <span>{t('Refresh')}</span>
             </button>
 
             <div style={{ position: 'relative' }}>
@@ -1245,7 +1262,7 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                 style={{ fontWeight: 700, borderColor: 'var(--primary-border, #C8DEC9)' }}
               >
                 <RiCalendarLine size={16} color="var(--primary)" />
-                <span>{MONTHS[selMonth]} {selYear}</span>
+                <span>{getMonthLabel(selMonth, selYear, language)}</span>
                 <RiArrowRightSLine size={16} color="var(--primary)" style={{ transform: showMonthPicker ? 'rotate(90deg)' : 'none', transition: 'transform 0.2s' }} />
               </button>
 
@@ -1274,7 +1291,7 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
             {notice.success ? <RiCheckCircleLine size={18} /> : <RiAlertLine size={18} />}
           </div>
           <span className="rp-toast-text">{notice.text}</span>
-          <button type="button" className="rp-toast-close" onClick={dismissNotice} title="Dismiss">
+          <button type="button" className="rp-toast-close" onClick={dismissNotice} title={t('Dismiss')}>
             <RiCloseLine size={15} />
           </button>
           <span className="rp-toast-progress" />
@@ -1284,7 +1301,7 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
       {/* ── Stats Row ── */}
       <div className="md-stats-row" style={{ background: 'transparent', borderBottom: 'none', padding: '0 0 4px', gap: 14 }}>
         {STAT_CARDS.map(s => (
-          <div key={s.label} className="md-stat-card" style={{ background: '#ffffff', border: '1px solid #DCE3DC', borderRadius: 12, boxShadow: '0 2px 6px rgba(27,51,34,0.03)', padding: '16px 12px' }}>
+          <div key={s.key} className="md-stat-card" style={{ background: '#ffffff', border: '1px solid #DCE3DC', borderRadius: 12, boxShadow: '0 2px 6px rgba(27,51,34,0.03)', padding: '16px 12px' }}>
             <div style={{ background: `${s.color}15`, padding: 8, borderRadius: 8, marginBottom: 2 }}>
               <s.Icon size={20} color={s.color} />
             </div>
@@ -1298,10 +1315,10 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 14, flexWrap: 'wrap' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: '#f1f5f9', padding: '3px 4px', borderRadius: 8, border: '1px solid #e2e8f0' }}>
           {[
-            { key: 'all', label: `All (${members.length})` },
-            { key: 'paid', label: `Paid (${stats.paid})` },
-            { key: 'pending', label: `Pending (${stats.pending})` },
-            { key: 'overdue', label: `Overdue (${stats.overdue})` },
+            { key: 'all', label: t('All ({count})', { count: members.length }) },
+            { key: 'paid', label: t('Paid ({count})', { count: stats.paid }) },
+            { key: 'pending', label: t('Pending ({count})', { count: stats.pending }) },
+            { key: 'overdue', label: t('Overdue ({count})', { count: stats.overdue }) },
           ].map(f => (
             <button
               key={f.key}
@@ -1330,7 +1347,7 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
             <RiSearchLine size={15} color="#94a3b8" style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }} />
             <input
               type="text"
-              placeholder="Search member name or phone..."
+              placeholder={t('Search member name or phone...')}
               value={searchMember}
               onChange={e => setSearchMember(e.target.value)}
               style={{
@@ -1364,12 +1381,12 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
             <thead>
               <tr>
                 <th style={{ width: 36, textAlign: 'center' }}>#</th>
-                <th>Member</th>
-                <th>Auction Status</th>
-                <th>Monthly Due</th>
-                <th>Status</th>
-                <th>Collection Record</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
+                <th>{t('Member')}</th>
+                <th>{t('Auction Status')}</th>
+                <th>{t('Monthly Due')}</th>
+                <th>{t('Status')}</th>
+                <th>{t('Collection Record')}</th>
+                <th style={{ textAlign: 'right' }}>{t('Actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -1397,7 +1414,7 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                 <tr>
                   <td colSpan={7} style={{ textAlign: 'center', padding: '48px 0', color: '#64748b' }}>
                     <RiGroupLine size={36} color="#cbd5e1" style={{ marginBottom: 8 }} />
-                    <p style={{ margin: 0, fontWeight: 600 }}>No members found matching your filter</p>
+                    <p style={{ margin: 0, fontWeight: 600 }}>{t('No members found matching your filter')}</p>
                   </td>
                 </tr>
               ) : (
@@ -1442,7 +1459,7 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                             fontSize: 11,
                             fontWeight: 700
                           }}>
-                            <ShieldCheck size={12} color="#d97706" /> Prize Received {m.auctionPrize?.amountTaken ? `(₹${Number(m.auctionPrize.amountTaken).toLocaleString('en-IN')})` : ''}
+                            <ShieldCheck size={12} color="#d97706" /> {t('Prize Received')}{m.auctionPrize?.amountTaken ? ` (₹${Number(m.auctionPrize.amountTaken).toLocaleString(language === 'ta' ? 'ta-IN' : 'en-IN')})` : ''}
                           </span>
                         ) : (
                           <span style={{
@@ -1457,7 +1474,7 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                             fontSize: 11,
                             fontWeight: 600
                           }}>
-                            Eligible for Auction
+                            {t('Eligible for Auction')}
                           </span>
                         )}
                       </td>
@@ -1480,14 +1497,14 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                           border: `1px solid ${color}33`
                         }}>
                           <StatusIcon status={status} size={11} />
-                          {status.toUpperCase()}
+                          {t(status.toUpperCase())}
                         </span>
                       </td>
                       <td>
                         {isPaid && payment?.paidDate ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                             <span style={{ fontSize: 12, color: '#2E7D32', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 4 }}>
-                              <RiCheckLine size={12} /> Paid: {formatDate(payment.paidDate)}
+                              <RiCheckLine size={12} /> {t('Paid: {date}', { date: formatDate(payment.paidDate) })}
                             </span>
                             {payment.receiptNumber && (
                               <span style={{ fontSize: 11, color: '#64748b', display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -1497,7 +1514,7 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                           </div>
                         ) : (
                           <span style={{ fontSize: 12, color: status === 'overdue' ? '#dc2626' : '#64748b', fontWeight: 500, display: 'flex', alignItems: 'center', gap: 4 }}>
-                            <RiCalendarLine size={12} /> Due: {formatDate(payment?.dueDate || `${selYear}-${String(selMonth + 1).padStart(2, '0')}-15`)}
+                            <RiCalendarLine size={12} /> {t('Due: {date}', { date: formatDate(payment?.dueDate || `${selYear}-${String(selMonth + 1).padStart(2, '0')}-15`) })}
                           </span>
                         )}
                       </td>
@@ -1510,10 +1527,10 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                                 className="rp-act-otp-btn rp-act-compact"
                                 disabled={isUpdating}
                                 onClick={() => openOtpModal(m, payment)}
-                                title="Send OTP to user and verify to accept payment"
+                                title={t('Send OTP to user and verify to accept payment')}
                               >
                                 <KeyRound size={12} />
-                                <span>Verify OTP</span>
+                                <span>{t('Verify OTP')}</span>
                               </button>
 
                               <button
@@ -1521,15 +1538,15 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                                 className="rp-act-direct-btn rp-act-compact"
                                 disabled={isUpdating}
                                 onClick={() => handleQuickAccept(m, payment)}
-                                title="Direct Accept & Confirm Payment without OTP"
+                                title={t('Direct Accept & Confirm Payment without OTP')}
                               >
                                 {isUpdating ? <RiLoader4Line size={12} className="spin-anim" /> : <RiCheckLine size={12} />}
-                                <span>Direct Accept</span>
+                                <span>{t('Direct Accept')}</span>
                               </button>
                             </>
                           ) : (
                             <span className="rp-accepted-pill">
-                              <RiCheckCircleLine size={12} /> Accepted
+                              <RiCheckCircleLine size={12} /> {t('Accepted')}
                             </span>
                           )}
 
@@ -1537,18 +1554,18 @@ const MemberDetailsPanel = ({ group, onClose, onRefreshParent }) => {
                             type="button"
                             className="reports-refresh-btn rp-act-compact"
                             onClick={() => { setEditTarget(m); setEditPayment(payment); }}
-                            title="Edit Status & Payment Details"
+                            title={t('Edit Status & Payment Details')}
                           >
-                            <RiEditLine size={12} /> <span>Edit</span>
+                            <RiEditLine size={12} /> <span>{t('Edit')}</span>
                           </button>
 
                           <button
                             type="button"
                             className="reports-refresh-btn rp-act-compact"
                             onClick={() => setChitCardMember(m)}
-                            title="View Full Ledger History & Chit Card"
+                            title={t('View Full Ledger History & Chit Card')}
                           >
-                            <RiHistoryLine size={12} /> <span>Ledger</span>
+                            <RiHistoryLine size={12} /> <span>{t('Ledger')}</span>
                           </button>
                         </div>
                       </td>

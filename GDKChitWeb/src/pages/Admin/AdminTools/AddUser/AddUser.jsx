@@ -9,9 +9,11 @@ import {
   UserPlus, Calendar, Lightbulb, CheckCircle2, X, Key, AtSign, ShieldCheck, Info as RiInformationLine
 } from 'lucide-react';
 import './AddUser.css';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 
 const AddUser = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [formData, setFormData] = useState({ name: '', phoneNumber: '', dateOfBirth: '', yearOfBirth: '', role: 'user', nickname: '' });
   const [errors, setErrors]   = useState({});
   const [submitting, setSubmitting] = useState(false);
@@ -64,16 +66,16 @@ const AddUser = () => {
 
   const validate = () => {
     const errs = {};
-    if (!formData.name.trim()) errs.name = 'Full name is required';
+    if (!formData.name.trim()) errs.name = t('Full name is required');
     const cleanPhone = formData.phoneNumber.replace(/\D/g, '');
-    if (!cleanPhone) errs.phoneNumber = 'Phone number is required';
-    else if (cleanPhone.length !== 10) errs.phoneNumber = 'Enter a valid 10-digit number';
-    if (!formData.dateOfBirth && !formData.yearOfBirth) errs.yearOfBirth = 'Birth date/year is required';
+    if (!cleanPhone) errs.phoneNumber = t('Phone number is required');
+    else if (cleanPhone.length !== 10) errs.phoneNumber = t('Enter a valid 10-digit number');
+    if (!formData.dateOfBirth && !formData.yearOfBirth) errs.yearOfBirth = t('Birth date/year is required');
     else if (formData.yearOfBirth) { 
       const y = parseInt(formData.yearOfBirth, 10); 
       const currentYear = new Date().getFullYear();
       if (!/^\d{4}$/.test(formData.yearOfBirth) || y < 1900 || y > currentYear) {
-        errs.yearOfBirth = 'Enter a valid year (e.g. 1990)'; 
+        errs.yearOfBirth = t('Enter a valid year (e.g. 1990)'); 
       }
     }
     return errs;
@@ -100,12 +102,12 @@ const AddUser = () => {
         }) 
       });
       const data = await safeJson(res);
-      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to add user');
-      setNotice({ text: `User "${formData.name}" added successfully!`, success: true });
+      if (!res.ok || !data?.success) throw new Error(data?.message || t('Failed to add user'));
+      setNotice({ text: t('User "{name}" added successfully!', { name: formData.name }), success: true });
       setFormData({ name: '', phoneNumber: '', dateOfBirth: '', yearOfBirth: '', role: 'user', nickname: '' });
       setErrors({});
     } catch (err) {
-      setNotice({ text: err?.message || 'Failed to add user', success: false });
+      setNotice({ text: err?.message || t('Failed to add user'), success: false });
     } finally {
       setSubmitting(false);
     }
@@ -120,39 +122,39 @@ const AddUser = () => {
         
         {/* Personal Information */}
         <div className="au-section-title">
-          <RiUserLine size={14} /> PERSONAL INFORMATION
+          <RiUserLine size={14} /> {t('PERSONAL INFORMATION')}
         </div>
         
         <form className="au-form" onSubmit={handleSubmit}>
           
           <div className="au-form-row">
             <div className="au-input-group">
-              <label className="au-label"><RiUserLine size={14} /> Full Name <span className="au-label-req">*</span></label>
+              <label className="au-label"><RiUserLine size={14} /> {t('Full Name')} <span className="au-label-req">*</span></label>
               <input 
                 name="name" 
                 value={formData.name} 
                 onChange={updateField} 
                 className={`au-input ${errors.name ? 'error' : ''}`}
-                placeholder="Enter member's full name" 
+                placeholder={t("Enter member's full name")} 
               />
               {errors.name && <p className="au-error-text"><RiAlertLine size={12} /> {errors.name}</p>}
             </div>
             
             <div className="au-input-group">
-              <label className="au-label"><AtSign size={14} /> Nickname <span style={{ color: '#6B7280', fontSize: 11, fontWeight: 500 }}>(optional)</span></label>
+              <label className="au-label"><AtSign size={14} /> {t('Nickname')} <span style={{ color: '#6B7280', fontSize: 11, fontWeight: 500 }}>{t('(optional)')}</span></label>
               <input 
                 name="nickname" 
                 value={formData.nickname} 
                 onChange={updateField} 
                 className="au-input"
-                placeholder="Short name or alias" 
+                placeholder={t('Short name or alias')} 
               />
             </div>
           </div>
           
           <div className="au-form-row">
             <div className="au-input-group">
-              <label className="au-label"><RiPhoneLine size={14}/> Phone Number <span className="au-label-req">*</span></label>
+              <label className="au-label"><RiPhoneLine size={14}/> {t('Phone Number')} <span className="au-label-req">*</span></label>
               <input 
                 name="phoneNumber" 
                 type="tel"
@@ -160,13 +162,13 @@ const AddUser = () => {
                 value={formData.phoneNumber} 
                 onChange={updateField} 
                 className={`au-input ${errors.phoneNumber ? 'error' : ''}`}
-                placeholder="10-digit mobile number" 
+                placeholder={t('10-digit mobile number')} 
               />
               {errors.phoneNumber && <p className="au-error-text"><RiAlertLine size={12} /> {errors.phoneNumber}</p>}
             </div>
             
             <div className="au-input-group">
-              <label className="au-label"><Calendar size={14}/> Date of Birth <span className="au-label-req">*</span></label>
+              <label className="au-label"><Calendar size={14}/> {t('Date of Birth')} <span className="au-label-req">*</span></label>
               <input 
                 name="dateOfBirth" 
                 type="date"
@@ -177,41 +179,41 @@ const AddUser = () => {
             </div>
 
             <div className="au-input-group">
-              <label className="au-label"><Calendar size={14}/> Year of Birth <span className="au-label-req">*</span></label>
+              <label className="au-label"><Calendar size={14}/> {t('Year of Birth')} <span className="au-label-req">*</span></label>
               <input 
                 name="yearOfBirth" 
                 value={formData.yearOfBirth} 
                 onChange={updateField} 
                 maxLength={4}
                 className={`au-input ${errors.yearOfBirth ? 'error' : ''}`}
-                placeholder="e.g. 1990" 
+                placeholder={t('e.g. 1990')} 
               />
               {errors.yearOfBirth 
                 ? <p className="au-error-text"><RiAlertLine size={12} /> {errors.yearOfBirth}</p>
-                : <p className="au-input-help">Used as default PIN for first login</p>
+                : <p className="au-input-help">{t('Used as default PIN for first login')}</p>
               }
             </div>
           </div>
 
           {/* Account Role */}
           <div className="au-section-title">
-            <ShieldCheck size={14} /> ACCOUNT ROLE
+            <ShieldCheck size={14} /> {t('ACCOUNT ROLE')}
           </div>
 
           <div className="au-role-grid">
             <div className={`au-role-card ${!isAdmin ? 'active' : ''}`} onClick={() => setFormData(p => ({ ...p, role: 'user' }))}>
               <div className="au-role-icon"><RiUserLine size={16} /></div>
               <div className="au-role-info">
-                <div className="au-role-name">User <div className="au-role-radio" /></div>
-                <p className="au-role-desc">Regular chit fund member. Mobile app access only.</p>
+                <div className="au-role-name">{t('User')} <div className="au-role-radio" /></div>
+                <p className="au-role-desc">{t('Regular chit fund member. Mobile app access only.')}</p>
               </div>
             </div>
 
             <div className={`au-role-card ${isAdmin ? 'active' : ''}`} onClick={() => setFormData(p => ({ ...p, role: 'admin' }))}>
               <div className="au-role-icon"><RiShieldUserLine size={16} /></div>
               <div className="au-role-info">
-                <div className="au-role-name">Admin <div className="au-role-radio" /></div>
-                <p className="au-role-desc">Can manage users, groups & collections via web dashboard.</p>
+                <div className="au-role-name">{t('Admin')} <div className="au-role-radio" /></div>
+                <p className="au-role-desc">{t('Can manage users, groups & collections via web dashboard.')}</p>
               </div>
             </div>
           </div>
@@ -220,8 +222,8 @@ const AddUser = () => {
             <RiInformationLine size={16} style={{ flexShrink: 0 }} />
             <span>
               {isAdmin
-                ? 'Admin users can log in to this web dashboard and manage groups, users, and collections.'
-                : 'User accounts are regular chit fund members. They access the DK Chit Fund mobile app only.'}
+                ? t('Admin users can log in to this web dashboard and manage groups, users, and collections.')
+                : t('User accounts are regular chit fund members. They access the DK Chit Fund mobile app only.')}
             </span>
           </div>
 
@@ -231,7 +233,7 @@ const AddUser = () => {
               <div className="au-progress-fill" style={{ width: `${completion}%` }} />
             </div>
             <div className="au-progress-labels">
-              <span>Form completion</span>
+              <span>{t('Form completion')}</span>
               <span className="au-progress-pct">{completion}%</span>
             </div>
           </div>
@@ -245,12 +247,12 @@ const AddUser = () => {
           {/* Action Buttons */}
           <div className="au-actions">
             <button type="button" className="au-btn-cancel" onClick={() => navigate('/admin/admintool')}>
-              <X size={18} /> Cancel
+              <X size={18} /> {t('Cancel')}
             </button>
 
             <button type="submit" className="au-btn-primary" disabled={submitting}>
               {submitting ? <RiLoader4Line size={18} className="animate-spin" style={{ animation: 'spin 1s linear infinite' }} /> : <UserPlus size={18} />}
-              {submitting ? 'Adding User...' : 'Add User'}
+              {submitting ? t('Adding User...') : t('Add User')}
             </button>
           </div>
 
@@ -275,55 +277,55 @@ const AddUser = () => {
               <LottieComponent animationData={addUserAnimation} loop={true} style={{ width: 156, height: 156 }} />
             )}
           </div>
-          <p className="au-preview-name">{formData.name || 'Waiting for name...'}</p>
-          <p className="au-preview-nick">{formData.nickname || 'Nickname not set'}</p>
+          <p className="au-preview-name">{formData.name || t('Waiting for name...')}</p>
+          <p className="au-preview-nick">{formData.nickname || t('Nickname not set')}</p>
           
           <div className="au-preview-badge">
             {isAdmin ? <RiShieldUserLine size={14} /> : <RiUserLine size={14} />} 
-            {isAdmin ? 'Admin' : 'User'}
+            {isAdmin ? t('Admin') : t('User')}
           </div>
           
           <div className="au-preview-info-row">
             <div className="au-preview-info-icon"><RiPhoneLine size={14} /></div>
             <p className={`au-preview-info-text ${formData.phoneNumber ? 'filled' : ''}`}>
-              {formData.phoneNumber || 'No phone added'}
+              {formData.phoneNumber || t('No phone added')}
             </p>
           </div>
           
           <div className="au-preview-info-row">
             <div className="au-preview-info-icon"><Calendar size={14} /></div>
             <p className={`au-preview-info-text ${formData.yearOfBirth ? 'filled' : ''}`}>
-              {formData.yearOfBirth || 'Year of birth not set'}
+              {formData.yearOfBirth || t('Year of birth not set')}
             </p>
           </div>
 
           <div className="au-preview-info-row">
             <div className="au-preview-info-icon"><Key size={14} /></div>
             <p className="au-preview-info-text">
-              {formData.yearOfBirth ? `PIN: ${formData.yearOfBirth}` : 'PIN will use birth year'}
+              {formData.yearOfBirth ? t('PIN: {pin}', { pin: formData.yearOfBirth }) : t('PIN will use birth year')}
             </p>
           </div>
         </div>
 
         {/* Steps Card */}
         <div className="au-side-card">
-          <h3 className="au-side-title">WHAT HAPPENS NEXT</h3>
+          <h3 className="au-side-title">{t('WHAT HAPPENS NEXT')}</h3>
           <div className="au-steps">
             <div className="au-step active">
               <div className="au-step-num">1</div>
-              <div className="au-step-text">Fill in user details</div>
+              <div className="au-step-text">{t('Fill in user details')}</div>
             </div>
             <div className="au-step">
               <div className="au-step-num">2</div>
-              <div className="au-step-text">Account is created</div>
+              <div className="au-step-text">{t('Account is created')}</div>
             </div>
             <div className="au-step">
               <div className="au-step-num">3</div>
-              <div className="au-step-text">User receives login info</div>
+              <div className="au-step-text">{t('User receives login info')}</div>
             </div>
             <div className="au-step">
               <div className="au-step-num">4</div>
-              <div className="au-step-text">User logs in via mobile app</div>
+              <div className="au-step-text">{t('User logs in via mobile app')}</div>
             </div>
           </div>
         </div>

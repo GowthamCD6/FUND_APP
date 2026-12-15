@@ -3,6 +3,7 @@ import { makeRequest, safeJson, tokenStore, resolveMediaUrl } from '../../../api
 import { formatCurrency, formatDate } from '../../../utils/formatters.js';
 import AuctionWS from '../../../services/AuctionWebSocketService.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import {
   Gavel as RiGavelLine, Users as RiGroupLine, Check as RiCheckLine, X as RiCloseLine,
   Loader2 as RiLoader4Line, AlertTriangle as RiAlertLine, Search as RiSearchLine,
@@ -42,6 +43,7 @@ const getAuctionInitials = (name) => {
 };
 
 const AuctionMemberAvatar = ({ name, imageUrl, size = 34, variant = 'default' }) => {
+  const { t } = useLanguage();
   const [failedSrc, setFailedSrc] = useState('');
   const imgSrc = imageUrl ? resolveMediaUrl(imageUrl) : '';
   const imgFailed = Boolean(imgSrc) && failedSrc === imgSrc;
@@ -58,7 +60,7 @@ const AuctionMemberAvatar = ({ name, imageUrl, size = 34, variant = 'default' })
       {imgSrc && !imgFailed ? (
         <img
           src={imgSrc}
-          alt={name || 'Member'}
+          alt={name || t('Member')}
           className="auc-avatar-img"
           onError={() => setFailedSrc(imgSrc)}
         />
@@ -86,6 +88,7 @@ const calculateDaysToNextChit = (groupObj) => {
 
 const Auction = () => {
   const { user } = useAuth();
+  const { t, language } = useLanguage();
   const [groups, setGroups] = useState([]);
   const [loadingGroups, setLoadingGroups] = useState(true);
   const [activeTab, setActiveTab] = useState('active'); // 'active' | 'completed' (Top Tabs)
@@ -118,12 +121,12 @@ const Auction = () => {
     setPageNotice({
       text: notice.text,
       type: notice.type || 'error',
-      title: notice.title || (notice.type === 'success' ? 'Success' : notice.type === 'warning' ? 'Attention' : 'Notice')
+      title: notice.title || (notice.type === 'success' ? t('Success') : notice.type === 'warning' ? t('Attention') : t('Notice'))
     });
     toastTimerRef.current = setTimeout(() => {
       setPageNotice({ text: '', type: 'error', title: '' });
     }, duration);
-  }, []);
+  }, [t]);
 
   const hideToast = useCallback(() => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
@@ -239,7 +242,7 @@ const Auction = () => {
       userId,
       user: userName,
       bid: amount,
-      time: new Date(timestamp).toLocaleTimeString(),
+      time: new Date(timestamp).toLocaleTimeString(language === 'ta' ? 'ta-IN' : 'en-IN'),
     }]);
 
     setActiveBidders(prev => {
@@ -249,7 +252,7 @@ const Auction = () => {
       }
       return [...prev, { userId, userName, amount, timestamp }];
     });
-  }, []);
+  }, [language]);
 
   const handleTimeUpdateEvent = useCallback((data) => {
     setTimeRemaining(Math.max(0, data.remainingTime));
@@ -577,10 +580,10 @@ const Auction = () => {
 
   const toggleMemberSelection = (member) => {
     if (isMemberIneligibleForCurrentCycle(member)) {
-      const amtStr = member.amountTaken ? ` (₹${Number(member.amountTaken).toLocaleString('en-IN')})` : '';
+      const amtStr = member.amountTaken ? ` (₹${Number(member.amountTaken).toLocaleString(language === 'ta' ? 'ta-IN' : 'en-IN')})` : '';
       showToast({
-        title: 'Member Ineligible',
-        text: `${member.name} has already received the auction prize${amtStr} and is NOT ELIGIBLE to participate in the auction.`,
+        title: t('Member Ineligible'),
+        text: t('{name} has already received the auction prize{amount} and is NOT ELIGIBLE to participate in the auction.', { name: member.name, amount: amtStr }),
         type: 'error',
         duration: 4500
       });
@@ -621,8 +624,8 @@ const Auction = () => {
   const startAuctionSetup = () => {
     if (currentCycleWinner && !isOverridingCompletedMonth) {
       showToast({
-        title: 'Cycle Already Completed',
-        text: `Month ${auctionCycleMonth} already has a recorded winner. Click "Re-run Month ${auctionCycleMonth}" to override it.`,
+        title: t('Cycle Already Completed'),
+        text: t('Month {month} already has a recorded winner. Click "Re-run Month {month}" to override it.', { month: auctionCycleMonth }),
         type: 'warning'
       });
       return;
@@ -631,8 +634,8 @@ const Auction = () => {
     if (isLastSingleMember) {
       if (selectedMembers.length !== 1) {
         showToast({
-          title: 'Selection Required',
-          text: 'Please select the remaining member to confirm default winner.',
+          title: t('Selection Required'),
+          text: t('Please select the remaining member to confirm default winner.'),
           type: 'warning'
         });
         return;
@@ -651,7 +654,7 @@ const Auction = () => {
     }
 
     if (selectedMembers.length < 2) {
-      showToast({ title: 'Selection Required', text: 'Please select at least 2 members for the auction.', type: 'warning' });
+      showToast({ title: t('Selection Required'), text: t('Please select at least 2 members for the auction.'), type: 'warning' });
       return;
     }
 
@@ -659,8 +662,8 @@ const Auction = () => {
       const winnerInSelection = selectedMembers.some(m => String(m.userId) === String(selectedWinnerId));
       if (!selectedWinnerId || !winnerInSelection) {
         showToast({
-          title: 'Admin Privilege Winner Required',
-          text: 'Please choose a designated winner from the selected participants below, or switch back to Pure Random Draw.',
+          title: t('Admin Privilege Winner Required'),
+          text: t('Please choose a designated winner from the selected participants below, or switch back to Pure Random Draw.'),
           type: 'warning'
         });
         return;
@@ -689,8 +692,8 @@ const Auction = () => {
       );
     } else {
       showToast({
-        title: 'Realtime Sync Disconnected',
-        text: 'Auction server socket is reconnecting. Please wait a moment and try again.',
+        title: t('Realtime Sync Disconnected'),
+        text: t('Auction server socket is reconnecting. Please wait a moment and try again.'),
         type: 'warning'
       });
     }
@@ -703,8 +706,8 @@ const Auction = () => {
     if (!selectedGroup) return;
     if (currentCycleWinner && !isOverridingCompletedMonth) {
       showToast({
-        title: 'Cycle Already Completed',
-        text: `Month ${auctionCycleMonth} already has a winner. Click "Re-run Month ${auctionCycleMonth}" to update it.`,
+        title: t('Cycle Already Completed'),
+        text: t('Month {month} already has a winner. Click "Re-run Month {month}" to update it.', { month: auctionCycleMonth }),
         type: 'warning'
       });
       return;
@@ -715,17 +718,17 @@ const Auction = () => {
     const amountNum = parseFloat(directAmountTaken);
 
     if (!winnerName) {
-      showToast({ title: 'Winner Required', text: 'Please select a member or enter the winner name.', type: 'warning' });
+      showToast({ title: t('Winner Required'), text: t('Please select a member or enter the winner name.'), type: 'warning' });
       return;
     }
     if (Number.isNaN(amountNum) || amountNum <= 0) {
-      showToast({ title: 'Amount Required', text: 'Please enter a valid prize amount taken.', type: 'warning' });
+      showToast({ title: t('Amount Required'), text: t('Please enter a valid prize amount taken.'), type: 'warning' });
       return;
     }
     if (chosenMember && isMemberIneligibleForCurrentCycle(chosenMember)) {
       showToast({
-        title: 'Member Ineligible',
-        text: `${chosenMember.name} has already won a prize in another cycle of this group.`,
+        title: t('Member Ineligible'),
+        text: t('{name} has already won a prize in another cycle of this group.', { name: chosenMember.name }),
         type: 'error'
       });
       return;
@@ -767,8 +770,8 @@ const Auction = () => {
         }
 
         showToast({
-          title: 'Winner Saved!',
-          text: `${winnerName} has been recorded for Month ${auctionCycleMonth}.`,
+          title: t('Winner Saved!'),
+          text: t('{name} has been recorded for Month {month}.', { name: winnerName, month: auctionCycleMonth }),
           type: 'success',
           duration: 4000,
         });
@@ -776,11 +779,11 @@ const Auction = () => {
         fetchGroups();
         resetAuction();
       } else {
-        showToast({ title: 'Save Failed', text: data.message || 'Could not save auction winner.', type: 'error' });
+        showToast({ title: t('Save Failed'), text: data.message || t('Could not save auction winner.'), type: 'error' });
       }
     } catch (err) {
       console.error('Error saving direct winner:', err);
-      showToast({ title: 'Connection Error', text: 'Could not reach server to save winner.', type: 'error' });
+      showToast({ title: t('Connection Error'), text: t('Could not reach server to save winner.'), type: 'error' });
     } finally {
       setSavingDirectWinner(false);
     }
@@ -790,22 +793,22 @@ const Auction = () => {
   const handleStartBettingAuction = () => {
     const pAmt = parseFloat(poolAmount);
     if (Number.isNaN(pAmt) || pAmt <= 0) {
-      showToast({ title: 'Invalid Pool Amount', text: 'Please enter a valid pool amount before starting.', type: 'error' });
+      showToast({ title: t('Invalid Pool Amount'), text: t('Please enter a valid pool amount before starting.'), type: 'error' });
       return;
     }
     const amt = parseFloat(initialAmount);
     if (!amt || amt <= 0) {
-      showToast({ title: 'Invalid Bid Amount', text: 'Please enter a valid initial bidding amount before starting.', type: 'error' });
+      showToast({ title: t('Invalid Bid Amount'), text: t('Please enter a valid initial bidding amount before starting.'), type: 'error' });
       return;
     }
     if (!selectedGroup?.id) {
-      showToast({ title: 'No Group Selected', text: 'No group selected.', type: 'error' });
+      showToast({ title: t('No Group Selected'), text: t('No group selected.'), type: 'error' });
       return;
     }
 
     const allJoined = participants.length > 0 && participants.every(p => joinedParticipants.has(String(p.userId || p.id)));
     if (!allJoined) {
-      showToast({ title: 'Waiting for Participants', text: 'Please wait until all selected members have applied and joined the auction before starting.', type: 'warning' });
+      showToast({ title: t('Waiting for Participants'), text: t('Please wait until all selected members have applied and joined the auction before starting.'), type: 'warning' });
       return;
     }
 
@@ -874,19 +877,19 @@ const Auction = () => {
   const rollDice = () => {
     if (isRolling) return;
     if (participants.length === 0) {
-      showToast({ title: 'No Participants', text: 'No participants available for the random draw.', type: 'error' });
+      showToast({ title: t('No Participants'), text: t('No participants available for the random draw.'), type: 'error' });
       return;
     }
 
     const amt = parseFloat(poolAmount);
     if (Number.isNaN(amt) || amt <= 0) {
-      showToast({ title: 'Invalid Pool Amount', text: 'Please enter a valid pool prize amount for the draw.', type: 'error' });
+      showToast({ title: t('Invalid Pool Amount'), text: t('Please enter a valid pool prize amount for the draw.'), type: 'error' });
       return;
     }
 
     const allJoined = participants.length > 0 && participants.every(p => joinedParticipants.has(String(p.userId || p.id)));
     if (!allJoined) {
-      showToast({ title: 'Waiting for Participants', text: 'Please wait until all selected participants have applied and joined the draw.', type: 'warning' });
+      showToast({ title: t('Waiting for Participants'), text: t('Please wait until all selected participants have applied and joined the draw.'), type: 'warning' });
       return;
     }
 
@@ -896,12 +899,12 @@ const Auction = () => {
 
     if (drawMode === 'manual') {
       if (!selectedWinnerId) {
-        showToast({ title: 'Designated Winner Required', text: 'Please select a participant from the list below as designated winner before starting.', type: 'warning' });
+        showToast({ title: t('Designated Winner Required'), text: t('Please select a participant from the list below as designated winner before starting.'), type: 'warning' });
         return;
       }
       const winnerIdx = participants.findIndex(p => String(p.userId || p.id) === String(selectedWinnerId));
       if (winnerIdx === -1) {
-        showToast({ title: 'Participant Not Found', text: 'Selected participant not found in list.', type: 'error' });
+        showToast({ title: t('Participant Not Found'), text: t('Selected participant not found in list.'), type: 'error' });
         return;
       }
       winner = participants[winnerIdx];
@@ -963,8 +966,8 @@ const Auction = () => {
 
     if (isMemberIneligibleForCurrentCycle(auctionResult.winner)) {
       showToast({
-        title: 'Cannot Save Winner',
-        text: `${auctionResult.winner.name} has already taken or won an auction prize in another cycle of this group.`,
+        title: t('Cannot Save Winner'),
+        text: t('{name} has already taken or won an auction prize in another cycle of this group.', { name: auctionResult.winner.name }),
         type: 'error'
       });
       return;
@@ -1006,12 +1009,12 @@ const Auction = () => {
         }
 
         showToast({
-          title: 'Auction Completed!',
-          text: `${auctionResult.winner.name} successfully registered as winner!`,
+          title: t('Auction Completed!'),
+          text: t('{name} successfully registered as winner!', { name: auctionResult.winner.name }),
           type: 'success',
           duration: 4000
         });
-        setSuccessMessage(`${auctionResult.winner.name} successfully registered as winner!`);
+        setSuccessMessage(t('{name} successfully registered as winner!', { name: auctionResult.winner.name }));
         if (selectedGroup?.id) {
           fetchCompletedAuctions(selectedGroup.id);
         }
@@ -1023,16 +1026,16 @@ const Auction = () => {
         }, 2000);
       } else {
         showToast({
-          title: 'Save Failed',
-          text: data.message || 'Failed to save winner',
+          title: t('Save Failed'),
+          text: data.message || t('Failed to save winner'),
           type: 'error'
         });
       }
     } catch (err) {
       console.error('Error saving auction winner:', err);
       showToast({
-        title: 'Connection Error',
-        text: 'Connection failed. Could not save winner details.',
+        title: t('Connection Error'),
+        text: t('Connection failed. Could not save winner details.'),
         type: 'error'
       });
     } finally {
@@ -1116,19 +1119,19 @@ const Auction = () => {
             {/* Tab Bar (Active vs. Completed) */}
             <div className="reports-tabs-wrapper">
               {[
-                { key: 'active', label: `Active (${counts.active})` },
-                { key: 'completed', label: `Completed (${counts.completed})` },
-              ].map(t => (
+                { key: 'active', label: t('Active ({count})', { count: counts.active }) },
+                { key: 'completed', label: t('Completed ({count})', { count: counts.completed }) },
+              ].map(tab => (
                 <button
-                  key={t.key}
-                  className={`reports-tab-btn ${activeTab === t.key ? 'active' : ''}`}
+                  key={tab.key}
+                  className={`reports-tab-btn ${activeTab === tab.key ? 'active' : ''}`}
                   onClick={() => {
-                    setActiveTab(t.key);
+                    setActiveTab(tab.key);
                     setGroupSearchQuery('');
                     setSelectedGroup(null);
                   }}
                 >
-                  {t.label}
+                  {tab.label}
                 </button>
               ))}
             </div>
@@ -1137,7 +1140,7 @@ const Auction = () => {
             <div className="reports-filters-wrapper">
               <div className={`auc-ws-badge ${wsConnected ? 'connected' : 'disconnected'}`}>
                 <span style={{ width: 8, height: 8, borderRadius: '50%', background: wsConnected ? '#10B981' : '#EF4444', display: 'inline-block' }} />
-                <span>{wsConnected ? 'Live' : 'Offline'}</span>
+                <span>{wsConnected ? t('Live') : t('Offline')}</span>
               </div>
 
               <div className="reports-search-container">
@@ -1145,7 +1148,7 @@ const Auction = () => {
                 <input
                   type="text"
                   className="reports-search-input"
-                  placeholder="Search groups..."
+                  placeholder={t('Search groups...')}
                   value={groupSearchQuery}
                   onChange={(e) => setGroupSearchQuery(e.target.value)}
                 />
@@ -1165,7 +1168,7 @@ const Auction = () => {
                 disabled={loadingGroups}
               >
                 <RiRefreshLine size={16} className={loadingGroups ? 'spin-anim' : ''} />
-                <span>Refresh</span>
+                <span>{t('Refresh')}</span>
               </button>
             </div>
           </div>
@@ -1185,7 +1188,7 @@ const Auction = () => {
             </div>
             <div className="auc-toast-content">
               <h5 className="auc-toast-title">
-                {pageNotice.title || (pageNotice.type === 'success' ? 'Success' : pageNotice.type === 'warning' ? 'Attention' : 'Notice')}
+                {pageNotice.title || (pageNotice.type === 'success' ? t('Success') : pageNotice.type === 'warning' ? t('Attention') : t('Notice'))}
               </h5>
               <p className="auc-toast-desc">{pageNotice.text}</p>
             </div>
@@ -1193,7 +1196,7 @@ const Auction = () => {
               type="button"
               className="auc-toast-close"
               onClick={hideToast}
-              aria-label="Close notification"
+              aria-label={t('Close notification')}
             >
               <RiCloseLine size={16} />
             </button>
@@ -1237,7 +1240,9 @@ const Auction = () => {
           ) : filteredGroups.length === 0 ? (
             <div className="rn-empty">
               <RiGroupLine size={48} color="#94a3b8" style={{ marginBottom: 16 }} />
-              <h3 style={{ color: '#030712', fontWeight: 700 }}>No active groups found</h3>
+              <h3 style={{ color: '#030712', fontWeight: 700 }}>
+                {activeTab === 'completed' ? t('No completed groups found') : t('No active groups found')}
+              </h3>
             </div>
           ) : (
             <div className="rn-list">
@@ -1258,8 +1263,8 @@ const Auction = () => {
                       e.stopPropagation();
                       if (activeTab === 'completed') {
                         showToast({
-                          title: 'Group Completed',
-                          text: 'This group has completed all monthly cycles. You cannot run new auctions for it.',
+                          title: t('Group Completed'),
+                          text: t('This group has completed all monthly cycles. You cannot run new auctions for it.'),
                           type: 'warning'
                         });
                         return;
@@ -1273,21 +1278,21 @@ const Auction = () => {
                         <div className="mg-header-title-row">
                           <h3 className="gc-name" style={{ margin: 0 }}>{g.name}</h3>
                           <span className="mg-days-pill">
-                            Next Chit: {calculateDaysToNextChit(g)} Days
+                            {t('Next Chit: {days} Days', { days: calculateDaysToNextChit(g) })}
                           </span>
                         </div>
                         <div className="mg-header-badges-row">
                           <span className="gc-badge mg-status-pill" style={{ background: color }}>
                             <StatusIcon status={g.status} size={11} color="#ffffff" />
-                            <span>{g.status.toUpperCase()}</span>
+                            <span>{t(g.status.toUpperCase())}</span>
                           </span>
                           <span className="mg-month-pill">
                             <RiCalendarLine size={11} />
-                            <span>{g.currentMonthDisplay || (g.duration ? `1st Month of ${g.duration}` : '1st Month')}</span>
+                            <span>{g.currentMonthDisplay || (g.duration ? t('1st Month of {duration}', { duration: g.duration }) : t('1st Month'))}</span>
                           </span>
                         </div>
                       </div>
-                      <button className="gc-arrow-btn" title="Configure Auction">
+                      <button className="gc-arrow-btn" title={t('Configure Auction')}>
                         <RiChevronRightLine size={24} color="#9CA3AF" />
                       </button>
                     </div>
@@ -1297,37 +1302,37 @@ const Auction = () => {
                       <div className="mg-card-metrics-grid">
                         <div className="mg-metric-item">
                           <span className="mg-metric-lbl">
-                            <RiGroupLine size={13} color="#64748b" /> Enrolled Members
+                            <RiGroupLine size={13} color="#64748b" /> {t('Enrolled Members')}
                           </span>
-                          <strong className="mg-metric-val">{g.currentMembers || 0} / {g.totalMembers} Enrolled</strong>
+                          <strong className="mg-metric-val">{t('{current} / {total} Enrolled', { current: g.currentMembers || 0, total: g.totalMembers })}</strong>
                         </div>
 
                         <div className="mg-metric-item">
                           <span className="mg-metric-lbl">
-                            <RiMoneyDollarCircleLine size={13} color="#64748b" /> Monthly Share
+                            <RiMoneyDollarCircleLine size={13} color="#64748b" /> {t('Monthly Share')}
                           </span>
-                          <strong className="mg-metric-val">{formatCurrency(monthlyAmount)}/mo</strong>
+                          <strong className="mg-metric-val">{formatCurrency(monthlyAmount)}{t('/mo')}</strong>
                         </div>
 
                         <div className="mg-metric-item">
                           <span className="mg-metric-lbl">
-                            <RiMoneyDollarCircleLine size={13} color="#10b981" /> Pool Value
+                            <RiMoneyDollarCircleLine size={13} color="#10b981" /> {t('Pool Value')}
                           </span>
                           <strong className="mg-metric-val" style={{ color: '#0f172a' }}>{formatCurrency(poolValue)}</strong>
                         </div>
 
                         <div className="mg-metric-item">
                           <span className="mg-metric-lbl">
-                            <RiTimeLine size={13} color="#64748b" /> Duration
+                            <RiTimeLine size={13} color="#64748b" /> {t('Duration')}
                           </span>
-                          <strong className="mg-metric-val">{totalCycles} Months</strong>
+                          <strong className="mg-metric-val">{t('{count} Months', { count: totalCycles })}</strong>
                         </div>
                       </div>
 
                       {/* Progress bar */}
                       <div className="gc-progress-wrap" style={{ marginTop: 14, marginBottom: 14 }}>
                         <div className="gc-progress-hd">
-                          <span className="gc-progress-txt">{completed}/{totalCycles} Cycles ({remainingCycles} left)</span>
+                          <span className="gc-progress-txt">{t('{completed}/{total} Cycles ({remaining} left)', { completed, total: totalCycles, remaining: remainingCycles })}</span>
                           <span className="gc-progress-pct" style={{ color }}>{pct}%</span>
                         </div>
                         <div className="gc-bar">
@@ -1342,10 +1347,10 @@ const Auction = () => {
                       <div className="gc-footer" style={{ paddingTop: 12 }}>
                         <span className="gc-date" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                           <RiCalendarLine size={13} color="#64748b" />
-                          Start: {formatDate(g.startDate)}
+                          {t('Start: {date}', { date: formatDate(g.startDate) })}
                         </span>
                         <span className="gc-date" style={{ textAlign: 'right', display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
-                          End: {formatDate(g.endDate)}
+                          {t('End: {date}', { date: formatDate(g.endDate) })}
                         </span>
                       </div>
                     </div>
@@ -1364,24 +1369,24 @@ const Auction = () => {
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-                  <h4 style={{ margin: 0 }}>{selectedGroup?.name || 'Group'}</h4>
+                  <h4 style={{ margin: 0 }}>{selectedGroup?.name || t('Group')}</h4>
                   {selectedGroup?.groupCode && (
                     <span className="mg-code-chip">{selectedGroup.groupCode}</span>
                   )}
                   <span className="gc-badge" style={{ background: '#2E7D32', color: '#ffffff', fontSize: '11px', padding: '2px 8px', borderRadius: '4px', textTransform: 'uppercase' }}>
-                    Live Session
+                    {t('Live Session')}
                   </span>
                 </div>
                 <p>
-                  Pool Amount:{' '}
+                  {t('Pool Amount:')}{' '}
                   <strong style={{ color: '#0B140E', fontSize: '14.5px' }}>
                     {formatCurrency(parseFloat(poolAmount) || selectedGroup?.groupAmount || 0)}
                   </strong>
-                  {' · Installment: '}
+                  {' · '}{t('Installment:')}{' '}
                   <strong style={{ color: '#1B3322' }}>
-                    {formatCurrency((selectedGroup?.groupAmount || 0) / (selectedGroup?.duration || 20))}/mo
+                    {formatCurrency((selectedGroup?.groupAmount || 0) / (selectedGroup?.duration || 20))}{t('/mo')}
                   </strong>
-                  {' · Total Members: '}
+                  {' · '}{t('Total Members:')}{' '}
                   <strong>{participants.length}</strong>
                 </p>
               </div>
@@ -1401,7 +1406,7 @@ const Auction = () => {
                   boxShadow: '0 1px 2px rgba(0,0,0,0.03)'
                 }}
               >
-                Exit Auction
+                {t('Exit Auction')}
               </button>
             </div>
           </div>
@@ -1472,23 +1477,23 @@ const Auction = () => {
                   )}
                   {isOverridingCompletedMonth && (
                     <span className="auc-drawer-rerun-pill">
-                      Re-run Mode
+                      {t('Re-run Mode')}
                     </span>
                   )}
                 </div>
                 <div className="auc-drawer-meta-row">
                   <span className="auc-drawer-meta-chip">
-                    Pool <strong>{formatCurrency(selectedGroup.groupAmount)}</strong>
+                    {t('Pool')} <strong>{formatCurrency(selectedGroup.groupAmount)}</strong>
                   </span>
                   <span className="auc-drawer-meta-chip">
-                    Cycle <strong>{auctionCycleMonth}/{selectedGroup.duration || 20}</strong>
+                    {t('Cycle')} <strong>{auctionCycleMonth}/{selectedGroup.duration || 20}</strong>
                   </span>
                   <span className="auc-drawer-meta-chip">
-                    Eligible <strong>{eligibleMembers.length}</strong>
+                    {t('Eligible')} <strong>{eligibleMembers.length}</strong>
                   </span>
                 </div>
               </div>
-              <button type="button" className="auc-drawer-close" onClick={() => setSelectedGroup(null)} aria-label="Close drawer" title="Close (Esc)">
+              <button type="button" className="auc-drawer-close" onClick={() => setSelectedGroup(null)} aria-label={t('Close drawer')} title={t('Close (Esc)')}>
                 <RiCloseLine size={18} />
               </button>
             </div>
@@ -1500,11 +1505,11 @@ const Auction = () => {
                 <div className="auc-cycle-top">
                   <span className="auc-cycle-label">
                     <RiCalendarLine size={13} />
-                    Cycle Timeline • Month {auctionCycleMonth} of {selectedGroup.duration || 20}
+                    {t('Cycle Timeline • Month {month} of {total}', { month: auctionCycleMonth, total: selectedGroup.duration || 20 })}
                   </span>
                   <span className="auc-cycle-progress-pill">
                     <RiTrophyLine size={11} />
-                    {completedAuctions.length} / {selectedGroup.duration || 20} Completed
+                    {t('{done} / {total} Completed', { done: completedAuctions.length, total: selectedGroup.duration || 20 })}
                   </span>
                 </div>
                 <div className="auc-cycle-scroll">
@@ -1519,7 +1524,7 @@ const Auction = () => {
                         onClick={() => handleSelectCycleMonth(cycleNum)}
                         className={`auc-cycle-pill ${isSelected ? 'active' : isDone ? 'done' : ''}`}
                       >
-                        <span>Month {cycleNum}</span>
+                        <span>{t('Month {month}', { month: cycleNum })}</span>
                         {isDone && (
                           <RiCheckLine
                             size={12}
@@ -1539,9 +1544,9 @@ const Auction = () => {
                   <div className="auc-completed-top">
                     <span className="auc-completed-badge">
                       <span className="auc-status-dot" />
-                      Completed • Month {auctionCycleMonth}
+                      {t('Completed • Month {month}', { month: auctionCycleMonth })}
                     </span>
-                    <span className="auc-completed-tag">Winner Registered</span>
+                    <span className="auc-completed-tag">{t('Winner Registered')}</span>
                   </div>
 
                   <div className="auc-completed-winner-row">
@@ -1557,26 +1562,29 @@ const Auction = () => {
                       </h4>
                       <p className="auc-completed-winner-phone">
                         <RiPhoneLine size={12.5} />
-                        <span>{currentCycleWinner.winner_member_phone || 'Registered Subscriber'}</span>
+                        <span>{currentCycleWinner.winner_member_phone || t('Registered Subscriber')}</span>
                       </p>
                     </div>
                   </div>
 
                   <div className="auc-completed-metrics">
                     <div className="auc-completed-metric">
-                      <span>Prize Taken</span>
+                      <span>{t('Prize Taken')}</span>
                       <strong className="tabular">{formatCurrency(currentCycleWinner.amount_taken || 0)}</strong>
                     </div>
                     <div className="auc-completed-metric">
-                      <span>Auction Date</span>
+                      <span>{t('Auction Date')}</span>
                       <strong className="tabular">
-                        {currentCycleWinner.auction_date ? formatDate(currentCycleWinner.auction_date) : 'Completed'}
+                        {currentCycleWinner.auction_date ? formatDate(currentCycleWinner.auction_date) : t('Completed')}
                       </strong>
                     </div>
                   </div>
 
                   <div className="auc-completed-note">
-                    Month {auctionCycleMonth} prize was awarded to <strong>{currentCycleWinner.winner_name}</strong>. Use <strong>Re-run Month {auctionCycleMonth}</strong> below to re-invite members or enter a replacement winner.
+                    {t('Month {month} prize was awarded to {winner}. Use Re-run Month {month} below to re-invite members or enter a replacement winner.', {
+                      month: auctionCycleMonth,
+                      winner: currentCycleWinner.winner_name
+                    })}
                   </div>
                 </div>
               ) : (
@@ -1585,21 +1593,24 @@ const Auction = () => {
                   {isOverridingCompletedMonth && currentCycleWinner && (
                     <div className="auc-rerun-banner">
                       <div className="auc-rerun-banner-text">
-                        <strong>Re-run Active (Month {auctionCycleMonth}):</strong> Replacing <strong>{currentCycleWinner.winner_name}</strong>. Previous cycle winner is unlocked for participation & fresh approval requests will be sent.
+                        {t('Re-run Active (Month {month}): Replacing {winner}. Previous cycle winner is unlocked for participation & fresh approval requests will be sent.', {
+                          month: auctionCycleMonth,
+                          winner: currentCycleWinner.winner_name
+                        })}
                       </div>
                       <button
                         type="button"
                         className="auc-rerun-cancel-btn"
                         onClick={() => setIsOverridingCompletedMonth(false)}
                       >
-                        Cancel Re-run
+                        {t('Cancel Re-run')}
                       </button>
                     </div>
                   )}
 
                   {/* 3-Mode Segmented Selector: Random Draw | Betting Auction | Enter Winner */}
                   <div>
-                    <span className="auc-drawer-section-lbl">Auction Execution Mode</span>
+                    <span className="auc-drawer-section-lbl">{t('Auction Execution Mode')}</span>
                     <div className="auc-drawer-mode-tabs">
                       <button
                         type="button"
@@ -1610,7 +1621,7 @@ const Auction = () => {
                         }}
                       >
                         <RiDiceLine size={15} />
-                        Random Draw
+                        {t('Random Draw')}
                       </button>
                       <button
                         type="button"
@@ -1623,7 +1634,7 @@ const Auction = () => {
                         }}
                       >
                         <RiGavelLine size={15} />
-                        Betting Auction
+                        {t('Betting Auction')}
                       </button>
                       <button
                         type="button"
@@ -1636,7 +1647,7 @@ const Auction = () => {
                         }}
                       >
                         <RiEditLine size={15} />
-                        Enter Winner
+                        {t('Enter Winner')}
                       </button>
                     </div>
                   </div>
@@ -1646,12 +1657,12 @@ const Auction = () => {
                     <div className="auc-privilege-box">
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                         <span className="auc-drawer-section-lbl" style={{ marginBottom: 0 }}>
-                          Random Draw Winner Rule
+                          {t('Random Draw Winner Rule')}
                         </span>
                         {drawMode === 'manual' && (
                           <span className="auc-admin-only-chip">
                             <RiLockLine size={11} />
-                            Admin Only
+                            {t('Admin Only')}
                           </span>
                         )}
                       </div>
@@ -1665,7 +1676,7 @@ const Auction = () => {
                           }}
                         >
                           <RiDiceLine size={14} />
-                          Pure Random Winner
+                          {t('Pure Random Winner')}
                         </button>
                         <button
                           type="button"
@@ -1673,21 +1684,21 @@ const Auction = () => {
                           onClick={() => setDrawMode('manual')}
                         >
                           <RiCrownLine size={14} />
-                          Admin Privilege
+                          {t('Admin Privilege')}
                         </button>
                       </div>
                       {drawMode === 'manual' ? (
                         <div className="auc-priv-notice secret">
                           <RiLockLine size={14} style={{ flexShrink: 0, marginTop: 2 }} />
                           <span>
-                            <strong>Confidential Privilege:</strong> Select your designated winner using <strong>Set Winner</strong> on any eligible member below before starting. Users only receive a normal auction invitation & 30s dice roll — the result is revealed strictly after the roll finishes.
+                            {t('Confidential Privilege: Select your designated winner using Set Winner on any eligible member below before starting. Users only receive a normal auction invitation & 30s dice roll — the result is revealed strictly after the roll finishes.')}
                           </span>
                         </div>
                       ) : (
                         <div className="auc-priv-notice normal">
                           <RiInfoLine size={14} style={{ flexShrink: 0, marginTop: 2 }} />
                           <span>
-                            Normal live draw: invited members approve on Mobile/Web, dice rolls for 30s, and the server selects a random participant.
+                            {t('Normal live draw: invited members approve on Mobile/Web, dice rolls for 30s, and the server selects a random participant.')}
                           </span>
                         </div>
                       )}
@@ -1698,7 +1709,7 @@ const Auction = () => {
                   {setupMode === 'direct' ? (
                     <div className="auc-direct-form-card">
                       <div className="auc-direct-field">
-                        <label>Select Eligible Group Member *</label>
+                        <label>{t('Select Eligible Group Member *')}</label>
                         <select
                           className="auc-direct-input"
                           value={directWinnerMemberId}
@@ -1712,21 +1723,21 @@ const Auction = () => {
                             }
                           }}
                         >
-                          <option value="">-- Choose an eligible member --</option>
+                          <option value="">{t('-- Choose an eligible member --')}</option>
                           {eligibleMembers.map(m => (
                             <option key={m.userId} value={m.userId}>
-                              {m.name} ({m.phone || 'No phone'})
+                              {m.name} ({m.phone || t('No phone')})
                             </option>
                           ))}
                         </select>
                       </div>
 
                       <div className="auc-direct-field">
-                        <label>Winner Display Name *</label>
+                        <label>{t('Winner Display Name *')}</label>
                         <input
                           type="text"
                           className="auc-direct-input"
-                          placeholder="Auto-filled or enter winner name"
+                          placeholder={t('Auto-filled or enter winner name')}
                           value={directWinnerName}
                           onChange={(e) => setDirectWinnerName(e.target.value)}
                         />
@@ -1734,17 +1745,17 @@ const Auction = () => {
 
                       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                         <div className="auc-direct-field">
-                          <label>Prize Amount Taken (₹) *</label>
+                          <label>{t('Prize Amount Taken (₹) *')}</label>
                           <input
                             type="number"
                             className="auc-direct-input"
-                            placeholder="e.g. 50000"
+                            placeholder={t('e.g. 50000')}
                             value={directAmountTaken}
                             onChange={(e) => setDirectAmountTaken(e.target.value)}
                           />
                         </div>
                         <div className="auc-direct-field">
-                          <label>Auction Date</label>
+                          <label>{t('Auction Date')}</label>
                           <input
                             type="date"
                             className="auc-direct-input"
@@ -1757,7 +1768,7 @@ const Auction = () => {
                       <div className="auc-priv-notice normal">
                         <RiInfoLine size={15} style={{ flexShrink: 0, marginTop: 1 }} />
                         <span>
-                          Direct entry skips live bidding/dice roll and immediately registers the Month {auctionCycleMonth} winner across Web & Mobile passbooks.
+                          {t('Direct entry skips live bidding/dice roll and immediately registers the Month {month} winner across Web & Mobile passbooks.', { month: auctionCycleMonth })}
                         </span>
                       </div>
                     </div>
@@ -1769,7 +1780,7 @@ const Auction = () => {
                         <input
                           type="text"
                           className="mg2-picker-search-input"
-                          placeholder="Search group members..."
+                          placeholder={t('Search group members...')}
                           value={searchQuery}
                           onChange={e => setSearchQuery(e.target.value)}
                         />
@@ -1790,12 +1801,12 @@ const Auction = () => {
                               <button type="button" className="mg2-picker-select-all-btn" onClick={toggleSelectAllMembers}>
                                 <RiUserCheckLine size={14} />
                                 {allSelected
-                                  ? 'Deselect All'
-                                  : (isLastSingleMember ? 'Select Default Winner' : `Select All Eligible (${eligibleMembers.length})`)}
+                                  ? t('Deselect All')
+                                  : (isLastSingleMember ? t('Select Default Winner') : t('Select All Eligible ({count})', { count: eligibleMembers.length }))}
                               </button>
                               {ineligibleCount > 0 && (
                                 <span style={{ fontSize: 12, fontWeight: 600, color: '#dc2626' }}>
-                                  {ineligibleCount} prize claimed (ineligible)
+                                  {t('{count} prize claimed (ineligible)', { count: ineligibleCount })}
                                 </span>
                               )}
                             </>
@@ -1810,10 +1821,10 @@ const Auction = () => {
                           </div>
                           <div style={{ flex: 1 }}>
                             <div className="auc-default-winner-title">
-                              Final Cycle (Month {auctionCycleMonth}) • Default Winner
+                              {t('Final Cycle (Month {month}) • Default Winner', { month: auctionCycleMonth })}
                             </div>
                             <div className="auc-default-winner-sub">
-                              Only 1 eligible member remains ({eligibleMembers[0]?.name}). Confirm directly as default winner.
+                              {t('Only 1 eligible member remains ({name}). Confirm directly as default winner.', { name: eligibleMembers[0]?.name || '' })}
                             </div>
                           </div>
                         </div>
@@ -1836,7 +1847,7 @@ const Auction = () => {
                           </div>
                         ) : filteredMembers.length === 0 ? (
                           <div style={{ textAlign: 'center', padding: '36px 12px', color: '#94a3b8', fontSize: 13 }}>
-                            No members match search query.
+                            {t('No members match search query.')}
                           </div>
                         ) : (
                           filteredMembers.map(m => {
@@ -1870,15 +1881,15 @@ const Auction = () => {
                                     </p>
                                     {isIneligible && (
                                       <span className="auc-ineligible-tag">
-                                        Not Eligible
+                                        {t('Not Eligible')}
                                       </span>
                                     )}
                                   </div>
                                   <p className="auc-drawer-mem-phone">
-                                    <span>{m.phone || 'No phone'}</span>
+                                    <span>{m.phone || t('No phone')}</span>
                                     {isIneligible && (
                                       <span className="auc-ineligible-prize">
-                                        • Prize Taken: {m.amountTaken ? `₹${Number(m.amountTaken).toLocaleString('en-IN')}` : 'Claimed'}
+                                        • {t('Prize Taken:')} {m.amountTaken ? `₹${Number(m.amountTaken).toLocaleString(language === 'ta' ? 'ta-IN' : 'en-IN')}` : t('Claimed')}
                                       </span>
                                     )}
                                   </p>
@@ -1898,7 +1909,7 @@ const Auction = () => {
                                     }}
                                   >
                                     <RiCrownLine size={11} />
-                                    {isPrivWinner ? 'Privileged' : 'Set Winner'}
+                                    {isPrivWinner ? t('Privileged') : t('Set Winner')}
                                   </button>
                                 )}
                               </div>
@@ -1922,7 +1933,7 @@ const Auction = () => {
                     onClick={() => setIsOverridingCompletedMonth(true)}
                   >
                     <RiResetLine size={15} />
-                    <span>Re-run Month {auctionCycleMonth}</span>
+                    <span>{t('Re-run Month {month}', { month: auctionCycleMonth })}</span>
                   </button>
                   {firstPendingMonth && firstPendingMonth !== auctionCycleMonth && (
                     <button
@@ -1930,7 +1941,7 @@ const Auction = () => {
                       className="auc-drawer-cta-btn"
                       onClick={() => handleSelectCycleMonth(firstPendingMonth)}
                     >
-                      <span>Next: Month {firstPendingMonth}</span>
+                      <span>{t('Next: Month {month}', { month: firstPendingMonth })}</span>
                       <RiArrowRightLine size={15} />
                     </button>
                   )}
@@ -1939,8 +1950,8 @@ const Auction = () => {
                 <>
                   <div className="auc-drawer-footer-summary">
                     {directWinnerName
-                      ? <>Ready to save <strong>{directWinnerName}</strong> for Month {auctionCycleMonth}</>
-                      : <>Select a member & amount for Month {auctionCycleMonth}</>}
+                      ? t('Ready to save {name} for Month {month}', { name: directWinnerName, month: auctionCycleMonth })
+                      : t('Select a member & amount for Month {month}', { month: auctionCycleMonth })}
                   </div>
                   <button
                     type="button"
@@ -1952,7 +1963,7 @@ const Auction = () => {
                       <RiLoader4Line size={16} className="spin-anim" />
                     ) : (
                       <>
-                        <span>Save Month {auctionCycleMonth} Winner</span>
+                        <span>{t('Save Month {month} Winner', { month: auctionCycleMonth })}</span>
                         <RiCheckLine size={16} />
                       </>
                     )}
@@ -1963,14 +1974,14 @@ const Auction = () => {
                   <div className="auc-drawer-footer-summary">
                     {isLastSingleMember ? (
                       <span style={{ color: '#0f172a', fontWeight: 700 }}>
-                        1 remaining member ({eligibleMembers[0]?.name}) ready
+                        {t('1 remaining member ({name}) ready', { name: eligibleMembers[0]?.name || '' })}
                       </span>
                     ) : (
                       <>
-                        <strong>{selectedMembers.length}</strong> of {eligibleMembers.length} eligible selected
+                        {t('{selected} of {eligible} eligible selected', { selected: selectedMembers.length, eligible: eligibleMembers.length })}
                         {setupMode === 'random' && drawMode === 'manual' && selectedWinnerId && (
                           <div className="auc-drawer-priv-note">
-                            <RiLockLine size={11} /> Privilege winner locked (hidden from users)
+                            <RiLockLine size={11} /> {t('Privilege winner locked (hidden from users)')}
                           </div>
                         )}
                       </>
@@ -1988,12 +1999,12 @@ const Auction = () => {
                   >
                     <span>
                       {isLastSingleMember
-                        ? 'Confirm Default Winner'
+                        ? t('Confirm Default Winner')
                         : setupMode === 'betting'
-                          ? 'Start Bidding'
+                          ? t('Start Bidding')
                           : isOverridingCompletedMonth
-                            ? 'Send Re-run Invite'
-                            : 'Send Invite & Open'}
+                            ? t('Send Re-run Invite')
+                            : t('Send Invite & Open')}
                     </span>
                     <RiChevronRightLine size={16} />
                   </button>
@@ -2014,7 +2025,7 @@ const Auction = () => {
                 <div className="auc-success-icon">
                   <RiCheckLine size={40} color="#10b981" />
                 </div>
-                <h3>Winner Registered!</h3>
+                <h3>{t('Winner Registered!')}</h3>
                 <p>{successMessage}</p>
               </div>
             ) : (
@@ -2022,8 +2033,10 @@ const Auction = () => {
                 <div className="auc-modal-header">
                   <h3>
                     {auctionResult.isDefaultWinner
-                      ? `👑 Month ${auctionCycleMonth} Final Cycle Winner!`
-                      : (auctionResult.type === 'betting' ? `Auction Result - Month ${auctionCycleMonth}` : `🎉 Month ${auctionCycleMonth} Lucky Winner!`)}
+                      ? t('👑 Month {month} Final Cycle Winner!', { month: auctionCycleMonth })
+                      : (auctionResult.type === 'betting'
+                          ? t('Auction Result - Month {month}', { month: auctionCycleMonth })
+                          : t('🎉 Month {month} Lucky Winner!', { month: auctionCycleMonth }))}
                   </h3>
                   <button className="auc-modal-close" onClick={() => setShowResultModal(false)}>
                     <RiCloseLine size={20} />
@@ -2041,12 +2054,12 @@ const Auction = () => {
                         <p>{auctionResult.winner.phone}</p>
                         {winnerIneligible && (
                           <div style={{ marginTop: 8, background: '#fee2e2', color: '#b91c1c', border: '1px solid #fca5a5', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 800 }}>
-                            ⛔ NOT ELIGIBLE - AUCTION PRIZE ALREADY TAKEN
+                            {t('⛔ NOT ELIGIBLE - AUCTION PRIZE ALREADY TAKEN')}
                           </div>
                         )}
                         {auctionResult.isDefaultWinner && (
                           <div style={{ marginTop: 8, background: '#ecfdf5', color: '#065f46', border: '1px solid #a7f3d0', padding: '4px 10px', borderRadius: 6, fontSize: 11, fontWeight: 800 }}>
-                            👑 DEFAULT WINNER (FINAL CYCLE)
+                            {t('👑 DEFAULT WINNER (FINAL CYCLE)')}
                           </div>
                         )}
                       </div>
@@ -2055,28 +2068,28 @@ const Auction = () => {
 
                   <div className="auc-results-box">
                     <div className="auc-res-row">
-                      <span>Total Chit Amount:</span>
+                      <span>{t('Total Chit Amount:')}</span>
                       <strong>{formatCurrency(selectedGroup?.groupAmount || 0)}</strong>
                     </div>
                     <div className="auc-res-row">
-                      <span>{auctionResult.type === 'betting' ? 'Winner Bid Amount:' : 'Winner Receives:'}</span>
+                      <span>{auctionResult.type === 'betting' ? t('Winner Bid Amount:') : t('Winner Receives:')}</span>
                       <strong style={{ color: '#2563eb' }}>{formatCurrency(auctionResult.amountTaken)}</strong>
                     </div>
                     {auctionResult.isDefaultWinner && (
                       <div className="auc-res-row">
-                        <span>Selection Method:</span>
-                        <strong style={{ color: '#059669' }}>Final Cycle Default Winner</strong>
+                        <span>{t('Selection Method:')}</span>
+                        <strong style={{ color: '#059669' }}>{t('Final Cycle Default Winner')}</strong>
                       </div>
                     )}
                     {auctionResult.type === 'betting' && auctionResult.dividend > 0 && (
                       <div className="auc-res-row">
-                        <span>Dividend Collected:</span>
+                        <span>{t('Dividend Collected:')}</span>
                         <strong style={{ color: '#10b981' }}>+ {formatCurrency(auctionResult.dividend)}</strong>
                       </div>
                     )}
                     {!auctionResult.isDefaultWinner && auctionResult.type === 'random' && auctionResult.diceValue && (
                       <div className="auc-res-row">
-                        <span>Dice Value:</span>
+                        <span>{t('Dice Value:')}</span>
                         <strong>{auctionResult.diceValue}</strong>
                       </div>
                     )}
@@ -2084,7 +2097,7 @@ const Auction = () => {
                 </div>
                 <div className="auc-modal-body" style={{ borderBottom: '1px solid #e2e8f0', paddingBottom: 16 }}>
                   <p style={{ margin: '0 0 12px', fontSize: 13, color: '#64748b', textAlign: 'center', fontWeight: 600 }}>
-                    Do you want to finalize this winner in the database or re-run the auction with fresh member approvals?
+                    {t('Do you want to finalize this winner in the database or re-run the auction with fresh member approvals?')}
                   </p>
                 </div>
                 <div className="auc-modal-footer" style={{ display: 'flex', gap: 12, width: '100%' }}>
@@ -2122,15 +2135,15 @@ const Auction = () => {
                           );
                         }, 150);
                         showToast({
-                          title: 'Re-run Invitation Sent',
-                          text: 'Fresh approval requests sent to all selected participants.',
+                          title: t('Re-run Invitation Sent'),
+                          text: t('Fresh approval requests sent to all selected participants.'),
                           type: 'success'
                         });
                       }
                     }}
                     disabled={savingWinner}
                   >
-                    Re-run Auction
+                    {t('Re-run Auction')}
                   </button>
                   <button
                     className="auc-btn-confirm"
@@ -2149,7 +2162,7 @@ const Auction = () => {
                     {savingWinner ? (
                       <RiLoader4Line size={16} className="spin-anim" />
                     ) : (
-                      `Confirm Month ${auctionCycleMonth} Winner`
+                      t('Confirm Month {month} Winner', { month: auctionCycleMonth })
                     )}
                   </button>
                 </div>

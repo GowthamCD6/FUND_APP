@@ -17,6 +17,7 @@ import {
   Sliders
 } from 'lucide-react';
 import './AdminTool.css';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 
 const TOOL_SECTIONS = [
   {
@@ -131,6 +132,7 @@ const TOOL_SECTIONS = [
 
 const AdminTool = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [search, setSearch] = useState('');
 
   const filteredSections = TOOL_SECTIONS.map(section => ({
@@ -140,7 +142,9 @@ const AdminTool = () => {
       if (!q) return true;
       return (
         item.title.toLowerCase().includes(q) ||
-        section.title.toLowerCase().includes(q)
+        t(item.title).toLowerCase().includes(q) ||
+        section.title.toLowerCase().includes(q) ||
+        t(section.title).toLowerCase().includes(q)
       );
     })
   })).filter(section => section.actions.length > 0);
@@ -150,14 +154,14 @@ const AdminTool = () => {
       {/* Search Header Bar */}
       <div className="at-topbar">
         <div className="at-topbar-info">
-          <h1 className="at-topbar-title">Admin Tools</h1>
-          <p className="at-topbar-sub">Quick administrative actions, configuration, and utilities</p>
+          <h1 className="at-topbar-title">{t('Admin Tools')}</h1>
+          <p className="at-topbar-sub">{t('Quick administrative actions, configuration, and utilities')}</p>
         </div>
         <div className="at-topbar-search">
           <Search size={16} color="#6B7A6E" />
           <input
             type="text"
-            placeholder="Search tools..."
+            placeholder={t('Search tools...')}
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="at-search-input"
@@ -169,7 +173,7 @@ const AdminTool = () => {
       <div className="at-sections-container">
         {filteredSections.map(sec => (
           <div key={sec.id} className="at-section">
-            <h2 className="at-section-title">{sec.title}</h2>
+            <h2 className="at-section-title">{t(sec.title)}</h2>
 
             <div className="at-cards-grid">
               {sec.actions.map(tool => {
@@ -185,8 +189,8 @@ const AdminTool = () => {
                     </div>
 
                     <div className="at-item-text">
-                      <h3 className="at-item-title">{tool.title}</h3>
-                      <span className="at-item-sub">{tool.desc}</span>
+                      <h3 className="at-item-title">{t(tool.title)}</h3>
+                      <span className="at-item-sub">{t(tool.desc)}</span>
                     </div>
 
                     <ChevronRight size={18} className="at-item-arrow" />

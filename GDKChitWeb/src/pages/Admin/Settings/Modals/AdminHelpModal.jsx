@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { makeRequest, safeJson } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   HelpCircle,
   X,
@@ -15,6 +16,7 @@ import {
 import './AdminModals.css';
 
 const AdminHelpModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState(null);
@@ -55,12 +57,12 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
       const data = await safeJson(res);
       if (res.ok && data.success) {
         setEditing(false);
-        setStatusMsg({ type: 'success', text: 'Support desk contact details updated!' });
+        setStatusMsg({ type: 'success', text: t('Support desk contact details updated!') });
       } else {
-        setStatusMsg({ type: 'error', text: data.message || 'Failed to update.' });
+        setStatusMsg({ type: 'error', text: data.message || t('Failed to update.') });
       }
     } catch (e) {
-      setStatusMsg({ type: 'error', text: 'Network error updating contacts.' });
+      setStatusMsg({ type: 'error', text: t('Network error updating contacts.') });
     } finally {
       setSaving(false);
     }
@@ -79,8 +81,8 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
               <HelpCircle size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Admin Support & Operations Desk</h2>
-              <p className="adm-modal-subtitle">Dedicated technical assistance and customizable support contacts</p>
+              <h2 className="adm-modal-title">{t('Admin Support & Operations Desk')}</h2>
+              <p className="adm-modal-subtitle">{t('Dedicated technical assistance and customizable support contacts')}</p>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -91,9 +93,9 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
               onClick={() => setEditing(v => !v)}
             >
               <Edit3 size={13} />
-              <span>{editing ? 'Cancel Edit' : 'Customize Contacts'}</span>
+              <span>{editing ? t('Cancel Edit') : t('Customize Contacts')}</span>
             </button>
-            <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+            <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
               <X size={18} />
             </button>
           </div>
@@ -110,7 +112,7 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
           {editing ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div>
-                <label className="adm-form-label">Administrator Direct Line</label>
+                <label className="adm-form-label">{t('Administrator Direct Line')}</label>
                 <input
                   type="text"
                   className="adm-form-input"
@@ -119,7 +121,7 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
                 />
               </div>
               <div>
-                <label className="adm-form-label">Priority WhatsApp Ops Number</label>
+                <label className="adm-form-label">{t('Priority WhatsApp Ops Number')}</label>
                 <input
                   type="text"
                   className="adm-form-input"
@@ -128,7 +130,7 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
                 />
               </div>
               <div>
-                <label className="adm-form-label">Technical Escalation Email</label>
+                <label className="adm-form-label">{t('Technical Escalation Email')}</label>
                 <input
                   type="email"
                   className="adm-form-input"
@@ -137,7 +139,7 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
                 />
               </div>
               <div>
-                <label className="adm-form-label">System Status Note</label>
+                <label className="adm-form-label">{t('System Status Note')}</label>
                 <input
                   type="text"
                   className="adm-form-input"
@@ -167,7 +169,7 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
                     <Phone size={18} />
                   </div>
                   <div>
-                    <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Administrator Direct Line</span>
+                    <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>{t('Administrator Direct Line')}</span>
                     <strong style={{ fontSize: 13, color: '#1e293b' }}>{desk.supportPhone}</strong>
                   </div>
                 </a>
@@ -192,7 +194,7 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
                     <MessageSquare size={18} />
                   </div>
                   <div>
-                    <span style={{ fontSize: 11, color: '#15803d', display: 'block' }}>Priority WhatsApp Ops</span>
+                    <span style={{ fontSize: 11, color: '#15803d', display: 'block' }}>{t('Priority WhatsApp Ops')}</span>
                     <strong style={{ fontSize: 13, color: '#166534' }}>{desk.supportWhatsapp}</strong>
                   </div>
                 </a>
@@ -215,7 +217,7 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
                     <Mail size={18} />
                   </div>
                   <div>
-                    <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Technical Escalation Email</span>
+                    <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>{t('Technical Escalation Email')}</span>
                     <strong style={{ fontSize: 13, color: '#1e293b' }}>{desk.supportEmail}</strong>
                   </div>
                 </a>
@@ -234,8 +236,8 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
               }}>
                 <Server size={18} color="#059669" />
                 <div>
-                  <strong style={{ color: '#1e293b', display: 'block' }}>Server Uptime & Database Status</strong>
-                  <span>{desk.serverNote}</span>
+                  <strong style={{ color: '#1e293b', display: 'block' }}>{t('Server Uptime & Database Status')}</strong>
+                  <span>{t(desk.serverNote)}</span>
                 </div>
               </div>
             </>
@@ -246,11 +248,11 @@ const AdminHelpModal = ({ isOpen, onClose }) => {
           {editing ? (
             <button className="adm-btn-primary" onClick={handleSaveDesk} disabled={saving} style={{ width: '100%' }}>
               {saving ? <Loader2 size={15} className="spin-anim" /> : <Check size={15} />}
-              <span>{saving ? 'Saving...' : 'Save Contact Details'}</span>
+              <span>{saving ? t('Saving...') : t('Save Contact Details')}</span>
             </button>
           ) : (
             <button className="adm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
-              Done
+              {t('Done')}
             </button>
           )}
         </div>

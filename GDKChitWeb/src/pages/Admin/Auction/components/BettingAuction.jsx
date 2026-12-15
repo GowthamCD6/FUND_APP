@@ -4,6 +4,7 @@ import {
   RotateCcw as RiResetLine, Timer as RiTimerLine, Trophy as RiTrophyLine, Crown as RiCrownLine,
   History as RiHistoryLine, Zap as RiZapLine, AlertTriangle as RiAlertLine
 } from 'lucide-react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 
 import './BettingAuction.css';
 
@@ -34,6 +35,7 @@ const BettingAuction = ({
   formatCurrency,
   errorMessage = ''
 }) => {
+  const { t, language } = useLanguage();
   const allJoined = participants.length > 0 && participants.every(p => joinedParticipants.has(String(p.userId || p.id)));
   const joinedCount = participants.filter(p => joinedParticipants.has(String(p.userId || p.id))).length;
 
@@ -45,8 +47,8 @@ const BettingAuction = ({
             <RiGavelLine size={24} color="#1B3322" />
           </div>
           <div>
-            <h4 className="auc-controls-title">Auction Monitor</h4>
-            <p className="auc-controls-subtitle">Real-time reverse bidding auction</p>
+            <h4 className="auc-controls-title">{t('Auction Monitor')}</h4>
+            <p className="auc-controls-subtitle">{t('Real-time reverse bidding auction')}</p>
           </div>
         </div>
 
@@ -75,8 +77,8 @@ const BettingAuction = ({
               }} />
               <span>
                 {allJoined 
-                  ? 'All members have joined and are ready!' 
-                  : `Waiting for members to apply/join: ${joinedCount}/${participants.length} joined`}
+                  ? t('All members have joined and are ready!') 
+                  : t('Waiting for members to apply/join: {joined}/{total} joined', { joined: joinedCount, total: participants.length })}
               </span>
             </div>
             <span style={{ fontSize: '12px', fontWeight: 700 }}>
@@ -100,7 +102,7 @@ const BettingAuction = ({
             gap: 8
           }}>
             <RiAlertLine size={16} />
-            <span>{errorMessage}</span>
+            <span>{t(errorMessage)}</span>
           </div>
         )}
 
@@ -109,7 +111,7 @@ const BettingAuction = ({
             <div className="auc-form-grid-row">
               {/* Field 1: Pool Amount */}
               <div className="auc-form-col">
-                <label className="auc-input-label">Pool Amount</label>
+                <label className="auc-input-label">{t('Pool Amount')}</label>
                 <div className="auc-amount-input-row">
                   <span className="auc-currency-symbol">₹</span>
                   <input
@@ -117,15 +119,15 @@ const BettingAuction = ({
                     className="auc-amount-input"
                     value={poolAmount}
                     onChange={e => setPoolAmount(e.target.value)}
-                    placeholder="Enter Pool Amount..."
+                    placeholder={t('Enter Pool Amount...')}
                   />
                 </div>
-                <span className="auc-input-hint">Total chit fund value</span>
+                <span className="auc-input-hint">{t('Total chit fund value')}</span>
               </div>
 
               {/* Field 2: Initial Bidding Start Amount */}
               <div className="auc-form-col">
-                <label className="auc-input-label">Initial Bidding Start Amount</label>
+                <label className="auc-input-label">{t('Initial Bidding Start Amount')}</label>
                 <div className="auc-amount-input-row">
                   <span className="auc-currency-symbol">₹</span>
                   <input
@@ -136,12 +138,12 @@ const BettingAuction = ({
                     placeholder={selectedGroup ? String(selectedGroup.groupAmount / selectedGroup.duration) : ''}
                   />
                 </div>
-                <span className="auc-input-hint">Multiples of ₹1,000</span>
+                <span className="auc-input-hint">{t('Multiples of ₹1,000')}</span>
               </div>
 
               {/* Field 3: Duration */}
               <div className="auc-form-col">
-                <label className="auc-input-label">Duration</label>
+                <label className="auc-input-label">{t('Duration')}</label>
                 <select
                   className="auc-duration-select"
                   value={auctionDuration}
@@ -151,12 +153,12 @@ const BettingAuction = ({
                     setTimeRemaining(val);
                   }}
                 >
-                  <option value={120}>2 minutes</option>
-                  <option value={180}>3 minutes</option>
-                  <option value={300}>5 minutes (default)</option>
-                  <option value={600}>10 minutes</option>
+                  <option value={120}>{t('2 minutes')}</option>
+                  <option value={180}>{t('3 minutes')}</option>
+                  <option value={300}>{t('5 minutes (default)')}</option>
+                  <option value={600}>{t('10 minutes')}</option>
                 </select>
-                <span className="auc-input-hint">Bidding countdown</span>
+                <span className="auc-input-hint">{t('Bidding countdown')}</span>
               </div>
             </div>
           </div>
@@ -172,10 +174,10 @@ const BettingAuction = ({
               cursor: (isAuctionActive || auctionStarted || !allJoined) ? 'not-allowed' : 'pointer',
               background: allJoined ? '#2E7D32' : '#6B7A6E'
             }}
-            title={!allJoined ? 'All selected members must join before starting the auction' : 'Start Auction'}
+            title={!allJoined ? t('All selected members must join before starting the auction') : t('Start Auction')}
           >
             <RiPlayLine size={16} />
-            {allJoined ? 'Start Auction' : 'Waiting for Users...'}
+            {allJoined ? t('Start Auction') : t('Waiting for Users...')}
           </button>
           <button
             className="auc-ctrl-btn auc-ctrl-pause"
@@ -183,14 +185,14 @@ const BettingAuction = ({
             onClick={isAuctionActive ? handlePauseAuction : handleResumeAuction}
           >
             {isAuctionActive ? <RiPauseLine size={16} /> : <RiPlayLine size={16} />}
-            {isAuctionActive ? 'Pause' : 'Resume'}
+            {isAuctionActive ? t('Pause') : t('Resume')}
           </button>
           <button
             className="auc-ctrl-btn auc-ctrl-reset"
             onClick={handleResetBettingAuction}
           >
             <RiResetLine size={16} />
-            Reset
+            {t('Reset')}
           </button>
         </div>
       </div>
@@ -201,12 +203,12 @@ const BettingAuction = ({
           {formatTime(timeRemaining)}
         </div>
         <span className="auc-timer-label">
-          {isAuctionActive ? 'Time Remaining' : auctionStarted ? 'Paused' : 'Duration'}
+          {isAuctionActive ? t('Time Remaining') : auctionStarted ? t('Paused') : t('Duration')}
         </span>
         {isAuctionActive && timeRemaining < 60 && (
           <div className="auc-timer-warning-badge">
             <RiAlertLine size={14} />
-            Less than 1 minute!
+            {t('Less than 1 minute!')}
           </div>
         )}
       </div>
@@ -217,7 +219,7 @@ const BettingAuction = ({
             <RiGroupLine size={20} />
           </div>
           <div className="auc-stat-value">{participants.length}</div>
-          <div className="auc-stat-label">Participants</div>
+          <div className="auc-stat-label">{t('Participants')}</div>
         </div>
         <div className="auc-stat-card">
           <div className="auc-stat-icon purple">
@@ -226,14 +228,14 @@ const BettingAuction = ({
           <div className="auc-stat-value" style={{ fontSize: 14 }}>
             {formatCurrency(getCurrentLowestBid())}
           </div>
-          <div className="auc-stat-label">Lowest Bid</div>
+          <div className="auc-stat-label">{t('Lowest Bid')}</div>
         </div>
         <div className="auc-stat-card">
           <div className="auc-stat-icon green">
             <RiHistoryLine size={20} />
           </div>
           <div className="auc-stat-value">{auctionHistory.length}</div>
-          <div className="auc-stat-label">Total Bids</div>
+          <div className="auc-stat-label">{t('Total Bids')}</div>
         </div>
       </div>
 
@@ -241,7 +243,7 @@ const BettingAuction = ({
         <div className="auc-section-card">
           <div className="auc-section-header">
             <RiGroupLine size={18} color="#1B3322" />
-            <span>Participants Joined ({joinedCount}/{participants.length})</span>
+            <span>{t('Participants Joined ({joined}/{total})', { joined: joinedCount, total: participants.length })}</span>
           </div>
           <div className="auc-bidder-list" style={{ maxHeight: '240px', overflowY: 'auto' }}>
             {participants.map((p) => {
@@ -271,7 +273,7 @@ const BettingAuction = ({
                       border: `1px solid ${hasJoined ? '#C8DEC9' : '#E8D5C4'}`
                     }}>
                       <span style={{ width: 6, height: 6, borderRadius: '50%', background: hasJoined ? '#2E7D32' : '#A3704C' }} />
-                      {hasJoined ? 'Ready' : 'Pending'}
+                      {hasJoined ? t('Ready') : t('Pending')}
                     </span>
                   </div>
                 </div>
@@ -283,18 +285,18 @@ const BettingAuction = ({
         <div className="auc-section-card">
           <div className="auc-section-header">
             <RiZapLine size={18} color="#10B981" />
-            <span>Live Bidders</span>
+            <span>{t('Live Bidders')}</span>
             {wsConnected && (
               <div className="auc-connection-badge">
                 <div className="auc-connection-dot"></div>
-                Connected
+                {t('Connected')}
               </div>
             )}
           </div>
           {activeBidders.length === 0 ? (
             <div className="auc-empty-section">
               <RiGroupLine size={32} color="#d1d5db" />
-              <p>Waiting for bids...</p>
+              <p>{t('Waiting for bids...')}</p>
             </div>
           ) : (
             <div className="auc-bidder-list">
@@ -309,7 +311,7 @@ const BettingAuction = ({
                       <div>
                         <div className="auc-m-name">{bidder.userName}</div>
                         <div className="auc-m-phone">
-                          {new Date(bidder.timestamp).toLocaleTimeString()}
+                          {new Date(bidder.timestamp).toLocaleTimeString(language === 'ta' ? 'ta-IN' : 'en-IN')}
                         </div>
                       </div>
                     </div>
@@ -328,12 +330,12 @@ const BettingAuction = ({
         <div className="auc-section-card">
           <div className="auc-section-header">
             <RiTrophyLine size={18} color="#6B46C1" />
-            <span>Leaderboard</span>
+            <span>{t('Leaderboard')}</span>
           </div>
           {participants.filter(p => p.bid > 0).length === 0 ? (
             <div className="auc-empty-section">
               <RiGroupLine size={32} color="#d1d5db" />
-              <p>No bids placed yet</p>
+              <p>{t('No bids placed yet')}</p>
             </div>
           ) : (
             <div className="auc-bidder-list">
@@ -367,12 +369,12 @@ const BettingAuction = ({
       <div className="auc-section-card" style={{ marginTop: 16 }}>
         <div className="auc-section-header">
           <RiHistoryLine size={18} color="#6B46C1" />
-          <span>Bid History</span>
+          <span>{t('Bid History')}</span>
         </div>
         {auctionHistory.length === 0 ? (
           <div className="auc-empty-section">
             <RiHistoryLine size={32} color="#d1d5db" />
-            <p>No activity yet</p>
+            <p>{t('No activity yet')}</p>
           </div>
         ) : (
           <div className="auc-history-list">
@@ -392,7 +394,7 @@ const BettingAuction = ({
       {auctionStarted && (
         <div className="auc-betting-footer" style={{ marginTop: 20 }}>
           <button className="auc-btn-finish" onClick={handleEndAuction}>
-            End Auction & Declare Winner
+            {t('End Auction & Declare Winner')}
           </button>
         </div>
       )}

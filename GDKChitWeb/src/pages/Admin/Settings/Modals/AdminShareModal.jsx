@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   Share2,
   X,
@@ -9,6 +10,7 @@ import {
 import './AdminModals.css';
 
 const AdminShareModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const shareUrl = window.location.origin;
 
@@ -29,18 +31,18 @@ const AdminShareModal = ({ isOpen, onClose }) => {
               <Share2 size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Share DK Chit Portal</h2>
-              <p className="adm-modal-subtitle">Invite members & agents to the web application</p>
+              <h2 className="adm-modal-title">{t('Share DK Chit Portal')}</h2>
+              <p className="adm-modal-subtitle">{t('Invite members & agents to the web application')}</p>
             </div>
           </div>
-          <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={18} />
           </button>
         </div>
 
         <div className="adm-modal-body">
           <p style={{ margin: '0 0 14px', fontSize: 13, color: '#475569', lineHeight: 1.5 }}>
-            Copy the official portal URL to share with subscribers, field collection agents, and branch managers.
+            {t('Copy the official portal URL to share with subscribers, field collection agents, and branch managers.')}
           </p>
 
           <div style={{
@@ -72,14 +74,14 @@ const AdminShareModal = ({ isOpen, onClose }) => {
               style={{ padding: '6px 12px', fontSize: 12 }}
             >
               {copied ? <Check size={14} /> : <Copy size={14} />}
-              {copied ? 'Copied' : 'Copy Link'}
+              {copied ? t('Copied') : t('Copy Link')}
             </button>
           </div>
         </div>
 
         <div className="adm-modal-footer">
           <button className="adm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
-            Done
+            {t('Done')}
           </button>
         </div>
       </div>

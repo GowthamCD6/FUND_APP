@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import { 
   Key as RiKeyLine, 
   Check as RiCheckLine, 
@@ -46,6 +47,7 @@ const PasswordSkeleton = () => (
 
 const PasswordManagement = () => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -116,19 +118,19 @@ const PasswordManagement = () => {
 
   const handleUpdatePassword = async () => {
     if (!newPassword || !confirmPassword) {
-      alert('Please fill in all password fields.');
+      alert(t('Please fill in all password fields.'));
       return;
     }
     if (newPassword.length < 4) {
-      alert('Password must be at least 4 characters long.');
+      alert(t('Password must be at least 4 characters long.'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      alert('Passwords do not match.');
+      alert(t('Passwords do not match.'));
       return;
     }
 
-    if (!window.confirm(`Are you sure you want to update the password for ${selectedUser.name}?`)) return;
+    if (!window.confirm(t('Are you sure you want to update the password for {name}?', { name: selectedUser.name }))) return;
 
     setUpdating(true);
     try {
@@ -141,22 +143,22 @@ const PasswordManagement = () => {
       });
       const data = await safeJson(res);
       if (data.success) {
-        alert('Password updated successfully.');
+        alert(t('Password updated successfully.'));
         handleCloseModal();
         fetchUsers();
       } else {
-        alert(data.message || 'Failed to update password');
+        alert(data.message || t('Failed to update password'));
       }
     } catch (err) {
       console.error('Error updating password:', err);
-      alert('Connection failed. Could not update password.');
+      alert(t('Connection failed. Could not update password.'));
     } finally {
       setUpdating(false);
     }
   };
 
   const handleResetPassword = async (user) => {
-    if (!window.confirm(`Reset ${user.name}'s password to default (their Year of Birth)?`)) return;
+    if (!window.confirm(t("Reset {name}'s password to default (their Year of Birth)?", { name: user.name }))) return;
 
     setUpdating(true);
     try {
@@ -168,14 +170,14 @@ const PasswordManagement = () => {
       });
       const data = await safeJson(res);
       if (data.success) {
-        alert(`Password reset successfully. Default password is: ${data.defaultPassword || 'their birth year'}`);
+        alert(t('Password reset successfully. Default password is: {password}', { password: data.defaultPassword || t('their birth year') }));
         fetchUsers();
       } else {
-        alert(data.message || 'Failed to reset password');
+        alert(data.message || t('Failed to reset password'));
       }
     } catch (err) {
       console.error('Error resetting password:', err);
-      alert('Connection failed. Could not reset password.');
+      alert(t('Connection failed. Could not reset password.'));
     } finally {
       setUpdating(false);
     }
@@ -201,7 +203,7 @@ const PasswordManagement = () => {
               type="button"
               className="pm-back-btn"
               onClick={() => navigate('/admin/admintool')}
-              title="Back to Admin Tools"
+              title={t('Back to Admin Tools')}
             >
               <ArrowLeft size={18} />
             </button>
@@ -212,7 +214,7 @@ const PasswordManagement = () => {
             <input
               type="text"
               className="pm-search-input"
-              placeholder="Search by name, phone, or email..."
+              placeholder={t('Search by name, phone, or email...')}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -220,7 +222,7 @@ const PasswordManagement = () => {
               <button
                 className="pm-search-clear"
                 onClick={() => setSearchQuery('')}
-                title="Clear search"
+                title={t('Clear search')}
               >
                 <RiCloseLine size={14} />
               </button>
@@ -240,10 +242,10 @@ const PasswordManagement = () => {
               style={{ width: 220, height: 220 }} 
             />
             <h3 style={{ margin: '12px 0 6px', fontSize: '16px', fontWeight: 700, color: '#030712' }}>
-              {searchQuery ? 'No members found' : 'No registered members'}
+              {searchQuery ? t('No members found') : t('No registered members')}
             </h3>
             <p style={{ margin: 0, fontSize: '13px', color: '#475569', fontWeight: 550 }}>
-              {searchQuery ? 'Try adjusting your search query' : 'No registered members available.'}
+              {searchQuery ? t('Try adjusting your search query') : t('No registered members available.')}
             </p>
           </div>
         ) : (
@@ -268,7 +270,7 @@ const PasswordManagement = () => {
                       <div className="pm-name-row">
                         <h4 className="pm-name">{user.name}</h4>
                         <span className={`pm-role-badge ${isAdmin ? 'admin' : 'user'}`}>
-                          {isAdmin ? 'Admin' : 'Member'}
+                          {isAdmin ? t('Admin') : t('Member')}
                         </span>
                       </div>
                       <div className="pm-meta-rows">
@@ -291,13 +293,13 @@ const PasswordManagement = () => {
                       className="pm-action-btn change"
                       onClick={() => handleOpenModal(user)}
                     >
-                      Change Password
+                      {t('Change Password')}
                     </button>
                     <button 
                       className="pm-action-btn reset"
                       onClick={() => handleResetPassword(user)}
                     >
-                      Reset Default
+                      {t('Reset Default')}
                     </button>
                   </div>
                 </div>
@@ -312,7 +314,7 @@ const PasswordManagement = () => {
         <div className="pm-modal-backdrop">
           <div className="pm-modal">
             <div className="pm-modal-header">
-              <h3>Change Password</h3>
+              <h3>{t('Change Password')}</h3>
               <button className="pm-modal-close" onClick={handleCloseModal}>
                 <RiCloseLine size={20} />
               </button>
@@ -340,33 +342,33 @@ const PasswordManagement = () => {
               {loadingDetails ? (
                 <div style={{ textAlign: 'center', padding: '16px 0', color: '#6b7280' }}>
                   <RiLoader4Line size={20} className="spin-anim" />
-                  <p style={{ fontSize: 13, margin: '6px 0 0 0' }}>Loading password profile...</p>
+                  <p style={{ fontSize: 13, margin: '6px 0 0 0' }}>{t('Loading password profile...')}</p>
                 </div>
               ) : passwordDetails ? (
                 <div className="pm-details-box">
-                  <h5>Credential Audit</h5>
+                  <h5>{t('Credential Audit')}</h5>
                   <div className="pm-detail-item">
                     <RiCalendarLine size={14} color="#3b82f6" />
                     <div>
-                      <span>Created On:</span>
-                      <strong>{new Date(passwordDetails.createdAt).toLocaleDateString()}</strong>
+                      <span>{t('Created On:')}</span>
+                      <strong>{new Date(passwordDetails.createdAt).toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN')}</strong>
                     </div>
                   </div>
                   <div className="pm-detail-item">
                     <RiLockLine size={14} color="#f59e0b" />
                     <div>
-                      <span>Last Update:</span>
+                      <span>{t('Last Update:')}</span>
                       <strong>
                         {passwordDetails.lastUpdatedAt 
-                          ? new Date(passwordDetails.lastUpdatedAt).toLocaleDateString()
-                          : 'Never changed (default)'}
+                          ? new Date(passwordDetails.lastUpdatedAt).toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN')
+                          : t('Never changed (default)')}
                       </strong>
                     </div>
                   </div>
                   <div className="pm-detail-item">
                     <RiKeyLine size={14} color="#ef4444" />
                     <div>
-                      <span>Current Status:</span>
+                      <span>{t('Current Status:')}</span>
                       <strong>{passwordDetails.currentPassword}</strong>
                     </div>
                   </div>
@@ -375,11 +377,11 @@ const PasswordManagement = () => {
 
               {/* Input fields */}
               <div className="pm-form-group">
-                <label className="pm-form-label">New Password</label>
+                <label className="pm-form-label">{t('New Password')}</label>
                 <div className="pm-input-wrapper">
                   <input 
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="Enter new password"
+                    placeholder={t('Enter new password')}
                     value={newPassword}
                     onChange={e => setNewPassword(e.target.value)}
                   />
@@ -390,11 +392,11 @@ const PasswordManagement = () => {
               </div>
 
               <div className="pm-form-group">
-                <label className="pm-form-label">Confirm Password</label>
+                <label className="pm-form-label">{t('Confirm Password')}</label>
                 <div className="pm-input-wrapper">
                   <input 
                     type={showConfirmPassword ? 'text' : 'password'}
-                    placeholder="Confirm new password"
+                    placeholder={t('Confirm new password')}
                     value={confirmPassword}
                     onChange={e => setConfirmPassword(e.target.value)}
                   />
@@ -405,10 +407,10 @@ const PasswordManagement = () => {
               </div>
 
               <div className="pm-reqs">
-                <p>Requirements:</p>
+                <p>{t('Requirements:')}</p>
                 <ul>
-                  <li className={newPassword.length >= 4 ? 'done' : ''}>At least 4 characters long</li>
-                  <li className={newPassword === confirmPassword && confirmPassword !== '' ? 'done' : ''}>Passwords must match</li>
+                  <li className={newPassword.length >= 4 ? 'done' : ''}>{t('At least 4 characters long')}</li>
+                  <li className={newPassword === confirmPassword && confirmPassword !== '' ? 'done' : ''}>{t('Passwords must match')}</li>
                 </ul>
               </div>
             </div>
@@ -419,7 +421,7 @@ const PasswordManagement = () => {
                 onClick={handleCloseModal}
                 disabled={updating}
               >
-                Cancel
+                {t('Cancel')}
               </button>
               <button 
                 type="button"
@@ -430,7 +432,7 @@ const PasswordManagement = () => {
                 {updating ? (
                   <RiLoader4Line size={16} className="spin-anim" />
                 ) : (
-                  'Update Password'
+                  t('Update Password')
                 )}
               </button>
             </div>

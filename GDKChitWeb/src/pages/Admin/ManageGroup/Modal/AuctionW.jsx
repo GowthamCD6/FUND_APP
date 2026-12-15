@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { X as RiCloseLine, Check as RiCheckLine, AlertCircle as RiAlertCircle } from 'lucide-react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 
 const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, groupMembers = [], pastWinners = [] }) => {
+  const { t } = useLanguage();
   const [form, setForm] = useState({
     chitWinnerName: '',
     chitWinnerMemberId: '',
@@ -48,10 +50,17 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
       });
 
       if (match && (match.hasWonAuction || match.has_taken_auction_amount)) {
-        const amtStr = match.amountTaken ? ` (₹${Number(match.amountTaken).toLocaleString('en-IN')})` : '';
+        const reason = match.amountTaken
+          ? t('STRICT RULE: {name} has ALREADY taken an auction prize (₹{amount}) for this group and cannot win again.', {
+              name: match.name || name,
+              amount: Number(match.amountTaken).toLocaleString('en-IN'),
+            })
+          : t('STRICT RULE: {name} has ALREADY taken an auction prize for this group and cannot win again.', {
+              name: match.name || name,
+            });
         return {
           alreadyWon: true,
-          reason: `STRICT RULE: ${match.name || name} has ALREADY taken an auction prize${amtStr} for this group and cannot win again.`
+          reason,
         };
       }
     }
@@ -66,7 +75,7 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
       if (pastMatch) {
         return {
           alreadyWon: true,
-          reason: `STRICT RULE: This member has already won an auction in a previous cycle for this group.`
+          reason: t('STRICT RULE: This member has already won an auction in a previous cycle for this group.')
         };
       }
     }
@@ -100,18 +109,18 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
   const validate = () => {
     const newErrors = {};
     if (!form.chitWinnerName.trim()) {
-      newErrors.chitWinnerName = 'Winner name is required';
+      newErrors.chitWinnerName = t('Winner name is required');
     }
     if (!form.chitWinnerMemberId.trim()) {
-      newErrors.chitWinnerMemberId = 'Member Phone Number is required';
+      newErrors.chitWinnerMemberId = t('Member Phone Number is required');
     } else if (!/^\d{10}$/.test(form.chitWinnerMemberId)) {
-      newErrors.chitWinnerMemberId = 'Please enter a valid 10-digit phone number';
+      newErrors.chitWinnerMemberId = t('Please enter a valid 10-digit phone number');
     }
     if (!form.amountTaken || parseFloat(form.amountTaken) <= 0) {
-      newErrors.amountTaken = 'Please enter a valid amount taken';
+      newErrors.amountTaken = t('Please enter a valid amount taken');
     }
     if (!form.datePicked) {
-      newErrors.datePicked = 'Auction date is required';
+      newErrors.datePicked = t('Auction date is required');
     }
 
     if (eligibility.alreadyWon) {
@@ -135,8 +144,8 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
     <div className="rn-modal-backdrop" onClick={!isSaving ? onClose : undefined}>
       <div className="rn-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 450 }}>
         <div className="mg2-modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18, borderBottom: '1px solid #e2e8f0', paddingBottom: 12 }}>
-          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0f172a' }}>Chit Auction Winner</h3>
-          <button className="rp-close" onClick={onClose} disabled={isSaving} style={{ border: 'none', background: 'transparent', cursor: isSaving ? 'not-allowed' : 'pointer' }}>
+          <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0f172a' }}>{t('Chit Auction Winner')}</h3>
+          <button className="rp-close" onClick={onClose} disabled={isSaving} aria-label={t('Close')} style={{ border: 'none', background: 'transparent', cursor: isSaving ? 'not-allowed' : 'pointer' }}>
             <RiCloseLine size={18} />
           </button>
         </div>
@@ -145,7 +154,7 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
           {groupMembers && groupMembers.length > 0 && (
             <div className="mg2-input-group" style={{ marginBottom: 14 }}>
               <label className="mg2-input-label" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>
-                Select From Enrolled Members (Quick Pick)
+                {t('Select From Enrolled Members (Quick Pick)')}
               </label>
               <select
                 className="mg2-form-input"
@@ -164,13 +173,13 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
                 disabled={isSaving}
                 defaultValue=""
               >
-                <option value="" disabled>-- Choose a group member --</option>
+                <option value="" disabled>{t('-- Choose a group member --')}</option>
                 {groupMembers.map(m => {
                   const mId = m.userId || m.id;
                   const hasTaken = Boolean(m.hasWonAuction || m.has_taken_auction_amount);
                   return (
                     <option key={mId} value={mId} disabled={hasTaken}>
-                      {m.name || 'Unnamed'} ({m.phone || 'No phone'}) {hasTaken ? '⛔ [ALREADY WON]' : '✓ Eligible'}
+                      {m.name || t('Unnamed')} ({m.phone || t('No phone')}) {hasTaken ? t('⛔ [ALREADY WON]') : t('✓ Eligible')}
                     </option>
                   );
                 })}
@@ -179,27 +188,27 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
           )}
 
           <div className="mg2-input-group" style={{ marginBottom: 14 }}>
-            <label className="mg2-input-label" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>Winner Name *</label>
+            <label className="mg2-input-label" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>{t('Winner Name')} *</label>
             <input
               type="text"
               className={`mg2-form-input ${errors.chitWinnerName ? 'input-error' : ''}`}
               value={form.chitWinnerName}
               onChange={e => handleChange('chitWinnerName', e.target.value)}
-              placeholder="Enter winner's name"
+              placeholder={t("Enter winner's name")}
               disabled={isSaving}
             />
             {errors.chitWinnerName && <p className="mg2-input-error-txt">{errors.chitWinnerName}</p>}
           </div>
 
           <div className="mg2-input-group" style={{ marginBottom: 14 }}>
-            <label className="mg2-input-label" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>Member Phone Number *</label>
+            <label className="mg2-input-label" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>{t('Member Phone Number')} *</label>
             <input
               type="text"
               className={`mg2-form-input ${errors.chitWinnerMemberId ? 'input-error' : ''}`}
               maxLength={10}
               value={form.chitWinnerMemberId}
               onChange={e => handleChange('chitWinnerMemberId', e.target.value)}
-              placeholder="10-digit mobile number"
+              placeholder={t('10-digit mobile number')}
               disabled={isSaving}
             />
             {errors.chitWinnerMemberId && <p className="mg2-input-error-txt">{errors.chitWinnerMemberId}</p>}
@@ -219,7 +228,7 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
               <RiAlertCircle size={20} color="#dc2626" style={{ flexShrink: 0, marginTop: 2 }} />
               <div>
                 <p style={{ margin: '0 0 2px 0', fontSize: 12.5, fontWeight: 800, color: '#991b1b', letterSpacing: '0.4px' }}>
-                  NOT ELIGIBLE TO WIN
+                  {t('NOT ELIGIBLE TO WIN')}
                 </p>
                 <p style={{ margin: 0, fontSize: 12, color: '#b91c1c', lineHeight: 1.4 }}>
                   {eligibility.reason}
@@ -229,7 +238,7 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
           )}
 
           <div className="mg2-input-group" style={{ marginBottom: 14 }}>
-            <label className="mg2-input-label" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>Amount Taken *</label>
+            <label className="mg2-input-label" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>{t('Amount Taken')} *</label>
             <div style={{ position: 'relative' }}>
               <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontWeight: 600, color: '#64748b', fontSize: 14 }}>₹</span>
               <input
@@ -246,7 +255,7 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
           </div>
 
           <div className="mg2-input-group" style={{ marginBottom: 20 }}>
-            <label className="mg2-input-label" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>Auction Date *</label>
+            <label className="mg2-input-label" style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#334155', marginBottom: 6 }}>{t('Auction Date')} *</label>
             <input
               type="date"
               className={`mg2-form-input ${errors.datePicked ? 'input-error' : ''}`}
@@ -258,7 +267,7 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
           </div>
 
           <div className="rn-form-row" style={{ marginTop: 20, borderTop: '1px solid #e2e8f0', paddingTop: 14 }}>
-            <button type="button" className="mg2-modal-cancel-btn" onClick={onClose} disabled={isSaving}>Cancel</button>
+            <button type="button" className="mg2-modal-cancel-btn" onClick={onClose} disabled={isSaving}>{t('Cancel')}</button>
             <button 
               type="submit" 
               className="mg2-modal-save-btn" 
@@ -275,11 +284,11 @@ const AuctionW = ({ isOpen, onClose, initialData, onSave, isSaving = false, grou
               {isSaving ? (
                 <>
                   <span className="spinner-border spinner-border-sm" style={{ width: 14, height: 14, border: '2px solid #ffffff', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.6s linear infinite' }} />
-                  Saving...
+                  {t('Saving...')}
                 </>
               ) : (
                 <>
-                  <RiCheckLine size={16} /> Save
+                  <RiCheckLine size={16} /> {t('Save')}
                 </>
               )}
             </button>

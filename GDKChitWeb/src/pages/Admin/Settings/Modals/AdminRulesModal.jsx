@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { makeRequest, safeJson } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   FileText,
   X,
@@ -29,6 +30,7 @@ const DEFAULT_RULES = [
 ];
 
 const AdminRulesModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [search, setSearch] = useState('');
   const [rules, setRules] = useState(DEFAULT_RULES);
   const [editing, setEditing] = useState(false);
@@ -72,12 +74,12 @@ const AdminRulesModal = ({ isOpen, onClose }) => {
       if (res.ok && data.success) {
         setRules(data.data?.complianceRules || cleaned);
         setEditing(false);
-        setStatusMsg({ type: 'success', text: 'Compliance rules saved!' });
+        setStatusMsg({ type: 'success', text: t('Compliance rules saved!') });
       } else {
-        setStatusMsg({ type: 'error', text: data.message || 'Failed to save rules.' });
+        setStatusMsg({ type: 'error', text: data.message || t('Failed to save rules.') });
       }
     } catch (e) {
-      setStatusMsg({ type: 'error', text: 'Network error saving rules.' });
+      setStatusMsg({ type: 'error', text: t('Network error saving rules.') });
     } finally {
       setSaving(false);
     }
@@ -85,10 +87,13 @@ const AdminRulesModal = ({ isOpen, onClose }) => {
 
   if (!isOpen) return null;
 
+  const q = search.toLowerCase();
   const filtered = rules.filter(r =>
     editing ||
-    r.title.toLowerCase().includes(search.toLowerCase()) ||
-    r.desc.toLowerCase().includes(search.toLowerCase())
+    r.title.toLowerCase().includes(q) ||
+    r.desc.toLowerCase().includes(q) ||
+    t(r.title).toLowerCase().includes(q) ||
+    t(r.desc).toLowerCase().includes(q)
   );
 
   return (
@@ -100,8 +105,8 @@ const AdminRulesModal = ({ isOpen, onClose }) => {
               <FileText size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Chit Fund Compliance Rules</h2>
-              <p className="adm-modal-subtitle">View or customize Central Chit Funds Act 1982 operational directives</p>
+              <h2 className="adm-modal-title">{t('Chit Fund Compliance Rules')}</h2>
+              <p className="adm-modal-subtitle">{t('View or customize Central Chit Funds Act 1982 operational directives')}</p>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -112,9 +117,9 @@ const AdminRulesModal = ({ isOpen, onClose }) => {
               onClick={() => setEditing(v => !v)}
             >
               <Edit3 size={13} />
-              <span>{editing ? 'Preview Mode' : 'Customize Rules'}</span>
+              <span>{editing ? t('Preview Mode') : t('Customize Rules')}</span>
             </button>
-            <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+            <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
               <X size={18} />
             </button>
           </div>
@@ -135,7 +140,7 @@ const AdminRulesModal = ({ isOpen, onClose }) => {
                 type="text"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Search compliance directives..."
+                placeholder={t('Search compliance directives...')}
                 className="adm-form-input"
                 style={{ paddingLeft: 32, height: 36, fontSize: 13 }}
               />
@@ -182,7 +187,7 @@ const AdminRulesModal = ({ isOpen, onClose }) => {
                         className="adm-form-input"
                         style={{ fontWeight: 700, fontSize: 13, padding: '6px 10px' }}
                         value={r.title}
-                        placeholder="Rule Title"
+                        placeholder={t('Rule Title')}
                         onChange={e => {
                           const val = e.target.value;
                           setRules(prev => prev.map((item, i) => (i === idx ? { ...item, title: val } : item)));
@@ -193,7 +198,7 @@ const AdminRulesModal = ({ isOpen, onClose }) => {
                         rows={2}
                         style={{ fontSize: 12, padding: '6px 10px', resize: 'vertical' }}
                         value={r.desc}
-                        placeholder="Rule description..."
+                        placeholder={t('Rule description...')}
                         onChange={e => {
                           const val = e.target.value;
                           setRules(prev => prev.map((item, i) => (i === idx ? { ...item, desc: val } : item)));
@@ -203,10 +208,10 @@ const AdminRulesModal = ({ isOpen, onClose }) => {
                   ) : (
                     <div style={{ flex: 1 }}>
                       <h4 style={{ margin: 0, fontSize: 13, fontWeight: 700, color: '#1e293b' }}>
-                        {r.title}
+                        {t(r.title)}
                       </h4>
                       <p style={{ margin: '3px 0 0', fontSize: 12, color: '#475569', lineHeight: 1.5 }}>
-                        {r.desc}
+                        {t(r.desc)}
                       </p>
                     </div>
                   )}
@@ -215,7 +220,7 @@ const AdminRulesModal = ({ isOpen, onClose }) => {
                       type="button"
                       onClick={() => setRules(prev => prev.filter((_, i) => i !== idx))}
                       style={{ background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 6, padding: 6, cursor: 'pointer' }}
-                      title="Delete rule"
+                      title={t('Delete rule')}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -230,7 +235,7 @@ const AdminRulesModal = ({ isOpen, onClose }) => {
                   style={{ borderStyle: 'dashed', justifyContent: 'center' }}
                   onClick={() => setRules(prev => [...prev, { num: prev.length + 1, title: '', desc: '' }])}
                 >
-                  <Plus size={15} /> Add Compliance Rule
+                  <Plus size={15} /> {t('Add Compliance Rule')}
                 </button>
               )}
             </div>
@@ -241,16 +246,16 @@ const AdminRulesModal = ({ isOpen, onClose }) => {
           {editing ? (
             <>
               <button className="adm-btn-secondary" onClick={() => setRules(DEFAULT_RULES)} disabled={saving}>
-                Reset Defaults
+                {t('Reset Defaults')}
               </button>
               <button className="adm-btn-primary" onClick={handleSaveRules} disabled={saving}>
                 {saving ? <Loader2 size={15} className="spin-anim" /> : <Check size={15} />}
-                <span>{saving ? 'Saving...' : 'Save Rules'}</span>
+                <span>{saving ? t('Saving...') : t('Save Rules')}</span>
               </button>
             </>
           ) : (
             <button className="adm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
-              Done
+              {t('Done')}
             </button>
           )}
         </div>

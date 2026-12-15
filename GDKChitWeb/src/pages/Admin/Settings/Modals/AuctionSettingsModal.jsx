@@ -12,9 +12,11 @@ import {
   Loader2
 } from 'lucide-react';
 import { makeRequest, safeJson } from '../../../../api/apiClient';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import './AdminModals.css';
 
 const AuctionSettingsModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [settings, setSettings] = useState({
     defaultDurationMinutes: 5,
     defaultDurationSeconds: 300,
@@ -95,11 +97,11 @@ const AuctionSettingsModal = ({ isOpen, onClose }) => {
               <Gavel size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Default Auction Parameters</h2>
-              <p className="adm-modal-subtitle">Configure bidding clock, minimum increments, and statutory caps</p>
+              <h2 className="adm-modal-title">{t('Default Auction Parameters')}</h2>
+              <p className="adm-modal-subtitle">{t('Configure bidding clock, minimum increments, and statutory caps')}</p>
             </div>
           </div>
-          <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={18} />
           </button>
         </div>
@@ -109,27 +111,27 @@ const AuctionSettingsModal = ({ isOpen, onClose }) => {
             {savedMsg && (
               <div className="adm-alert adm-alert-success">
                 <Check size={16} />
-                <span>Auction configuration saved successfully!</span>
+                <span>{t('Auction configuration saved successfully!')}</span>
               </div>
             )}
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <div className="adm-form-group">
-                <label className="adm-form-label">Default Timer Duration</label>
+                <label className="adm-form-label">{t('Default Timer Duration')}</label>
                 <select
                   value={settings.defaultDurationSeconds}
                   onChange={e => handleChange('defaultDurationSeconds', Number(e.target.value))}
                   className="adm-form-select"
                 >
-                  <option value={180}>3 Minutes (180s)</option>
-                  <option value={300}>5 Minutes (300s)</option>
-                  <option value={600}>10 Minutes (600s)</option>
-                  <option value={900}>15 Minutes (900s)</option>
+                  <option value={180}>{t('3 Minutes (180s)')}</option>
+                  <option value={300}>{t('5 Minutes (300s)')}</option>
+                  <option value={600}>{t('10 Minutes (600s)')}</option>
+                  <option value={900}>{t('15 Minutes (900s)')}</option>
                 </select>
               </div>
 
               <div className="adm-form-group">
-                <label className="adm-form-label">Minimum Bid Step (₹)</label>
+                <label className="adm-form-label">{t('Minimum Bid Step (₹)')}</label>
                 <select
                   value={settings.minBidStep}
                   onChange={e => handleChange('minBidStep', Number(e.target.value))}
@@ -145,35 +147,35 @@ const AuctionSettingsModal = ({ isOpen, onClose }) => {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               <div className="adm-form-group">
-                <label className="adm-form-label">Maximum Discount Cap (%)</label>
+                <label className="adm-form-label">{t('Maximum Discount Cap (%)')}</label>
                 <select
                   value={settings.maxDiscountPercent}
                   onChange={e => handleChange('maxDiscountPercent', Number(e.target.value))}
                   className="adm-form-select"
                 >
-                  <option value={25}>25% Cap</option>
-                  <option value={30}>30% Cap (Standard)</option>
-                  <option value={35}>35% Cap</option>
-                  <option value={40}>40% Cap (Statutory Max)</option>
+                  <option value={25}>{t('25% Cap')}</option>
+                  <option value={30}>{t('30% Cap (Standard)')}</option>
+                  <option value={35}>{t('35% Cap')}</option>
+                  <option value={40}>{t('40% Cap (Statutory Max)')}</option>
                 </select>
               </div>
 
               <div className="adm-form-group">
-                <label className="adm-form-label">Foreman Commission</label>
+                <label className="adm-form-label">{t('Foreman Commission')}</label>
                 <select
                   value={settings.foremanCommissionPercent}
                   onChange={e => handleChange('foremanCommissionPercent', Number(e.target.value))}
                   className="adm-form-select"
                 >
-                  <option value={4}>4% of Chit Value</option>
-                  <option value={5}>5% of Chit Value (Standard)</option>
-                  <option value={7}>7% of Chit Value</option>
+                  <option value={4}>{t('4% of Chit Value')}</option>
+                  <option value={5}>{t('5% of Chit Value (Standard)')}</option>
+                  <option value={7}>{t('7% of Chit Value')}</option>
                 </select>
               </div>
             </div>
 
             <div className="adm-form-group">
-              <label className="adm-form-label">Default Monthly Auction Day</label>
+              <label className="adm-form-label">{t('Default Monthly Auction Day')}</label>
               <input
                 type="number"
                 min={1}
@@ -181,10 +183,10 @@ const AuctionSettingsModal = ({ isOpen, onClose }) => {
                 value={settings.defaultAuctionDay}
                 onChange={e => handleChange('defaultAuctionDay', Number(e.target.value))}
                 className="adm-form-input"
-                placeholder="Day of month (e.g. 10)"
+                placeholder={t('Day of month (e.g. 10)')}
               />
               <span style={{ fontSize: 11, color: '#64748b' }}>
-                Default date when auctions occur each month (1st through 28th).
+                {t('Default date when auctions occur each month (1st through 28th).')}
               </span>
             </div>
 
@@ -200,10 +202,10 @@ const AuctionSettingsModal = ({ isOpen, onClose }) => {
             }}>
               <div>
                 <strong style={{ fontSize: 13, color: '#1e293b', display: 'block' }}>
-                  Auto-Extend on Final Bids
+                  {t('Auto-Extend on Final Bids')}
                 </strong>
                 <span style={{ fontSize: 11, color: '#64748b' }}>
-                  Add 30 seconds if a member bids in the final 30 seconds of the timer.
+                  {t('Add 30 seconds if a member bids in the final 30 seconds of the timer.')}
                 </span>
               </div>
               <input
@@ -217,11 +219,11 @@ const AuctionSettingsModal = ({ isOpen, onClose }) => {
 
           <div className="adm-modal-footer">
             <button className="adm-btn-secondary" onClick={onClose} type="button">
-              Cancel
+              {t('Cancel')}
             </button>
             <button className="adm-btn-primary" type="submit">
               <Save size={15} />
-              Save Configuration
+              {t('Save Configuration')}
             </button>
           </div>
         </form>

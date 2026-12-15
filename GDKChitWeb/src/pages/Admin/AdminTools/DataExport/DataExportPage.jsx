@@ -19,6 +19,7 @@ import {
   assembleGroupDossier,
 } from './exportGenerators';
 import './DataExportPage.css';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 
 const FORMAT_OPTIONS = [
   { id: 'xlsx', label: 'Excel (.xlsx)', desc: 'Multi-sheet workbook', icon: FileSpreadsheet, color: '#059669' },
@@ -69,6 +70,7 @@ const fmtINR = (val) => `₹${Number(val || 0).toLocaleString('en-IN')}`;
 
 const DataExportPage = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   // Mode & Format
   const [exportType, setExportType] = useState('single_group'); // 'single_group' | 'users' | 'groups'
@@ -137,11 +139,11 @@ const DataExportPage = () => {
         }
       }
     } catch {
-      setErrorMsg('Failed to load records for export.');
+      setErrorMsg(t('Failed to load records for export.'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   const fetchGroupDossier = useCallback(async (groupId) => {
     if (!groupId) {
@@ -174,7 +176,7 @@ const DataExportPage = () => {
       const reportData = reportRes.status === 'fulfilled' ? reportRes.value : null;
 
       if (!membersData?.success && !analyticsData?.success && !reportData?.success) {
-        throw new Error('Unable to load group details from server.');
+        throw new Error(t('Unable to load group details from server.'));
       }
 
       const groupSummary = groupsRef.current.find((g) => String(g.id) === String(groupId)) || {};
@@ -193,11 +195,11 @@ const DataExportPage = () => {
       setPaymentStatusFilter('all');
     } catch (err) {
       setGroupDossier(null);
-      setErrorMsg(err.message || 'Failed to load single group data.');
+      setErrorMsg(err.message || t('Failed to load single group data.'));
     } finally {
       setLoadingDossier(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let active = true;
@@ -335,7 +337,7 @@ const DataExportPage = () => {
     try {
       if (exportType === 'single_group') {
         if (!groupDossier || !groupExportPackage) {
-          alert('Please select a chit group first.');
+          alert(t('Please select a chit group first.'));
           return;
         }
         const pkg = overrideSections
@@ -348,7 +350,7 @@ const DataExportPage = () => {
           : groupExportPackage;
 
         if (pkg.exportSections.length === 0) {
-          alert('Please select at least one data section to export.');
+          alert(t('Please select at least one data section to export.'));
           return;
         }
 
@@ -406,7 +408,7 @@ const DataExportPage = () => {
           : currentDirectoryList.filter((item) => selectedIds.has(item.id || item.user_id));
 
       if (targetData.length === 0) {
-        alert('Please select at least one record to export.');
+        alert(t('Please select at least one record to export.'));
         return;
       }
 
@@ -463,7 +465,7 @@ const DataExportPage = () => {
       }
     } catch (e) {
       console.error('Export error:', e);
-      alert('An error occurred while generating the export file.');
+      alert(t('An error occurred while generating the export file.'));
     } finally {
       setExporting(false);
     }
@@ -522,12 +524,12 @@ const DataExportPage = () => {
             type="button"
             className="dep-back-btn"
             onClick={() => navigate('/admin/admintool')}
-            title="Back to Admin Tools"
+            title={t('Back to Admin Tools')}
           >
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="dep-title">Corporate Data Export & Audit Utility</h1>
+            <h1 className="dep-title">{t('Corporate Data Export & Audit Utility')}</h1>
           </div>
         </div>
 
@@ -538,7 +540,7 @@ const DataExportPage = () => {
           disabled={loading || loadingDossier}
         >
           <RefreshCw size={15} className={loading || loadingDossier ? 'spin-anim' : ''} />
-          <span>Refresh Data</span>
+          <span>{t('Refresh Data')}</span>
         </button>
       </div>
 
@@ -554,13 +556,13 @@ const DataExportPage = () => {
         {/* Left Card: Controls */}
         <div className="dep-card dep-controls-card">
           <div className="dep-card-head">
-            <h2 className="dep-card-title">1. Export Parameters</h2>
+            <h2 className="dep-card-title">{t('1. Export Parameters')}</h2>
             <span className="dep-step-badge">{format.toUpperCase()}</span>
           </div>
 
           {/* Dataset Mode (Segmented Switcher) */}
           <div className="dep-field-group">
-            <label className="dep-field-label">Dataset Mode</label>
+            <label className="dep-field-label">{t('Dataset Mode')}</label>
             <div className="dep-mode-segmented">
               <button
                 type="button"
@@ -568,7 +570,7 @@ const DataExportPage = () => {
                 onClick={() => { setExportType('single_group'); setSearch(''); }}
               >
                 <FolderKanban size={14} />
-                <span>Single Group</span>
+                <span>{t('Single Group')}</span>
               </button>
               <button
                 type="button"
@@ -576,7 +578,7 @@ const DataExportPage = () => {
                 onClick={() => { setExportType('users'); setSelectedIds(new Set()); setStatusFilter('all'); setSearch(''); }}
               >
                 <Users size={14} />
-                <span>Subscribers ({users.length})</span>
+                <span>{t('Subscribers ({count})', { count: users.length })}</span>
               </button>
               <button
                 type="button"
@@ -584,7 +586,7 @@ const DataExportPage = () => {
                 onClick={() => { setExportType('groups'); setSelectedIds(new Set()); setStatusFilter('all'); setSearch(''); }}
               >
                 <Layers size={14} />
-                <span>All Plans ({groups.length})</span>
+                <span>{t('All Plans ({count})', { count: groups.length })}</span>
               </button>
             </div>
           </div>
@@ -593,7 +595,7 @@ const DataExportPage = () => {
           {exportType === 'single_group' && (
             <>
               <div className="dep-field-group">
-                <label className="dep-field-label">Select Chit Group</label>
+                <label className="dep-field-label">{t('Select Chit Group')}</label>
                 <select
                   className="dep-select"
                   value={selectedGroupId}
@@ -601,11 +603,11 @@ const DataExportPage = () => {
                   disabled={loading || groups.length === 0}
                 >
                   {groups.length === 0 ? (
-                    <option value="">No chit groups found</option>
+                    <option value="">{t('No chit groups found')}</option>
                   ) : (
                     groups.map((g) => (
                       <option key={g.id} value={String(g.id)}>
-                        {g.group_name || g.name} — {fmtINR(g.group_amount ?? g.groupAmount)} ({g.status || 'Active'})
+                        {g.group_name || g.name} — {fmtINR(g.group_amount ?? g.groupAmount)} ({t(g.status || 'Active')})
                       </option>
                     ))
                   )}
@@ -614,7 +616,7 @@ const DataExportPage = () => {
 
               <div className="dep-field-group">
                 <div className="dep-label-row">
-                  <label className="dep-field-label" style={{ margin: 0 }}>Sections to Extract</label>
+                  <label className="dep-field-label" style={{ margin: 0 }}>{t('Sections to Extract')}</label>
                   <div className="dep-mini-actions">
                     <button
                       type="button"
@@ -630,7 +632,7 @@ const DataExportPage = () => {
                         })
                       }
                     >
-                      All
+                      {t('All')}
                     </button>
                     <span>•</span>
                     <button
@@ -647,7 +649,7 @@ const DataExportPage = () => {
                         })
                       }
                     >
-                      Financials Only
+                      {t('Financials Only')}
                     </button>
                   </div>
                 </div>
@@ -664,7 +666,7 @@ const DataExportPage = () => {
                       >
                         {checked ? <CheckSquare size={14} /> : <Square size={14} />}
                         <Icon size={14} />
-                        <span>{sec.label}</span>
+                        <span>{t(sec.label)}</span>
                       </button>
                     );
                   })}
@@ -673,17 +675,17 @@ const DataExportPage = () => {
 
               {groupDossier && (
                 <div className="dep-field-group">
-                  <label className="dep-field-label">Dynamic Filters (Cycles & Payments)</label>
+                  <label className="dep-field-label">{t('Dynamic Filters (Cycles & Payments)')}</label>
                   <div className="dep-filter-stack">
                     <select
                       className="dep-select"
                       value={paymentStatusFilter}
                       onChange={(e) => setPaymentStatusFilter(e.target.value)}
                     >
-                      <option value="all">All Payment Statuses</option>
-                      <option value="paid">Paid Transactions Only</option>
-                      <option value="pending">Pending Transactions Only</option>
-                      <option value="overdue">Overdue Transactions Only</option>
+                      <option value="all">{t('All Payment Statuses')}</option>
+                      <option value="paid">{t('Paid Transactions Only')}</option>
+                      <option value="pending">{t('Pending Transactions Only')}</option>
+                      <option value="overdue">{t('Overdue Transactions Only')}</option>
                     </select>
 
                     {groupDossier.monthlyCycles?.length > 1 && (
@@ -692,12 +694,12 @@ const DataExportPage = () => {
                           className="dep-select"
                           value={periodFrom}
                           onChange={(e) => setPeriodFrom(e.target.value)}
-                          title="From Period"
+                          title={t('From Period')}
                         >
-                          <option value="">From: First Cycle</option>
+                          <option value="">{t('From: First Cycle')}</option>
                           {groupDossier.monthlyCycles.map((c) => (
                             <option key={`from-${c.collectionPeriod}`} value={c.collectionPeriod}>
-                              From: {c.monthName}
+                              {t('From: {month}', { month: c.monthName })}
                             </option>
                           ))}
                         </select>
@@ -705,12 +707,12 @@ const DataExportPage = () => {
                           className="dep-select"
                           value={periodTo}
                           onChange={(e) => setPeriodTo(e.target.value)}
-                          title="To Period"
+                          title={t('To Period')}
                         >
-                          <option value="">To: Latest Cycle</option>
+                          <option value="">{t('To: Latest Cycle')}</option>
                           {groupDossier.monthlyCycles.map((c) => (
                             <option key={`to-${c.collectionPeriod}`} value={c.collectionPeriod}>
-                              To: {c.monthName}
+                              {t('To: {month}', { month: c.monthName })}
                             </option>
                           ))}
                         </select>
@@ -726,32 +728,32 @@ const DataExportPage = () => {
           {exportType !== 'single_group' && (
             <>
               <div className="dep-field-group">
-                <label className="dep-field-label">Status Filter</label>
+                <label className="dep-field-label">{t('Status Filter')}</label>
                 <select
                   className="dep-select"
                   value={statusFilter}
                   onChange={(e) => { setStatusFilter(e.target.value); setSelectedIds(new Set()); }}
                 >
-                  <option value="all">All Records</option>
+                  <option value="all">{t('All Records')}</option>
                   {exportType === 'users' ? (
                     <>
-                      <option value="active">Active Subscribers Only</option>
-                      <option value="blocked">Blocked Subscribers Only</option>
-                      <option value="user">Standard Users Only</option>
-                      <option value="admin">Admins Only</option>
+                      <option value="active">{t('Active Subscribers Only')}</option>
+                      <option value="blocked">{t('Blocked Subscribers Only')}</option>
+                      <option value="user">{t('Standard Users Only')}</option>
+                      <option value="admin">{t('Admins Only')}</option>
                     </>
                   ) : (
                     <>
-                      <option value="ongoing">OnGoing / Active Groups</option>
-                      <option value="completed">Completed Groups</option>
-                      <option value="not_started">Not Started Groups</option>
+                      <option value="ongoing">{t('OnGoing / Active Groups')}</option>
+                      <option value="completed">{t('Completed Groups')}</option>
+                      <option value="not_started">{t('Not Started Groups')}</option>
                     </>
                   )}
                 </select>
               </div>
 
               <div className="dep-field-group">
-                <label className="dep-field-label">Columns to Include</label>
+                <label className="dep-field-label">{t('Columns to Include')}</label>
                 <div className="dep-chip-grid">
                   {(exportType === 'users' ? USER_COLUMN_DEFS : GROUP_COLUMN_DEFS).map((col) => {
                     const picked = (exportType === 'users' ? selectedUserCols : selectedGroupCols).has(col.key);
@@ -763,7 +765,7 @@ const DataExportPage = () => {
                         onClick={() => toggleColumn(col.key)}
                       >
                         {picked ? <CheckSquare size={14} /> : <Square size={14} />}
-                        <span>{col.label}</span>
+                        <span>{t(col.label)}</span>
                       </button>
                     );
                   })}
@@ -771,7 +773,7 @@ const DataExportPage = () => {
               </div>
 
               <div className="dep-field-group">
-                <label className="dep-field-label">Record Scope</label>
+                <label className="dep-field-label">{t('Record Scope')}</label>
                 <div className="dep-toggle-row dep-toggle-two">
                   <button
                     type="button"
@@ -779,7 +781,7 @@ const DataExportPage = () => {
                     onClick={() => setSelectionMode('all')}
                   >
                     <Check size={16} />
-                    <span>All Filtered ({currentDirectoryList.length})</span>
+                    <span>{t('All Filtered ({count})', { count: currentDirectoryList.length })}</span>
                   </button>
                   <button
                     type="button"
@@ -787,7 +789,7 @@ const DataExportPage = () => {
                     onClick={() => setSelectionMode('specific')}
                   >
                     <Filter size={16} />
-                    <span>Custom ({selectedIds.size})</span>
+                    <span>{t('Custom ({count})', { count: selectedIds.size })}</span>
                   </button>
                 </div>
               </div>
@@ -796,7 +798,7 @@ const DataExportPage = () => {
 
           {/* Export Format Picker (6 Formats) */}
           <div className="dep-field-group">
-            <label className="dep-field-label">Export Format</label>
+            <label className="dep-field-label">{t('Export Format')}</label>
             <div className="dep-format-grid">
               {FORMAT_OPTIONS.map((opt) => {
                 const Icon = opt.icon;
@@ -810,8 +812,8 @@ const DataExportPage = () => {
                   >
                     <Icon size={17} color={opt.color} />
                     <div className="dep-format-meta">
-                      <span className="dep-format-name">{opt.label}</span>
-                      <span className="dep-format-desc">{opt.desc}</span>
+                      <span className="dep-format-name">{t(opt.label)}</span>
+                      <span className="dep-format-desc">{t(opt.desc)}</span>
                     </div>
                   </button>
                 );
@@ -822,21 +824,24 @@ const DataExportPage = () => {
           {/* Summary & Trigger */}
           <div className="dep-summary-box">
             <div className="dep-summary-row">
-              <span>Package Scope:</span>
+              <span>{t('Package Scope:')}</span>
               <strong>
                 {exportType === 'single_group'
-                  ? `${enabledSectionCount} sections • ${groupDossier?.group?.groupName || 'Select Group'}`
+                  ? t('{count} sections • {group}', {
+                      count: enabledSectionCount,
+                      group: groupDossier?.group?.groupName || t('Select Group'),
+                    })
                   : selectionMode === 'all'
-                    ? `All ${currentDirectoryList.length} records`
-                    : `${selectedIds.size} selected records`}
+                    ? t('All {count} records', { count: currentDirectoryList.length })
+                    : t('{count} selected records', { count: selectedIds.size })}
               </strong>
             </div>
             <div className="dep-summary-row">
-              <span>File Format:</span>
+              <span>{t('File Format:')}</span>
               <strong style={{ textTransform: 'uppercase' }}>{format}</strong>
             </div>
             <div className="dep-summary-row">
-              <span>Target File:</span>
+              <span>{t('Target File:')}</span>
               <code title={targetFilename}>{targetFilename}</code>
             </div>
 
@@ -853,12 +858,12 @@ const DataExportPage = () => {
               {exporting ? (
                 <>
                   <Loader2 size={18} className="spin-anim" />
-                  <span>Compiling Export...</span>
+                  <span>{t('Compiling Export...')}</span>
                 </>
               ) : (
                 <>
                   <Download size={18} />
-                  <span>{format === 'pdf' ? 'Generate Print / PDF Report' : `Download ${format.toUpperCase()} File`}</span>
+                  <span>{format === 'pdf' ? t('Generate Print / PDF Report') : t('Download {format} File', { format: format.toUpperCase() })}</span>
                 </>
               )}
             </button>
@@ -872,12 +877,15 @@ const DataExportPage = () => {
               <div className="dep-preview-header">
                 <div>
                   <h2 className="dep-card-title" style={{ margin: 0 }}>
-                    2. Live Group Dossier Preview
+                    {t('2. Live Group Dossier Preview')}
                   </h2>
                   <p className="dep-preview-desc">
                     {groupDossier
-                      ? `${groupDossier.group.groupName} (${groupDossier.group.groupCode || 'No Code'}) — Inspect every record before exporting`
-                      : 'Select a chit group on the left to inspect its complete data'}
+                      ? t('{name} ({code}) — Inspect every record before exporting', {
+                          name: groupDossier.group.groupName,
+                          code: groupDossier.group.groupCode || t('No Code'),
+                        })
+                      : t('Select a chit group on the left to inspect its complete data')}
                   </p>
                 </div>
 
@@ -899,10 +907,10 @@ const DataExportPage = () => {
                           format === 'pdf' ? 'pdf' : format
                         )
                       }
-                      title="Export only the currently viewed tab"
+                      title={t('Export only the currently viewed tab')}
                     >
                       <Download size={14} />
-                      <span>Export Current Tab</span>
+                      <span>{t('Export Current Tab')}</span>
                     </button>
                   )}
 
@@ -910,7 +918,7 @@ const DataExportPage = () => {
                     <Search size={14} color="#94a3b8" />
                     <input
                       type="text"
-                      placeholder="Filter current view..."
+                      placeholder={t('Filter current view...')}
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
                       className="dep-search-input"
@@ -920,7 +928,7 @@ const DataExportPage = () => {
                         type="button"
                         className="dep-search-clear"
                         onClick={() => setSearch('')}
-                        title="Clear search"
+                        title={t('Clear search')}
                       >
                         <X size={13} />
                       </button>
@@ -932,11 +940,11 @@ const DataExportPage = () => {
               {loadingDossier ? (
                 <div className="dep-empty-box">
                   <Loader2 size={32} color="#2563eb" className="spin-anim" style={{ margin: '0 auto 12px' }} />
-                  <p style={{ margin: 0, fontWeight: 600 }}>Compiling complete group dossier...</p>
+                  <p style={{ margin: 0, fontWeight: 600 }}>{t('Compiling complete group dossier...')}</p>
                 </div>
               ) : !groupDossier ? (
                 <div className="dep-empty-box">
-                  <p style={{ margin: 0 }}>No chit group selected or no group data available.</p>
+                  <p style={{ margin: 0 }}>{t('No chit group selected or no group data available.')}</p>
                 </div>
               ) : (
                 <>
@@ -947,9 +955,9 @@ const DataExportPage = () => {
                         <Wallet size={18} />
                       </div>
                       <div className="dep-kpi-body">
-                        <span className="dep-kpi-label">Pool Value</span>
+                        <span className="dep-kpi-label">{t('Pool Value')}</span>
                         <strong className="dep-kpi-val">{fmtINR(groupDossier.group.groupAmount)}</strong>
-                        <span className="dep-kpi-sub">{groupDossier.group.duration} Months</span>
+                        <span className="dep-kpi-sub">{t('{count} Months', { count: groupDossier.group.duration })}</span>
                       </div>
                     </div>
                     <div className="dep-kpi-tile">
@@ -957,11 +965,11 @@ const DataExportPage = () => {
                         <Users size={18} />
                       </div>
                       <div className="dep-kpi-body">
-                        <span className="dep-kpi-label">Enrolled</span>
+                        <span className="dep-kpi-label">{t('Enrolled')}</span>
                         <strong className="dep-kpi-val">
                           {groupDossier.summary.enrolledMembers} / {groupDossier.group.totalMembers}
                         </strong>
-                        <span className="dep-kpi-sub">{groupDossier.group.status}</span>
+                        <span className="dep-kpi-sub">{t(groupDossier.group.status)}</span>
                       </div>
                     </div>
                     <div className="dep-kpi-tile">
@@ -969,11 +977,11 @@ const DataExportPage = () => {
                         <TrendingUp size={18} />
                       </div>
                       <div className="dep-kpi-body">
-                        <span className="dep-kpi-label">Collected</span>
+                        <span className="dep-kpi-label">{t('Collected')}</span>
                         <strong className="dep-kpi-val" style={{ color: '#059669' }}>
                           {fmtINR(groupDossier.summary.totalCollected)}
                         </strong>
-                        <span className="dep-kpi-sub">{groupDossier.summary.collectionEfficiencyPercent}% Efficiency</span>
+                        <span className="dep-kpi-sub">{t('{percent}% Efficiency', { percent: groupDossier.summary.collectionEfficiencyPercent })}</span>
                       </div>
                     </div>
                     <div className="dep-kpi-tile">
@@ -981,11 +989,11 @@ const DataExportPage = () => {
                         <Clock size={18} />
                       </div>
                       <div className="dep-kpi-body">
-                        <span className="dep-kpi-label">Pending + Overdue</span>
+                        <span className="dep-kpi-label">{t('Pending + Overdue')}</span>
                         <strong className="dep-kpi-val" style={{ color: '#dc2626' }}>
                           {fmtINR(groupDossier.summary.totalPending + groupDossier.summary.totalOverdue)}
                         </strong>
-                        <span className="dep-kpi-sub">{groupDossier.summary.completedAuctions} Auctions Done</span>
+                        <span className="dep-kpi-sub">{t('{count} Auctions Done', { count: groupDossier.summary.completedAuctions })}</span>
                       </div>
                     </div>
                   </div>
@@ -1006,7 +1014,7 @@ const DataExportPage = () => {
                         className={`dep-tab-btn ${activeGroupTab === tab.id ? 'active' : ''}`}
                         onClick={() => setActiveGroupTab(tab.id)}
                       >
-                        <span>{tab.label}</span>
+                        <span>{t(tab.label)}</span>
                         {tab.count !== null && <span className="dep-tab-count">{tab.count}</span>}
                       </button>
                     ))}
@@ -1018,8 +1026,8 @@ const DataExportPage = () => {
                       <table className="dep-table">
                         <thead>
                           <tr>
-                            <th>Group Attribute</th>
-                            <th>Value</th>
+                            <th>{t('Group Attribute')}</th>
+                            <th>{t('Value')}</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1028,7 +1036,7 @@ const DataExportPage = () => {
                             []
                           ).map(([attr, val], i) => (
                             <tr key={i}>
-                              <td><strong>{attr}</strong></td>
+                              <td><strong>{t(attr)}</strong></td>
                               <td>{typeof val === 'number' && attr.includes('(INR)') ? fmtINR(val) : String(val)}</td>
                             </tr>
                           ))}
@@ -1038,18 +1046,18 @@ const DataExportPage = () => {
 
                     {activeGroupTab === 'members' && (
                       previewTabRows.members.length === 0 ? (
-                        <div className="dep-empty-box">No enrolled members match your search.</div>
+                        <div className="dep-empty-box">{t('No enrolled members match your search.')}</div>
                       ) : (
                         <table className="dep-table">
                           <thead>
                             <tr>
-                              <th>Member</th>
-                              <th>Phone</th>
-                              <th>Status</th>
-                              <th>Auction Won</th>
-                              <th>Paid / Due</th>
-                              <th>Total Paid</th>
-                              <th>Outstanding</th>
+                              <th>{t('Member')}</th>
+                              <th>{t('Phone')}</th>
+                              <th>{t('Status')}</th>
+                              <th>{t('Auction Won')}</th>
+                              <th>{t('Paid / Due')}</th>
+                              <th>{t('Total Paid')}</th>
+                              <th>{t('Outstanding')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1062,17 +1070,17 @@ const DataExportPage = () => {
                                 <td className="dep-num">{m.phone || '—'}</td>
                                 <td>
                                   <span className={`dep-status-pill ${m.accountStatus === 'Blocked' ? 'status-overdue' : ''}`}>
-                                    {m.accountStatus}
+                                    {t(m.accountStatus)}
                                   </span>
                                 </td>
                                 <td>
                                   {m.hasWonAuction ? (
-                                    <span className="dep-status-pill">Won {fmtINR(m.totalPrizeTaken)}</span>
+                                    <span className="dep-status-pill">{t('Won {amount}', { amount: fmtINR(m.totalPrizeTaken) })}</span>
                                   ) : (
-                                    <span className="dep-muted-pill">Not Yet</span>
+                                    <span className="dep-muted-pill">{t('Not Yet')}</span>
                                   )}
                                 </td>
-                                <td className="dep-num">{m.paidMonthsCount} paid / {m.pendingMonthsCount + m.overdueMonthsCount} due</td>
+                                <td className="dep-num">{t('{paid} paid / {due} due', { paid: m.paidMonthsCount, due: m.pendingMonthsCount + m.overdueMonthsCount })}</td>
                                 <td className="dep-num"><strong style={{ color: '#059669' }}>{fmtINR(m.totalPaid)}</strong></td>
                                 <td className="dep-num"><strong style={{ color: m.totalOutstanding > 0 ? '#dc2626' : '#64748b' }}>{fmtINR(m.totalOutstanding)}</strong></td>
                               </tr>
@@ -1084,19 +1092,19 @@ const DataExportPage = () => {
 
                     {activeGroupTab === 'cycles' && (
                       previewTabRows.cycles.length === 0 ? (
-                        <div className="dep-empty-box">No monthly cycle records for this range.</div>
+                        <div className="dep-empty-box">{t('No monthly cycle records for this range.')}</div>
                       ) : (
                         <table className="dep-table">
                           <thead>
                             <tr>
                               <th>#</th>
-                              <th>Month</th>
-                              <th>Installment</th>
-                              <th>Discount</th>
-                              <th>Commission</th>
-                              <th>Net Payable</th>
-                              <th>Auction Winner</th>
-                              <th>Collected / Pending</th>
+                              <th>{t('Month')}</th>
+                              <th>{t('Installment')}</th>
+                              <th>{t('Discount')}</th>
+                              <th>{t('Commission')}</th>
+                              <th>{t('Net Payable')}</th>
+                              <th>{t('Auction Winner')}</th>
+                              <th>{t('Collected / Pending')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1123,18 +1131,18 @@ const DataExportPage = () => {
 
                     {activeGroupTab === 'auctions' && (
                       previewTabRows.auctions.length === 0 ? (
-                        <div className="dep-empty-box">No auctions recorded for this group yet.</div>
+                        <div className="dep-empty-box">{t('No auctions recorded for this group yet.')}</div>
                       ) : (
                         <table className="dep-table">
                           <thead>
                             <tr>
-                              <th>Cycle</th>
-                              <th>Period</th>
-                              <th>Winner Name</th>
-                              <th>Phone</th>
-                              <th>Amount Taken</th>
-                              <th>Auction Date</th>
-                              <th>Type</th>
+                              <th>{t('Cycle')}</th>
+                              <th>{t('Period')}</th>
+                              <th>{t('Winner Name')}</th>
+                              <th>{t('Phone')}</th>
+                              <th>{t('Amount Taken')}</th>
+                              <th>{t('Auction Date')}</th>
+                              <th>{t('Type')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1146,7 +1154,7 @@ const DataExportPage = () => {
                                 <td>{a.winnerPhone || '—'}</td>
                                 <td><strong style={{ color: '#2563eb' }}>{fmtINR(a.amountTaken)}</strong></td>
                                 <td>{a.auctionDate || '—'}</td>
-                                <td><span className="dep-muted-pill">{a.auctionType}</span></td>
+                                <td><span className="dep-muted-pill">{t(a.auctionType)}</span></td>
                               </tr>
                             ))}
                           </tbody>
@@ -1156,18 +1164,18 @@ const DataExportPage = () => {
 
                     {activeGroupTab === 'payments' && (
                       previewTabRows.payments.length === 0 ? (
-                        <div className="dep-empty-box">No payment records match the selected filters.</div>
+                        <div className="dep-empty-box">{t('No payment records match the selected filters.')}</div>
                       ) : (
                         <table className="dep-table">
                           <thead>
                             <tr>
-                              <th>Month</th>
-                              <th>Member</th>
-                              <th>Amount</th>
-                              <th>Status</th>
-                              <th>Method</th>
-                              <th>Receipt #</th>
-                              <th>Paid Date</th>
+                              <th>{t('Month')}</th>
+                              <th>{t('Member')}</th>
+                              <th>{t('Amount')}</th>
+                              <th>{t('Status')}</th>
+                              <th>{t('Method')}</th>
+                              <th>{t('Receipt #')}</th>
+                              <th>{t('Paid Date')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1181,10 +1189,10 @@ const DataExportPage = () => {
                                 <td><strong>{fmtINR(p.amount)}</strong></td>
                                 <td>
                                   <span className={`dep-status-pill status-${p.status}`}>
-                                    {p.status.toUpperCase()}
+                                    {t(p.status.toUpperCase())}
                                   </span>
                                 </td>
-                                <td>{p.paymentMethod || '—'}</td>
+                                <td>{p.paymentMethod ? t(p.paymentMethod) : '—'}</td>
                                 <td><code>{p.receiptNumber || '—'}</code></td>
                                 <td>{p.paidDate || '—'}</td>
                               </tr>
@@ -1196,16 +1204,16 @@ const DataExportPage = () => {
 
                     {activeGroupTab === 'matrix' && (
                       previewTabRows.members.length === 0 || previewTabRows.cycles.length === 0 ? (
-                        <div className="dep-empty-box">Need both members and cycle periods to render the payment matrix.</div>
+                        <div className="dep-empty-box">{t('Need both members and cycle periods to render the payment matrix.')}</div>
                       ) : (
                         <table className="dep-table dep-matrix-table">
                           <thead>
                             <tr>
-                              <th>Member</th>
+                              <th>{t('Member')}</th>
                               {previewTabRows.cycles.map((c) => (
                                 <th key={c.collectionPeriod}>{c.monthName}</th>
                               ))}
-                              <th>Paid Total</th>
+                              <th>{t('Paid Total')}</th>
                             </tr>
                           </thead>
                           <tbody>
@@ -1221,7 +1229,7 @@ const DataExportPage = () => {
                                   return (
                                     <td key={c.collectionPeriod}>
                                       <span className={`dep-status-pill status-${p.status}`}>
-                                        {p.status === 'paid' ? fmtINR(p.amount) : p.status.toUpperCase()}
+                                        {p.status === 'paid' ? fmtINR(p.amount) : t(p.status.toUpperCase())}
                                       </span>
                                     </td>
                                   );
@@ -1242,11 +1250,14 @@ const DataExportPage = () => {
             <>
               <div className="dep-preview-header">
                 <div>
-                  <h2 className="dep-card-title" style={{ margin: 0 }}>2. Live Record Preview</h2>
+                  <h2 className="dep-card-title" style={{ margin: 0 }}>{t('2. Live Record Preview')}</h2>
                   <p className="dep-preview-desc">
                     {selectionMode === 'specific'
-                      ? 'Check items to include in this custom bundle'
-                      : `Showing ${currentDirectoryList.length} matching records across ${activeColDefs.length} selected columns`}
+                      ? t('Check items to include in this custom bundle')
+                      : t('Showing {count} matching records across {cols} selected columns', {
+                          count: currentDirectoryList.length,
+                          cols: activeColDefs.length,
+                        })}
                   </p>
                 </div>
 
@@ -1254,7 +1265,7 @@ const DataExportPage = () => {
                   <Search size={14} color="#94a3b8" />
                   <input
                     type="text"
-                    placeholder={`Search ${exportType}...`}
+                    placeholder={exportType === 'users' ? t('Search users...') : t('Search groups...')}
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                     className="dep-search-input"
@@ -1264,7 +1275,7 @@ const DataExportPage = () => {
                       type="button"
                       className="dep-search-clear"
                       onClick={() => setSearch('')}
-                      title="Clear search"
+                      title={t('Clear search')}
                     >
                       <X size={13} />
                     </button>
@@ -1274,13 +1285,13 @@ const DataExportPage = () => {
 
               {selectionMode === 'specific' && (
                 <div className="dep-selection-bar">
-                  <span>{selectedIds.size} of {currentDirectoryList.length} items selected</span>
+                  <span>{t('{selected} of {total} items selected', { selected: selectedIds.size, total: currentDirectoryList.length })}</span>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button type="button" className="dep-select-all-btn" onClick={selectAllFiltered}>
-                      Select Filtered
+                      {t('Select Filtered')}
                     </button>
                     <button type="button" className="dep-clear-btn" onClick={clearSelection}>
-                      Clear All
+                      {t('Clear All')}
                     </button>
                   </div>
                 </div>
@@ -1290,19 +1301,19 @@ const DataExportPage = () => {
                 {loading ? (
                   <div className="dep-empty-box">
                     <Loader2 size={32} color="#2563eb" className="spin-anim" style={{ margin: '0 auto 12px' }} />
-                    <p style={{ margin: 0, fontWeight: 600 }}>Loading dataset records...</p>
+                    <p style={{ margin: 0, fontWeight: 600 }}>{t('Loading dataset records...')}</p>
                   </div>
                 ) : currentDirectoryList.length === 0 ? (
                   <div className="dep-empty-box">
-                    <p style={{ margin: 0, fontSize: 14 }}>No matching records found.</p>
+                    <p style={{ margin: 0, fontSize: 14 }}>{t('No matching records found.')}</p>
                   </div>
                 ) : (
                   <table className="dep-table">
                     <thead>
                       <tr>
-                        {selectionMode === 'specific' && <th style={{ width: 40 }}>Pick</th>}
+                        {selectionMode === 'specific' && <th style={{ width: 40 }}>{t('Pick')}</th>}
                         {activeColDefs.map((col) => (
-                          <th key={col.key}>{col.label}</th>
+                          <th key={col.key}>{t(col.label)}</th>
                         ))}
                       </tr>
                     </thead>
@@ -1334,7 +1345,7 @@ const DataExportPage = () => {
                                 return (
                                   <td key={col.key}>
                                     <span className={`dep-status-pill ${isNeg ? 'status-overdue' : ''}`}>
-                                      {rawVal}
+                                      {t(rawVal)}
                                     </span>
                                   </td>
                                 );

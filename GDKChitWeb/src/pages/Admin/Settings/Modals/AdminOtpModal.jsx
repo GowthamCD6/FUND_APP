@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { makeRequest, safeJson } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   KeyRound,
   X,
@@ -15,6 +16,7 @@ import {
 import './AdminModals.css';
 
 const AdminOtpModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState(null);
@@ -56,11 +58,11 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
               <KeyRound size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Subscriber Authorization OTPs</h2>
-              <p className="adm-modal-subtitle">Live monitor for subscriber verification requests and two-factor codes</p>
+              <h2 className="adm-modal-title">{t('Subscriber Authorization OTPs')}</h2>
+              <p className="adm-modal-subtitle">{t('Live monitor for subscriber verification requests and two-factor codes')}</p>
             </div>
           </div>
-          <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={18} />
           </button>
         </div>
@@ -68,7 +70,7 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
         <div className="adm-modal-body">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
             <span style={{ fontSize: 13, color: '#64748b', fontWeight: 600 }}>
-              Recent Requests ({requests.length})
+              {t('Recent Requests ({count})', { count: requests.length })}
             </span>
             <button
               type="button"
@@ -87,14 +89,14 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
               }}
             >
               <RefreshCw size={13} className={loading ? 'adm-spinner' : ''} />
-              Refresh Feed
+              {t('Refresh Feed')}
             </button>
           </div>
 
           {loading ? (
             <div style={{ padding: '40px 0', textAlign: 'center', color: '#64748b' }}>
               <Loader2 size={24} className="adm-spinner" style={{ margin: '0 auto 8px' }} />
-              <p style={{ margin: 0, fontSize: 13 }}>Loading OTP logs...</p>
+              <p style={{ margin: 0, fontSize: 13 }}>{t('Loading OTP logs...')}</p>
             </div>
           ) : requests.length === 0 ? (
             <div style={{
@@ -105,9 +107,9 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
               borderRadius: 10
             }}>
               <Inbox size={32} color="#94a3b8" style={{ margin: '0 auto 8px' }} />
-              <h4 style={{ margin: 0, fontSize: 14, color: '#334155' }}>No Active OTP Requests</h4>
+              <h4 style={{ margin: 0, fontSize: 14, color: '#334155' }}>{t('No Active OTP Requests')}</h4>
               <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>
-                All user authorization requests have been authenticated.
+                {t('All user authorization requests have been authenticated.')}
               </p>
             </div>
           ) : (
@@ -138,12 +140,12 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
                       fontWeight: 700,
                       fontSize: 13
                     }}>
-                      OTP
+                      {t('OTP')}
                     </div>
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 14, fontWeight: 700, color: '#1e293b' }}>
-                          {req.phone || 'Subscriber'}
+                          {req.phone || t('Subscriber')}
                         </span>
                         <span style={{
                           fontSize: 11,
@@ -152,11 +154,11 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
                           padding: '1px 6px',
                           borderRadius: 4
                         }}>
-                          {req.action || 'Verification'}
+                          {t(req.action || 'Verification')}
                         </span>
                       </div>
                       <span style={{ fontSize: 11, color: '#94a3b8', display: 'block', marginTop: 2 }}>
-                        Created: {new Date(req.createdAt || req.created_at || Date.now()).toLocaleTimeString()}
+                        {t('Created: {time}', { time: new Date(req.createdAt || req.created_at || Date.now()).toLocaleTimeString() })}
                       </span>
                     </div>
                   </div>
@@ -193,7 +195,7 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
                       }}
                     >
                       {copiedId === req.id ? <Check size={12} color="#16a34a" /> : <Copy size={12} />}
-                      {copiedId === req.id ? 'Copied' : 'Copy'}
+                      {copiedId === req.id ? t('Copied') : t('Copy')}
                     </button>
                   </div>
                 </div>
@@ -204,7 +206,7 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
 
         <div className="adm-modal-footer">
           <button className="adm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
-            Done
+            {t('Done')}
           </button>
         </div>
       </div>

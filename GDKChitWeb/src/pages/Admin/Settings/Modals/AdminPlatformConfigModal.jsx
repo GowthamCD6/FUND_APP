@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { makeRequest, safeJson } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   Sliders,
   X,
@@ -14,6 +15,7 @@ import {
 import './AdminModals.css';
 
 const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [form, setForm] = useState({
     companyName: 'DK Chit Funds',
     tagline: 'Trusted Community Chit & Reverse Auction Platform',
@@ -42,13 +44,13 @@ const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
           setForm(prev => ({ ...prev, ...data.data }));
         }
       } catch (e) {
-        setErrorMsg('Failed to load platform settings.');
+        setErrorMsg(t('Failed to load platform settings.'));
       } finally {
         setLoading(false);
       }
     };
     loadConfig();
-  }, [isOpen]);
+  }, [isOpen, t]);
 
   const handleSave = async (e) => {
     e.preventDefault();
@@ -62,16 +64,16 @@ const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
       });
       const data = await safeJson(res);
       if (res.ok && data.success) {
-        setSuccessMsg('Platform customization saved successfully!');
+        setSuccessMsg(t('Platform customization saved successfully!'));
         setTimeout(() => {
           setSuccessMsg('');
           onClose();
         }, 1200);
       } else {
-        setErrorMsg(data.message || 'Failed to save settings.');
+        setErrorMsg(data.message || t('Failed to save settings.'));
       }
     } catch (err) {
-      setErrorMsg('Network error while saving settings.');
+      setErrorMsg(t('Network error while saving settings.'));
     } finally {
       setSaving(false);
     }
@@ -88,11 +90,11 @@ const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
               <Sliders size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Platform Governance & Customization</h2>
-              <p className="adm-modal-subtitle">Admin privilege controls for branding, billing cycles & feature toggles</p>
+              <h2 className="adm-modal-title">{t('Platform Governance & Customization')}</h2>
+              <p className="adm-modal-subtitle">{t('Admin privilege controls for branding, billing cycles & feature toggles')}</p>
             </div>
           </div>
-          <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={18} />
           </button>
         </div>
@@ -119,7 +121,7 @@ const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div>
                     <label className="adm-form-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Building2 size={13} /> Organization Name
+                      <Building2 size={13} /> {t('Organization Name')}
                     </label>
                     <input
                       type="text"
@@ -129,7 +131,7 @@ const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
                     />
                   </div>
                   <div>
-                    <label className="adm-form-label">Receipt Number Prefix</label>
+                    <label className="adm-form-label">{t('Receipt Number Prefix')}</label>
                     <input
                       type="text"
                       className="adm-form-input"
@@ -140,7 +142,7 @@ const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
                 </div>
 
                 <div>
-                  <label className="adm-form-label">Portal Tagline</label>
+                  <label className="adm-form-label">{t('Portal Tagline')}</label>
                   <input
                     type="text"
                     className="adm-form-input"
@@ -152,7 +154,7 @@ const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                   <div>
                     <label className="adm-form-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Calendar size={13} /> Default Monthly Due Day
+                      <Calendar size={13} /> {t('Default Monthly Due Day')}
                     </label>
                     <input
                       type="number"
@@ -165,7 +167,7 @@ const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
                   </div>
                   <div>
                     <label className="adm-form-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Percent size={13} /> Late Penalty Rate (%)
+                      <Percent size={13} /> {t('Late Penalty Rate (%)')}
                     </label>
                     <input
                       type="number"
@@ -181,13 +183,13 @@ const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
 
                 <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ fontSize: 12, fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <ShieldCheck size={14} color="#059669" /> Feature Permissions & Toggles
+                    <ShieldCheck size={14} color="#059669" /> {t('Feature Permissions & Toggles')}
                   </div>
                   {[
-                    { key: 'allowPartialPayments', label: 'Allow custom / partial installment collections in Reports & Defaulters' },
-                    { key: 'enableLiveBetting', label: 'Enable Live Reverse Betting Auctions' },
-                    { key: 'enableRandomDraw', label: 'Enable Live Random Draw & Admin Privilege Mode' },
-                    { key: 'enableUserSelfJoin', label: 'Allow subscribers to browse & join open Chit Groups' },
+                    { key: 'allowPartialPayments', label: t('Allow custom / partial installment collections in Reports & Defaulters') },
+                    { key: 'enableLiveBetting', label: t('Enable Live Reverse Betting Auctions') },
+                    { key: 'enableRandomDraw', label: t('Enable Live Random Draw & Admin Privilege Mode') },
+                    { key: 'enableUserSelfJoin', label: t('Allow subscribers to browse & join open Chit Groups') },
                   ].map(item => (
                     <label key={item.key} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: '#1e293b', cursor: 'pointer' }}>
                       <input
@@ -205,11 +207,11 @@ const AdminPlatformConfigModal = ({ isOpen, onClose }) => {
 
           <div className="adm-modal-footer">
             <button type="button" className="adm-btn-secondary" onClick={onClose} disabled={saving}>
-              Cancel
+              {t('Cancel')}
             </button>
             <button type="submit" className="adm-btn-primary" disabled={saving || loading}>
               {saving ? <Loader2 size={15} className="spin-anim" /> : <Check size={15} />}
-              <span>{saving ? 'Saving...' : 'Save Configuration'}</span>
+              <span>{saving ? t('Saving...') : t('Save Configuration')}</span>
             </button>
           </div>
         </form>

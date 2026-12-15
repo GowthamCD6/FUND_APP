@@ -22,10 +22,12 @@ import {
   Loader2
 } from 'lucide-react';
 import { makeRequest, safeJson } from '../../../../api/apiClient';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import './DeviceRevocationPage.css';
 
 const DeviceRevocationPage = () => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
 
   // State
   const [users, setUsers] = useState([]);
@@ -42,7 +44,7 @@ const DeviceRevocationPage = () => {
 
   // Revoke Modal State
   const [selectedUser, setSelectedUser] = useState(null);
-  const [revokeReason, setRevokeReason] = useState('Subscriber requested device transfer to a new phone');
+  const [revokeReason, setRevokeReason] = useState(() => t('Subscriber requested device transfer to a new phone'));
   const [revoking, setRevoking] = useState(false);
   const [successBanner, setSuccessBanner] = useState('');
 
@@ -108,25 +110,25 @@ const DeviceRevocationPage = () => {
         method: 'POST',
         body: JSON.stringify({
           userId: selectedUser.id,
-          reason: revokeReason.trim() || 'Admin revoked device session for new device login'
+          reason: revokeReason.trim() || t('Admin revoked device session for new device login')
         })
       });
 
       const data = await safeJson(res);
       if (!data.success) {
-        throw new Error(data.message || 'Revocation failed');
+        throw new Error(data.message || t('Revocation failed'));
       }
 
-      setSuccessBanner(data.message || `Device session revoked for ${selectedUser.name}!`);
+      setSuccessBanner(data.message || t('Device session revoked for {name}!', { name: selectedUser.name }));
       setTimeout(() => setSuccessBanner(''), 4500);
 
       // Close modal and refresh list
       setSelectedUser(null);
-      setRevokeReason('Subscriber requested device transfer to a new phone');
+      setRevokeReason(t('Subscriber requested device transfer to a new phone'));
       await fetchBindings(true);
     } catch (err) {
       console.error('Failed to revoke device:', err);
-      alert(err.message || 'Error occurred while revoking device binding.');
+      alert(err.message || t('Error occurred while revoking device binding.'));
     } finally {
       setRevoking(false);
     }
@@ -165,7 +167,7 @@ const DeviceRevocationPage = () => {
     if (!dateStr) return '—';
     try {
       const d = new Date(dateStr);
-      return d.toLocaleDateString('en-IN', {
+      return d.toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN', {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
@@ -186,12 +188,12 @@ const DeviceRevocationPage = () => {
             type="button"
             className="drp-back-btn"
             onClick={() => navigate('/admin/admintool')}
-            title="Back to Admin Tools"
+            title={t('Back to Admin Tools')}
           >
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="drp-title">Device Access & Session Revocation</h1>
+            <h1 className="drp-title">{t('Device Access & Session Revocation')}</h1>
           </div>
         </div>
 
@@ -202,7 +204,7 @@ const DeviceRevocationPage = () => {
             onClick={handleOpenLogs}
           >
             <History size={16} />
-            <span>Audit Trail</span>
+            <span>{t('Audit Trail')}</span>
           </button>
 
           <button
@@ -212,7 +214,7 @@ const DeviceRevocationPage = () => {
             disabled={refreshing}
           >
             <RotateCcw size={16} className={refreshing ? 'drp-spin' : ''} />
-            <span>{refreshing ? 'Syncing...' : 'Refresh'}</span>
+            <span>{refreshing ? t('Syncing...') : t('Refresh')}</span>
           </button>
         </div>
       </div>
@@ -232,7 +234,7 @@ const DeviceRevocationPage = () => {
             <User size={20} />
           </div>
           <div>
-            <span className="drp-metric-label">Total Subscribers</span>
+            <span className="drp-metric-label">{t('Total Subscribers')}</span>
             <span className="drp-metric-value">{stats.totalUsers}</span>
           </div>
         </div>
@@ -242,7 +244,7 @@ const DeviceRevocationPage = () => {
             <Lock size={20} />
           </div>
           <div>
-            <span className="drp-metric-label">Locked to 1 Device</span>
+            <span className="drp-metric-label">{t('Locked to 1 Device')}</span>
             <span className="drp-metric-value highlight">{stats.boundCount}</span>
           </div>
         </div>
@@ -252,7 +254,7 @@ const DeviceRevocationPage = () => {
             <Unlock size={20} />
           </div>
           <div>
-            <span className="drp-metric-label">Unbound / Fresh Logins</span>
+            <span className="drp-metric-label">{t('Unbound / Fresh Logins')}</span>
             <span className="drp-metric-value">{stats.unboundCount}</span>
           </div>
         </div>
@@ -262,7 +264,7 @@ const DeviceRevocationPage = () => {
             <ShieldAlert size={20} />
           </div>
           <div>
-            <span className="drp-metric-label">Revocations Cleared</span>
+            <span className="drp-metric-label">{t('Revocations Cleared')}</span>
             <span className="drp-metric-value alert">{stats.revokedCount}</span>
           </div>
         </div>
@@ -274,7 +276,7 @@ const DeviceRevocationPage = () => {
           <Search size={16} color="#64748b" />
           <input
             type="text"
-            placeholder="Search subscriber by name, phone, or device ID..."
+            placeholder={t('Search subscriber by name, phone, or device ID...')}
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="drp-search-input"
@@ -292,28 +294,28 @@ const DeviceRevocationPage = () => {
             className={`drp-tab ${statusFilter === 'ALL' ? 'active' : ''}`}
             onClick={() => setStatusFilter('ALL')}
           >
-            All ({users.filter(u => u.role !== 'Admin').length})
+            {t('All ({count})', { count: users.filter(u => u.role !== 'Admin').length })}
           </button>
           <button
             type="button"
             className={`drp-tab ${statusFilter === 'BOUND' ? 'active' : ''}`}
             onClick={() => setStatusFilter('BOUND')}
           >
-            Bound to Device ({stats.boundCount})
+            {t('Bound to Device ({count})', { count: stats.boundCount })}
           </button>
           <button
             type="button"
             className={`drp-tab ${statusFilter === 'UNBOUND' ? 'active' : ''}`}
             onClick={() => setStatusFilter('UNBOUND')}
           >
-            Unbound ({stats.unboundCount})
+            {t('Unbound ({count})', { count: stats.unboundCount })}
           </button>
           <button
             type="button"
             className={`drp-tab ${statusFilter === 'REVOKED' ? 'active' : ''}`}
             onClick={() => setStatusFilter('REVOKED')}
           >
-            Revoked ({stats.revokedCount})
+            {t('Revoked ({count})', { count: stats.revokedCount })}
           </button>
         </div>
       </div>
@@ -323,25 +325,25 @@ const DeviceRevocationPage = () => {
         {loading ? (
           <div className="drp-loading-state">
             <Loader2 size={32} className="drp-spin" color="#1b3322" />
-            <span>Loading device binding registry from database...</span>
+            <span>{t('Loading device binding registry from database...')}</span>
           </div>
         ) : filteredUsers.length === 0 ? (
           <div className="drp-empty-state">
             <Smartphone size={40} color="#94a3b8" />
-            <h3>No subscriber records found</h3>
-            <p>Try refining your search keyword or clearing active status filters.</p>
+            <h3>{t('No subscriber records found')}</h3>
+            <p>{t('Try refining your search keyword or clearing active status filters.')}</p>
           </div>
         ) : (
           <div className="drp-table-responsive">
             <table className="drp-table">
               <thead>
                 <tr>
-                  <th>Subscriber</th>
-                  <th>Registered Hardware</th>
-                  <th>Device Status</th>
-                  <th>Bound Date</th>
-                  <th>Last Active</th>
-                  <th style={{ textAlign: 'right' }}>Security Action</th>
+                  <th>{t('Subscriber')}</th>
+                  <th>{t('Registered Hardware')}</th>
+                  <th>{t('Device Status')}</th>
+                  <th>{t('Bound Date')}</th>
+                  <th>{t('Last Active')}</th>
+                  <th style={{ textAlign: 'right' }}>{t('Security Action')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -375,20 +377,20 @@ const DeviceRevocationPage = () => {
                             </div>
                             <div>
                               <div className="drp-device-name">
-                                {u.device_name || (u.device_platform ? `${u.device_platform} Device` : 'Mobile Phone')}
+                                {u.device_name || (u.device_platform ? t('{platform} Device', { platform: u.device_platform }) : t('Mobile Phone'))}
                               </div>
                               <div className="drp-device-id" title={u.bound_device_id}>
-                                ID: {u.bound_device_id.length > 18 ? `${u.bound_device_id.substring(0, 18)}...` : u.bound_device_id}
+                                {t('ID: {id}', { id: u.bound_device_id.length > 18 ? `${u.bound_device_id.substring(0, 18)}...` : u.bound_device_id })}
                               </div>
                             </div>
                           </div>
                         ) : isRevoked ? (
                           <div className="drp-device-revoked-note">
                             <AlertTriangle size={14} color="#d32f2f" />
-                            <span>Session revoked — Pending new device login</span>
+                            <span>{t('Session revoked — Pending new device login')}</span>
                           </div>
                         ) : (
-                          <span className="drp-device-empty">No device registered yet</span>
+                          <span className="drp-device-empty">{t('No device registered yet')}</span>
                         )}
                       </td>
 
@@ -396,17 +398,17 @@ const DeviceRevocationPage = () => {
                         {isBound ? (
                           <span className="drp-badge badge-bound">
                             <span className="drp-badge-dot dot-green"></span>
-                            Locked to Device
+                            {t('Locked to Device')}
                           </span>
                         ) : isRevoked ? (
                           <span className="drp-badge badge-revoked">
                             <span className="drp-badge-dot dot-red"></span>
-                            Session Revoked
+                            {t('Session Revoked')}
                           </span>
                         ) : (
                           <span className="drp-badge badge-unbound">
                             <span className="drp-badge-dot dot-gray"></span>
-                            Unbound
+                            {t('Unbound')}
                           </span>
                         )}
                       </td>
@@ -425,15 +427,15 @@ const DeviceRevocationPage = () => {
                             type="button"
                             className="drp-revoke-btn"
                             onClick={() => setSelectedUser(u)}
-                            title="Revoke device session to allow login on a new phone"
+                            title={t('Revoke device session to allow login on a new phone')}
                           >
                             <ShieldAlert size={14} />
-                            <span>Revoke Device</span>
+                            <span>{t('Revoke Device')}</span>
                           </button>
                         ) : (
                           <span className="drp-clear-ready">
                             <Check size={14} color="#2e7d32" />
-                            <span>Cleared for New Login</span>
+                            <span>{t('Cleared for New Login')}</span>
                           </span>
                         )}
                       </td>
@@ -455,9 +457,9 @@ const DeviceRevocationPage = () => {
                 <ShieldAlert size={22} color="#d32f2f" />
               </div>
               <div>
-                <h3 className="drp-modal-title">Revoke Device Session?</h3>
+                <h3 className="drp-modal-title">{t('Revoke Device Session?')}</h3>
                 <p className="drp-modal-subtitle">
-                  Clears the hardware lock for {selectedUser.name} ({selectedUser.phone})
+                  {t('Clears the hardware lock for {name} ({phone})', { name: selectedUser.name, phone: selectedUser.phone })}
                 </p>
               </div>
               <button
@@ -473,22 +475,23 @@ const DeviceRevocationPage = () => {
               <div className="drp-notice-box">
                 <AlertTriangle size={18} color="#d32f2f" style={{ flexShrink: 0, marginTop: 2 }} />
                 <div>
-                  <strong>Important Security Action:</strong>
+                  <strong>{t('Important Security Action:')}</strong>
                   <p>
-                    Revoking will immediately unlink <strong>{selectedUser.device_name || 'Current Registered Device'}</strong> and terminate all active sessions.
-                    The subscriber will be immediately authorized to log in from their new phone.
+                    {t('Revoking will immediately unlink {device} and terminate all active sessions. The subscriber will be immediately authorized to log in from their new phone.', {
+                      device: selectedUser.device_name || t('Current Registered Device')
+                    })}
                   </p>
                 </div>
               </div>
 
               <div className="drp-field">
-                <label className="drp-field-label">Reason for Device Revocation (Audit Trail)</label>
+                <label className="drp-field-label">{t('Reason for Device Revocation (Audit Trail)')}</label>
                 <textarea
                   rows={3}
                   className="drp-textarea"
                   value={revokeReason}
                   onChange={e => setRevokeReason(e.target.value)}
-                  placeholder="e.g. Subscriber purchased a new phone, old device lost or formatted..."
+                  placeholder={t('e.g. Subscriber purchased a new phone, old device lost or formatted...')}
                 />
               </div>
             </div>
@@ -500,7 +503,7 @@ const DeviceRevocationPage = () => {
                 onClick={() => setSelectedUser(null)}
                 disabled={revoking}
               >
-                Cancel
+                {t('Cancel')}
               </button>
               <button
                 type="button"
@@ -509,7 +512,7 @@ const DeviceRevocationPage = () => {
                 disabled={revoking}
               >
                 {revoking ? <Loader2 size={16} className="drp-spin" /> : <ShieldAlert size={16} />}
-                <span>{revoking ? 'Revoking Session...' : 'Confirm & Clear Device Lock'}</span>
+                <span>{revoking ? t('Revoking Session...') : t('Confirm & Clear Device Lock')}</span>
               </button>
             </div>
           </div>
@@ -525,9 +528,9 @@ const DeviceRevocationPage = () => {
                 <History size={22} />
               </div>
               <div>
-                <h3 className="drp-modal-title">Device Revocation Audit Trail</h3>
+                <h3 className="drp-modal-title">{t('Device Revocation Audit Trail')}</h3>
                 <p className="drp-modal-subtitle">
-                  Chronological history of all admin-authorized single-device resets
+                  {t('Chronological history of all admin-authorized single-device resets')}
                 </p>
               </div>
               <button
@@ -543,24 +546,24 @@ const DeviceRevocationPage = () => {
               {loadingLogs ? (
                 <div className="drp-loading-state">
                   <Loader2 size={28} className="drp-spin" color="#1b3322" />
-                  <span>Loading audit logs...</span>
+                  <span>{t('Loading audit logs...')}</span>
                 </div>
               ) : logs.length === 0 ? (
                 <div className="drp-empty-state">
                   <History size={36} color="#94a3b8" />
-                  <h3>No device revocations logged yet</h3>
-                  <p>When an admin revokes a subscriber's device session, the audit record will appear here.</p>
+                  <h3>{t('No device revocations logged yet')}</h3>
+                  <p>{t("When an admin revokes a subscriber's device session, the audit record will appear here.")}</p>
                 </div>
               ) : (
                 <div className="drp-table-responsive">
                   <table className="drp-table">
                     <thead>
                       <tr>
-                        <th>Date & Time</th>
-                        <th>Subscriber</th>
-                        <th>Revoked Device</th>
-                        <th>Authorized By</th>
-                        <th>Reason</th>
+                        <th>{t('Date & Time')}</th>
+                        <th>{t('Subscriber')}</th>
+                        <th>{t('Revoked Device')}</th>
+                        <th>{t('Authorized By')}</th>
+                        <th>{t('Reason')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -572,11 +575,11 @@ const DeviceRevocationPage = () => {
                             <div className="drp-user-phone">{log.subscriber_phone}</div>
                           </td>
                           <td>
-                            <span>{log.revoked_device_name || 'Previous Device'}</span>
+                            <span>{log.revoked_device_name || t('Previous Device')}</span>
                           </td>
                           <td>
                             <span className="drp-badge badge-admin">
-                              {log.admin_name || 'Administrator'}
+                              {log.admin_name || t('Administrator')}
                             </span>
                           </td>
                           <td style={{ maxWidth: 220, fontSize: 12.5, color: '#475569' }}>
@@ -596,7 +599,7 @@ const DeviceRevocationPage = () => {
                 className="drp-btn-cancel"
                 onClick={() => setShowLogsModal(false)}
               >
-                Close Audit Trail
+                {t('Close Audit Trail')}
               </button>
             </div>
           </div>

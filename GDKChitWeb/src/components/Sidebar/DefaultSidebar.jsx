@@ -470,7 +470,7 @@ const DefaultSidebar = () => {
           type="button"
           className="sidebar-mobile-close-btn"
           onClick={() => setIsMobileMenuOpen(false)}
-          aria-label="Close menu"
+          aria-label={t("Close menu")}
         >
           <X size={18} />
         </button>
@@ -502,10 +502,10 @@ const DefaultSidebar = () => {
             <ProfileAvatar user={user} size={36} className="sidebar-user-avatar" />
             <div className="sidebar-user-details">
               <span className="sidebar-user-name">
-                {user?.name || user?.username || (isAdmin ? "Admin User" : t("Member"))}
+                {user?.name || user?.username || (isAdmin ? t("Admin User") : t("Member"))}
               </span>
               <span className="sidebar-user-role">
-                {isAdmin ? "Super Administrator" : t("Active Member")}
+                {isAdmin ? t("Super Administrator") : t("Active Member")}
               </span>
             </div>
           </div>
@@ -514,7 +514,7 @@ const DefaultSidebar = () => {
               <button
                 type="button"
                 className="sidebar-action-btn"
-                title="Lock Session PIN"
+                title={t("Lock Session PIN")}
                 onClick={handleLockSession}
               >
                 <Lock size={15} />
@@ -563,15 +563,15 @@ const DefaultSidebar = () => {
               className="admin-mobile-menu-btn"
               style={{ display: isMobileMenuOpen ? 'none' : undefined }}
               onClick={() => setIsMobileMenuOpen(true)}
-              title="Open Menu"
-              aria-label="Open Navigation Menu"
+              title={t("Open Menu")}
+              aria-label={t("Open Navigation Menu")}
             >
               <Menu size={19} />
             </button>
 
             <div className="admin-breadcrumb-area">
               {subpageParent && (
-                <nav className="admin-subpage-crumb" aria-label="Breadcrumb">
+                <nav className="admin-subpage-crumb" aria-label={t("Breadcrumb")}>
                   <button
                     type="button"
                     className="admin-crumb-parent-btn"
@@ -595,7 +595,7 @@ const DefaultSidebar = () => {
                 type="button"
                 className="admin-notif-btn"
                 onClick={() => setShowNotifications(prev => !prev)}
-                title={isAdmin ? "System Alerts" : t("Notifications")}
+                title={isAdmin ? t("System Alerts") : t("Notifications")}
               >
                 <Bell size={18} />
                 {unreadCount > 0 && (
@@ -606,7 +606,7 @@ const DefaultSidebar = () => {
               {showNotifications && (
                 <div className="admin-notif-dropdown">
                   <div className="admin-notif-header">
-                    <h4>{isAdmin ? `System Alerts (${notifications.length})` : `${t('Notifications')} (${unreadCount} ${t('unread')})`}</h4>
+                    <h4>{isAdmin ? `${t('System Alerts')} (${notifications.length})` : `${t('Notifications')} (${unreadCount} ${t('unread')})`}</h4>
                     <button
                       type="button"
                       style={{ background: 'none', border: 'none', color: '#64748b', cursor: 'pointer', padding: 2 }}
@@ -620,7 +620,7 @@ const DefaultSidebar = () => {
                     {notifications.length === 0 ? (
                       <div className="admin-notif-empty">
                         <CheckCircle2 size={24} color="#10b981" style={{ marginBottom: 8 }} />
-                        <div>{isAdmin ? "All chit cycles and payments are in order!" : t("You have no notifications. All caught up!")}</div>
+                        <div>{isAdmin ? t("All chit cycles and payments are in order!") : t("You have no notifications. All caught up!")}</div>
                       </div>
                     ) : (
                       notifications.slice(0, 8).map((notif, idx) => {
@@ -677,7 +677,7 @@ const DefaultSidebar = () => {
                         navigate(isAdmin ? '/admin/dashboard' : '/user/notifications');
                       }}
                     >
-                      {isAdmin ? 'View Admin Dashboard' : t('View All Notifications')} &rarr;
+                      {isAdmin ? t('View Admin Dashboard') : t('View All Notifications')} &rarr;
                     </button>
                   </div>
                 </div>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   Lock,
   X,
@@ -11,6 +12,7 @@ import {
 import './AdminModals.css';
 
 const AdminSecurityModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [lockEnabled, setLockEnabled] = useState(false);
   const [currentPin, setCurrentPin] = useState('1234');
   const [newPin, setNewPin] = useState('');
@@ -33,17 +35,17 @@ const AdminSecurityModal = ({ isOpen, onClose }) => {
     const next = !lockEnabled;
     setLockEnabled(next);
     localStorage.setItem('webPasscodeEnabled', String(next));
-    setMsg({ text: `Web lock ${next ? 'enabled' : 'disabled'}.`, isError: false });
+    setMsg({ text: next ? t('Web lock enabled.') : t('Web lock disabled.'), isError: false });
   };
 
   const handleChangePin = (e) => {
     e.preventDefault();
     if (newPin.length !== 4 || !/^\d{4}$/.test(newPin)) {
-      setMsg({ text: 'PIN must be exactly 4 numeric digits.', isError: true });
+      setMsg({ text: t('PIN must be exactly 4 numeric digits.'), isError: true });
       return;
     }
     if (newPin !== confirmPin) {
-      setMsg({ text: 'New PIN and confirm PIN do not match.', isError: true });
+      setMsg({ text: t('New PIN and confirm PIN do not match.'), isError: true });
       return;
     }
 
@@ -53,7 +55,7 @@ const AdminSecurityModal = ({ isOpen, onClose }) => {
     setCurrentPin(newPin);
     setNewPin('');
     setConfirmPin('');
-    setMsg({ text: 'PIN updated successfully! Active for all sessions.', isError: false });
+    setMsg({ text: t('PIN updated successfully! Active for all sessions.'), isError: false });
     setTimeout(() => {
       setMsg({ text: '', isError: false });
       onClose();
@@ -71,11 +73,11 @@ const AdminSecurityModal = ({ isOpen, onClose }) => {
               <Lock size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Security & Session Lock</h2>
-              <p className="adm-modal-subtitle">Configure 4-digit PIN lock for administrative web session</p>
+              <h2 className="adm-modal-title">{t('Security & Session Lock')}</h2>
+              <p className="adm-modal-subtitle">{t('Configure 4-digit PIN lock for administrative web session')}</p>
             </div>
           </div>
-          <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={18} />
           </button>
         </div>
@@ -101,10 +103,10 @@ const AdminSecurityModal = ({ isOpen, onClose }) => {
           }}>
             <div>
               <strong style={{ fontSize: 14, color: '#1e293b', display: 'block' }}>
-                Web Session Passcode Lock
+                {t('Web Session Passcode Lock')}
               </strong>
               <span style={{ fontSize: 12, color: '#64748b' }}>
-                Requires PIN prompt on browser startup and inactivity
+                {t('Requires PIN prompt on browser startup and inactivity')}
               </span>
             </div>
             <button
@@ -146,7 +148,7 @@ const AdminSecurityModal = ({ isOpen, onClose }) => {
             marginBottom: 16,
             fontSize: 13
           }}>
-            <span style={{ color: '#475569' }}>Active Master PIN:</span>
+            <span style={{ color: '#475569' }}>{t('Active Master PIN:')}</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <span style={{ fontFamily: 'monospace', fontWeight: 700, fontSize: 16, color: '#1e293b' }}>
                 {showPin ? currentPin : '••••'}
@@ -165,26 +167,26 @@ const AdminSecurityModal = ({ isOpen, onClose }) => {
           <form onSubmit={handleChangePin}>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 14 }}>
               <div className="adm-form-group">
-                <label className="adm-form-label">New 4-Digit PIN</label>
+                <label className="adm-form-label">{t('New 4-Digit PIN')}</label>
                 <input
                   type="password"
                   maxLength={4}
                   value={newPin}
                   onChange={e => setNewPin(e.target.value.replace(/\D/g, ''))}
-                  placeholder="e.g. 5678"
+                  placeholder={t('e.g. 5678')}
                   className="adm-form-input"
                   style={{ textAlign: 'center', letterSpacing: '0.2em', fontSize: 16 }}
                 />
               </div>
 
               <div className="adm-form-group">
-                <label className="adm-form-label">Confirm New PIN</label>
+                <label className="adm-form-label">{t('Confirm New PIN')}</label>
                 <input
                   type="password"
                   maxLength={4}
                   value={confirmPin}
                   onChange={e => setConfirmPin(e.target.value.replace(/\D/g, ''))}
-                  placeholder="e.g. 5678"
+                  placeholder={t('e.g. 5678')}
                   className="adm-form-input"
                   style={{ textAlign: 'center', letterSpacing: '0.2em', fontSize: 16 }}
                 />
@@ -197,14 +199,14 @@ const AdminSecurityModal = ({ isOpen, onClose }) => {
               disabled={newPin.length !== 4 || confirmPin.length !== 4}
               style={{ width: '100%', justifyContent: 'center' }}
             >
-              Update Security PIN
+              {t('Update Security PIN')}
             </button>
           </form>
         </div>
 
         <div className="adm-modal-footer">
           <button className="adm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
-            Done
+            {t('Done')}
           </button>
         </div>
       </div>

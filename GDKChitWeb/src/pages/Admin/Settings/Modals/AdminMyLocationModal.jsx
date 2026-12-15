@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { makeRequest, safeJson } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   MapPin,
   X,
@@ -13,6 +14,7 @@ import {
 import './AdminModals.css';
 
 const AdminMyLocationModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [currentLocation, setCurrentLocation] = useState(null);
   const [address, setAddress] = useState('');
   const [loading, setLoading] = useState(true);
@@ -60,7 +62,7 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
 
   const handleDetect = () => {
     if (!navigator.geolocation) {
-      setErrorMsg('Geolocation is not supported by your browser.');
+      setErrorMsg(t('Geolocation is not supported by your browser.'));
       return;
     }
 
@@ -98,11 +100,11 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
         }
 
         setDetecting(false);
-        setSuccessMsg('Coordinates detected! Click "Save Coordinates" to update.');
+        setSuccessMsg(t('Coordinates detected! Click "Save Coordinates" to update.'));
       },
       (err) => {
         setDetecting(false);
-        setErrorMsg('Failed to detect location: ' + err.message);
+        setErrorMsg(t('Failed to detect location: {message}', { message: err.message }));
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
@@ -110,7 +112,7 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
 
   const handleSave = async () => {
     if (!currentLocation?.latitude || !currentLocation?.longitude) {
-      setErrorMsg('Please detect your current location first.');
+      setErrorMsg(t('Please detect your current location first.'));
       return;
     }
 
@@ -135,13 +137,13 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
 
       if (data.success) {
         localStorage.setItem('admin_last_location', JSON.stringify({ ...currentLocation, address }));
-        setSuccessMsg('Admin headquarters location securely updated!');
+        setSuccessMsg(t('Admin headquarters location securely updated!'));
         setTimeout(() => setSuccessMsg(''), 4000);
       } else {
-        setErrorMsg(data.message || 'Failed to save location.');
+        setErrorMsg(data.message || t('Failed to save location.'));
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Network error saving location.');
+      setErrorMsg(err.message || t('Network error saving location.'));
     } finally {
       setSaving(false);
     }
@@ -167,11 +169,11 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
               <MapPin size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Admin Physical Location</h2>
-              <p className="adm-modal-subtitle">Register administrator headquarters coordinates for subscribers</p>
+              <h2 className="adm-modal-title">{t('Admin Physical Location')}</h2>
+              <p className="adm-modal-subtitle">{t('Register administrator headquarters coordinates for subscribers')}</p>
             </div>
           </div>
-          <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={18} />
           </button>
         </div>
@@ -194,7 +196,7 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
           {loading ? (
             <div style={{ padding: '40px 0', textAlign: 'center', color: '#64748b' }}>
               <Loader2 size={24} className="adm-spinner" style={{ margin: '0 auto 8px' }} />
-              <p style={{ margin: 0, fontSize: 13 }}>Loading location...</p>
+              <p style={{ margin: 0, fontSize: 13 }}>{t('Loading location...')}</p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -209,35 +211,35 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <Compass size={16} color="#0891b2" />
                       <span style={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>
-                        Active Office GPS
+                        {t('Active Office GPS')}
                       </span>
                     </div>
                     {currentLocation.accuracy && (
                       <span style={{ fontSize: 11, color: '#0891b2', background: '#cffafe', padding: '2px 8px', borderRadius: 10, fontWeight: 600 }}>
-                        ±{currentLocation.accuracy}m accuracy
+                        {t('±{accuracy}m accuracy', { accuracy: currentLocation.accuracy })}
                       </span>
                     )}
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
                     <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 12px' }}>
-                      <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Latitude</span>
+                      <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>{t('Latitude')}</span>
                       <strong style={{ fontSize: 13, color: '#1e293b' }}>{currentLocation.latitude.toFixed(6)}°</strong>
                     </div>
                     <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 6, padding: '8px 12px' }}>
-                      <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>Longitude</span>
+                      <span style={{ fontSize: 11, color: '#64748b', display: 'block' }}>{t('Longitude')}</span>
                       <strong style={{ fontSize: 13, color: '#1e293b' }}>{currentLocation.longitude.toFixed(6)}°</strong>
                     </div>
                   </div>
 
                   <div className="adm-form-group">
-                    <label className="adm-form-label">Headquarters / Office Address</label>
+                    <label className="adm-form-label">{t('Headquarters / Office Address')}</label>
                     <textarea
                       className="adm-form-input"
                       style={{ height: 60, resize: 'vertical' }}
                       value={address}
                       onChange={e => setAddress(e.target.value)}
-                      placeholder="e.g. Kumaran Road, Tiruppur"
+                      placeholder={t('e.g. Kumaran Road, Tiruppur')}
                     />
                   </div>
 
@@ -260,7 +262,7 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
                       }}
                     >
                       <ExternalLink size={13} />
-                      View on Google Maps
+                      {t('View on Google Maps')}
                     </button>
                   </div>
                 </div>
@@ -273,9 +275,9 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
                   borderRadius: 10
                 }}>
                   <MapPin size={32} color="#94a3b8" style={{ margin: '0 auto 8px' }} />
-                  <h4 style={{ margin: 0, fontSize: 14, color: '#334155' }}>No Location Linked</h4>
+                  <h4 style={{ margin: 0, fontSize: 14, color: '#334155' }}>{t('No Location Linked')}</h4>
                   <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>
-                    Click detect to acquire your browser coordinates.
+                    {t('Click detect to acquire your browser coordinates.')}
                   </p>
                 </div>
               )}
@@ -302,7 +304,7 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
                   }}
                 >
                   {detecting ? <Loader2 size={15} className="adm-spinner" /> : <Navigation size={15} />}
-                  {detecting ? 'Detecting GPS...' : 'Detect Browser Location'}
+                  {detecting ? t('Detecting GPS...') : t('Detect Browser Location')}
                 </button>
 
                 {currentLocation && (
@@ -314,7 +316,7 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
                     style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                   >
                     {saving ? <Loader2 size={15} className="adm-spinner" /> : <Check size={15} />}
-                    {saving ? 'Saving...' : 'Save Coordinates'}
+                    {saving ? t('Saving...') : t('Save Coordinates')}
                   </button>
                 )}
               </div>
@@ -324,7 +326,7 @@ const AdminMyLocationModal = ({ isOpen, onClose }) => {
 
         <div className="adm-modal-footer">
           <button className="adm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
-            Done
+            {t('Done')}
           </button>
         </div>
       </div>

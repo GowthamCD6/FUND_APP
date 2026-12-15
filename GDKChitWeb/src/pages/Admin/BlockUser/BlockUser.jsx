@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import { 
   Ban as RiBanLine, 
   Check as RiCheckLine, 
@@ -39,6 +40,7 @@ const BlockUserSkeleton = () => (
 
 const BlockUser = () => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('blocked'); // 'blocked' | 'all'
@@ -68,7 +70,7 @@ const BlockUser = () => {
   }, []);
 
   const handleUnblock = async (userId) => {
-    if (!window.confirm('Are you sure you want to unblock this user?')) return;
+    if (!window.confirm(t('Are you sure you want to unblock this user?'))) return;
     setUpdatingId(userId);
     try {
       const res = await makeRequest('/admin/users/unblock', {
@@ -77,14 +79,14 @@ const BlockUser = () => {
       });
       const data = await safeJson(res);
       if (data.success) {
-        alert('User has been unblocked.');
+        alert(t('User has been unblocked.'));
         fetchUsers();
       } else {
-        alert(data.message || 'Failed to unblock user');
+        alert(data.message || t('Failed to unblock user'));
       }
     } catch (err) {
       console.error('Error unblocking user:', err);
-      alert('Connection failed. Could not unblock.');
+      alert(t('Connection failed. Could not unblock.'));
     } finally {
       setUpdatingId(null);
     }
@@ -98,7 +100,7 @@ const BlockUser = () => {
 
   const confirmBlock = async () => {
     if (!blockReason.trim()) {
-      alert('Please provide a reason for blocking.');
+      alert(t('Please provide a reason for blocking.'));
       return;
     }
     setUpdatingId(selectedUser.id);
@@ -112,15 +114,15 @@ const BlockUser = () => {
       });
       const data = await safeJson(res);
       if (data.success) {
-        alert('User has been blocked.');
+        alert(t('User has been blocked.'));
         setShowBlockModal(false);
         fetchUsers();
       } else {
-        alert(data.message || 'Failed to block user');
+        alert(data.message || t('Failed to block user'));
       }
     } catch (err) {
       console.error('Error blocking user:', err);
-      alert('Connection failed. Could not block.');
+      alert(t('Connection failed. Could not block.'));
     } finally {
       setUpdatingId(null);
       setSelectedUser(null);
@@ -142,7 +144,7 @@ const BlockUser = () => {
   }, [activeTab, blockedUsers, activeUsers, searchQuery]);
 
   return (
-    <div className={`bu-page ${activeTab === 'blocked' ? 'tab-blocked' : 'tab-active'}`}>
+    <div className={`bu-page ${activeTab === 'blocked' ? 'tab-blocked' : 'tab-active'}`} lang={language === 'ta' ? 'ta' : 'en'}>
       <div className="bu-header-container">
         <div className="bu-toolbar-row">
           <div className="bu-toolbar-left">
@@ -150,7 +152,7 @@ const BlockUser = () => {
               type="button"
               className="bu-back-btn"
               onClick={() => navigate('/admin/admintool')}
-              title="Back to Admin Tools"
+              title={t('Back to Admin Tools')}
             >
               <ArrowLeft size={18} />
             </button>
@@ -164,7 +166,7 @@ const BlockUser = () => {
                   setSearchQuery('');
                 }}
               >
-                Blocked Members ({blockedUsers.length})
+                {t('Blocked Members ({count})', { count: blockedUsers.length })}
               </button>
             <button 
               className={`bu-tab-btn ${activeTab === 'all' ? 'active' : ''}`}
@@ -173,7 +175,7 @@ const BlockUser = () => {
                 setSearchQuery('');
               }}
             >
-              Active Members ({activeUsers.length})
+              {t('Active Members ({count})', { count: activeUsers.length })}
             </button>
           </div>
         </div>
@@ -185,7 +187,7 @@ const BlockUser = () => {
               <input
                 type="text"
                 className="bu-search-input"
-                placeholder="Search by name or phone..."
+                placeholder={t('Search by name or phone...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -193,7 +195,7 @@ const BlockUser = () => {
                 <button
                   className="bu-search-clear"
                   onClick={() => setSearchQuery('')}
-                  title="Clear search"
+                  title={t('Clear search')}
                 >
                   <RiCloseLine size={14} />
                 </button>
@@ -214,10 +216,10 @@ const BlockUser = () => {
               style={{ width: 220, height: 220 }} 
             />
             <h3 style={{ margin: '12px 0 6px', fontSize: '16px', fontWeight: 700, color: '#030712' }}>
-              {searchQuery ? 'No members found' : activeTab === 'blocked' ? 'No blocked members' : 'No active members'}
+              {searchQuery ? t('No members found') : activeTab === 'blocked' ? t('No blocked members') : t('No active members')}
             </h3>
             <p style={{ margin: 0, fontSize: '13px', color: '#475569', fontWeight: 550 }}>
-              {searchQuery ? 'Try adjusting your search query' : activeTab === 'blocked' ? 'No blocked users currently.' : 'No active users found.'}
+              {searchQuery ? t('Try adjusting your search query') : activeTab === 'blocked' ? t('No blocked users currently.') : t('No active users found.')}
             </p>
           </div>
         ) : (
@@ -240,10 +242,10 @@ const BlockUser = () => {
                     <h4 className="bu-name">{user.name}</h4>
                     <span className="bu-phone">
                       <RiPhoneLine size={13} style={{ marginRight: 4 }} />
-                      {user.phone || 'No phone'}
+                      {user.phone || t('No phone')}
                     </span>
                     {user.blockReason && activeTab === 'blocked' && (
-                      <p className="bu-reason">Reason: <strong>{user.blockReason}</strong></p>
+                      <p className="bu-reason">{t('Reason:')} <strong>{user.blockReason}</strong></p>
                     )}
                   </div>
                 </div>
@@ -260,7 +262,7 @@ const BlockUser = () => {
                       ) : (
                         <RiUserCheckLine size={14} style={{ marginRight: 6 }} />
                       )}
-                      Unblock
+                      {t('Unblock')}
                     </button>
                   ) : (
                     <button 
@@ -273,7 +275,7 @@ const BlockUser = () => {
                       ) : (
                         <RiUserXLine size={14} style={{ marginRight: 6 }} />
                       )}
-                      Block
+                      {t('Block')}
                     </button>
                   )}
                 </div>
@@ -288,7 +290,7 @@ const BlockUser = () => {
         <div className="bu-modal-backdrop">
           <div className="bu-modal">
             <div className="bu-modal-header">
-              <h3>Block User Restriction</h3>
+              <h3>{t('Block User Restriction')}</h3>
               <button className="bu-modal-close" onClick={() => setShowBlockModal(false)}>
                 <RiCloseLine size={20} />
               </button>
@@ -314,11 +316,11 @@ const BlockUser = () => {
 
               <div className="bu-form-group">
                 <label className="bu-form-label">
-                  Reason for restricting user <span className="req">*</span>
+                  {t('Reason for restricting user')} <span className="req">*</span>
                 </label>
                 <textarea 
                   className="bu-textarea"
-                  placeholder="Provide details on why this member access is being blocked..."
+                  placeholder={t('Provide details on why this member access is being blocked...')}
                   value={blockReason}
                   onChange={e => setBlockReason(e.target.value)}
                   rows={4}
@@ -332,7 +334,7 @@ const BlockUser = () => {
                 onClick={() => setShowBlockModal(false)}
                 disabled={updatingId === selectedUser.id}
               >
-                Cancel
+                {t('Cancel')}
               </button>
               <button 
                 type="button"
@@ -343,7 +345,7 @@ const BlockUser = () => {
                 {updatingId === selectedUser.id ? (
                   <RiLoader4Line size={16} className="spin-anim" />
                 ) : (
-                  'Block User Access'
+                  t('Block User Access')
                 )}
               </button>
             </div>

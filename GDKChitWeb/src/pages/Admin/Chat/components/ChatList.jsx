@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { makeRequest, API_URL, resolveMediaUrl } from '../../../../api/apiClient.js';
 import { useAuth } from '../../../../context/AuthContext.jsx';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { Search as RiSearchLine, RefreshCw as RiRefreshLine, Plus as RiAddLine, Users as RiGroupLine, User as RiUserLine, MoreVertical as RiMore2Fill, Settings as RiSettings3Line } from 'lucide-react';
 import {
   applyIncomingMessageToChats,
@@ -10,6 +11,7 @@ import {
 
 const ChatList = ({ onSelectChat, selectedChatId }) => {
   const { user } = useAuth();
+  const { t, language } = useLanguage();
   const [chats, setChats] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
@@ -88,7 +90,11 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
     setSearchQuery(e.target.value);
   };
 
-  const formatTime = (chatOrDate) => formatChatListTime(chatOrDate);
+  const formatTime = (chatOrDate) => {
+    const formatted = formatChatListTime(chatOrDate);
+    if (formatted === 'Yesterday') return t('Yesterday');
+    return formatted;
+  };
 
   const handleChatPress = (chat) => {
     if (chat.unread > 0) {
@@ -105,18 +111,18 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
 
   return (
     <>
-      <div className="chat-list-header">
+      <div className="chat-list-header" lang={language === 'ta' ? 'ta' : 'en'}>
         <div className="chat-list-title-row">
           <div>
-            <h2 className="chat-list-title">Messages</h2>
-            <div className="chat-list-subtitle">DK Chit Fund Chat</div>
+            <h2 className="chat-list-title">{t('Messages')}</h2>
+            <div className="chat-list-subtitle">{t('DK Chit Fund Chat')}</div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <button style={{ background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', color: 'var(--chat-primary)' }} onClick={() => loadChats(true)}>
+            <button style={{ background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', color: 'var(--chat-primary)' }} onClick={() => loadChats(true)} title={t('Refresh')}>
               <RiRefreshLine size={20} />
             </button>
             <div style={{ position: 'relative' }}>
-              <button style={{ background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', color: '#1F2937' }} onClick={() => setShowDropdown(!showDropdown)}>
+              <button style={{ background: 'transparent', border: 'none', cursor: 'pointer', display: 'flex', color: '#1F2937' }} onClick={() => setShowDropdown(!showDropdown)} title={t('More Options')}>
                 <RiMore2Fill size={20} />
               </button>
               {showDropdown && (
@@ -124,10 +130,10 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
                   <div style={{ position: 'fixed', inset: 0, zIndex: 10 }} onClick={() => setShowDropdown(false)} />
                   <div className="chat-dropdown-menu">
                     <button className="chat-dropdown-item" onClick={() => setShowDropdown(false)}>
-                      <RiAddLine size={16} /> New Chat
+                      <RiAddLine size={16} /> {t('New Chat')}
                     </button>
                     <button className="chat-dropdown-item" onClick={() => setShowDropdown(false)}>
-                      <RiSettings3Line size={16} /> Chat Settings
+                      <RiSettings3Line size={16} /> {t('Chat Settings')}
                     </button>
                   </div>
                 </>
@@ -139,7 +145,7 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
           <RiSearchLine size={16} color="#9CA3AF" />
           <input 
             type="text" 
-            placeholder="Search conversations..." 
+            placeholder={t('Search conversations...')} 
             value={searchQuery}
             onChange={handleSearch}
           />
@@ -173,7 +179,7 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
                 {chat.avatar && typeof chat.avatar === 'string' && (chat.avatar.startsWith('http') || chat.avatar.startsWith('/uploads') || chat.avatar.includes('/uploads/')) ? (
                   <img 
                     src={resolveMediaUrl(chat.avatar)} 
-                    alt={chat.name || 'avatar'} 
+                    alt={chat.name || t('Avatar')} 
                     className="chat-avatar-img"
                     onError={(e) => {
                       e.target.style.display = 'none';
@@ -203,7 +209,7 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
                   <span className="chat-item-time">{formatTime(chat)}</span>
                 </div>
                 <div className="chat-item-bottom">
-                  <span className="chat-item-msg">{chat.lastMessage}</span>
+                  <span className="chat-item-msg">{chat.lastMessage === 'No messages yet' ? t('No messages yet') : chat.lastMessage}</span>
                   {chat.unread > 0 && (
                     <span className="chat-unread">{chat.unread}</span>
                   )}
@@ -213,7 +219,7 @@ const ChatList = ({ onSelectChat, selectedChatId }) => {
           ))
         ) : (
           <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--muted)' }}>
-            No conversations found.
+            {t('No conversations found.')}
           </div>
         )}
       </div>

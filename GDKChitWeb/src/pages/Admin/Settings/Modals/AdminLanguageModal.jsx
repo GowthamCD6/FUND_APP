@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { makeRequest } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { Languages, X, Check } from 'lucide-react';
 import './AdminModals.css';
 
@@ -23,25 +23,18 @@ const LANGUAGES = [
 ];
 
 const AdminLanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
-  const [selectedLang, setSelectedLang] = useState('en');
+  const { t, language, changeLanguage } = useLanguage();
+  const [selectedLang, setSelectedLang] = useState(language || 'en');
 
   useEffect(() => {
     if (!isOpen) return;
-    const stored = localStorage.getItem('app_language') || 'en';
+    const stored = language || localStorage.getItem('app_language') || 'en';
     setSelectedLang(stored);
-  }, [isOpen]);
+  }, [isOpen, language]);
 
   const handleSelect = async (code) => {
     setSelectedLang(code);
-    localStorage.setItem('app_language', code);
-
-    try {
-      await makeRequest('/user/preferences', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ language: code })
-      });
-    } catch (e) {}
+    await changeLanguage(code);
 
     if (onLanguageChanged) {
       onLanguageChanged(code);
@@ -59,11 +52,11 @@ const AdminLanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
               <Languages size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Admin Language Settings</h2>
-              <p className="adm-modal-subtitle">Choose interface language for the admin portal</p>
+              <h2 className="adm-modal-title">{t('Admin Language Settings')}</h2>
+              <p className="adm-modal-subtitle">{t('Choose interface language for the admin portal')}</p>
             </div>
           </div>
-          <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={18} />
           </button>
         </div>
@@ -104,7 +97,7 @@ const AdminLanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 15, fontWeight: 700, color: '#1e293b' }}>
-                          {lang.name}
+                          {t(lang.name)}
                         </span>
                         <span style={{ fontSize: 13, color: '#64748b' }}>
                           ({lang.nativeName})
@@ -118,12 +111,12 @@ const AdminLanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
                             padding: '2px 6px',
                             borderRadius: 4
                           }}>
-                            DEFAULT
+                            {t('DEFAULT')}
                           </span>
                         )}
                       </div>
                       <p style={{ margin: '2px 0 0', fontSize: 12, color: '#64748b' }}>
-                        {lang.description}
+                        {t(lang.description)}
                       </p>
                     </div>
                   </div>
@@ -149,7 +142,7 @@ const AdminLanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
 
         <div className="adm-modal-footer">
           <button className="adm-btn-primary" onClick={onClose} style={{ width: '100%' }}>
-            Apply & Close
+            {t('Apply & Close')}
           </button>
         </div>
       </div>

@@ -3,6 +3,7 @@ import {
   Users as RiGroupLine, Dice5 as RiDiceLine, Loader2 as RiLoader4Line, Timer as RiTimerLine,
   UserCheck as RiUserCheckLine, Clock as RiTimeLine, Crown, Sparkles, MousePointerClick, Info
 } from 'lucide-react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 
 import './RandomAuction.css';
 
@@ -22,6 +23,7 @@ const RandomAuction = ({
   selectedWinnerId,
   setSelectedWinnerId
 }) => {
+  const { t } = useLanguage();
   const selectedWinner = participants.find(
     p => String(p.userId || p.id) === String(selectedWinnerId)
   );
@@ -30,10 +32,10 @@ const RandomAuction = ({
     <div className="auc-random-layout">
       <div className="auc-dice-box">
         <div className="auc-dice-title-bar">
-          <h4>Lucky Draw</h4>
+          <h4>{t('Lucky Draw')}</h4>
           <span className="auc-participant-badge">
             <RiGroupLine size={14} />
-            {participants.length} Participants
+            {t('{count} Participants', { count: participants.length })}
           </span>
         </div>
 
@@ -46,7 +48,7 @@ const RandomAuction = ({
               onClick={() => setDrawMode && setDrawMode('random')}
             >
               <RiDiceLine size={16} />
-              <span>Random Winner</span>
+              <span>{t('Random Winner')}</span>
             </button>
             <button
               type="button"
@@ -54,7 +56,7 @@ const RandomAuction = ({
               onClick={() => setDrawMode && setDrawMode('manual')}
             >
               <Crown size={16} />
-              <span>Admin Privilege</span>
+              <span>{t('Admin Privilege')}</span>
             </button>
           </div>
         )}
@@ -67,15 +69,15 @@ const RandomAuction = ({
                 <>
                   <Crown size={18} className="auc-crown-icon" />
                   <div className="auc-info-text">
-                    <strong>Admin Privilege Winner:</strong> {selectedWinner.name}
-                    <span className="auc-info-subtext">Confidential to Admin — hidden from members during live draw; revealed after dice roll.</span>
+                    <strong>{t('Admin Privilege Winner:')}</strong> {selectedWinner.name}
+                    <span className="auc-info-subtext">{t('Confidential to Admin — hidden from members during live draw; revealed after dice roll.')}</span>
                   </div>
                 </>
               ) : (
                 <>
                   <MousePointerClick size={18} color="#6B46C1" />
                   <div className="auc-info-text">
-                    <strong>Admin Privilege active:</strong> Click any participant on the right to secretly pre-select the winner.
+                    <strong>{t('Admin Privilege active:')}</strong> {t('Click any participant on the right to secretly pre-select the winner.')}
                   </div>
                 </>
               )
@@ -83,7 +85,7 @@ const RandomAuction = ({
               <>
                 <Info size={18} color="#4B5563" />
                 <div className="auc-info-text">
-                  <strong>Pure Random Mode:</strong> System will randomly pick the winner from all participants after a 30s roll.
+                  <strong>{t('Pure Random Mode:')}</strong> {t('System will randomly pick the winner from all participants after a 30s roll.')}
                 </div>
               </>
             )}
@@ -92,7 +94,7 @@ const RandomAuction = ({
 
         {!isRolling && !showDiceResult && (
           <div className="auc-initial-amount-card" style={{ width: '100%', marginBottom: 20 }}>
-            <label className="auc-input-label">Pool Amount</label>
+            <label className="auc-input-label">{t('Pool Amount')}</label>
             <div className="auc-amount-input-row">
               <span className="auc-currency-symbol">₹</span>
               <input
@@ -100,10 +102,10 @@ const RandomAuction = ({
                 className="auc-amount-input"
                 value={poolAmount}
                 onChange={e => setPoolAmount(e.target.value)}
-                placeholder="Enter Pool Amount..."
+                placeholder={t('Enter Pool Amount...')}
               />
             </div>
-            <span className="auc-input-hint">The total pool amount for this lucky draw cycle.</span>
+            <span className="auc-input-hint">{t('The total pool amount for this lucky draw cycle.')}</span>
           </div>
         )}
 
@@ -120,7 +122,7 @@ const RandomAuction = ({
 
         {showDiceResult && (
           <div className="auc-dice-result-banner">
-            <span>Rolled:</span>
+            <span>{t('Rolled:')}</span>
             <div className="auc-dice-result-value">{diceValue}</div>
           </div>
         )}
@@ -128,7 +130,7 @@ const RandomAuction = ({
         {isRolling && rollTimer > 0 && (
           <div className="auc-dice-timer">
             <RiTimerLine size={16} />
-            <span>{rollTimer.toString().padStart(2, '0')}s</span>
+            <span>{t('{secs}s', { secs: rollTimer.toString().padStart(2, '0') })}</span>
           </div>
         )}
 
@@ -157,8 +159,8 @@ const RandomAuction = ({
             }} />
             <span>
               {participants.length > 0 && participants.every(p => joinedParticipants.has(String(p.userId || p.id)))
-                ? 'All participants are joined and ready!'
-                : `Waiting for participants: ${participants.filter(p => joinedParticipants.has(String(p.userId || p.id))).length}/${participants.length} joined`}
+                ? t('All participants are joined and ready!')
+                : t('Waiting for participants: {joined}/{total} joined', { joined: participants.filter(p => joinedParticipants.has(String(p.userId || p.id))).length, total: participants.length })}
             </span>
           </div>
         </div>
@@ -189,27 +191,27 @@ const RandomAuction = ({
           }}
         >
           {isRolling ? (
-            <><RiLoader4Line size={18} className="spin-anim" /> Rolling 30s...</>
+            <><RiLoader4Line size={18} className="spin-anim" /> {t('Rolling 30s...')}</>
           ) : !participants.every(p => joinedParticipants.has(String(p.userId || p.id))) ? (
-            <><RiTimerLine size={18} /> Waiting for all members to join...</>
+            <><RiTimerLine size={18} /> {t('Waiting for all members to join...')}</>
           ) : drawMode === 'manual' ? (
             selectedWinnerId ? (
-              <><Crown size={18} /> Start 30s Draw (Selected Winner)</>
+              <><Crown size={18} /> {t('Start 30s Draw (Selected Winner)')}</>
             ) : (
-              <><MousePointerClick size={18} /> Select a Winner from List</>
+              <><MousePointerClick size={18} /> {t('Select a Winner from List')}</>
             )
           ) : (
-            <><RiDiceLine size={18} /> Roll Dice (Random Draw - 30s)</>
+            <><RiDiceLine size={18} /> {t('Roll Dice (Random Draw - 30s)')}</>
           )}
         </button>
       </div>
 
       <div className="auc-rand-participants">
         <div className="auc-rand-header-row">
-          <h5>Participating Members ({participants.length})</h5>
+          <h5>{t('Participating Members ({count})', { count: participants.length })}</h5>
           {drawMode === 'manual' && (
             <span className="auc-select-hint-badge">
-              <MousePointerClick size={12} /> Click to select winner
+              <MousePointerClick size={12} /> {t('Click to select winner')}
             </span>
           )}
         </div>
@@ -237,7 +239,7 @@ const RandomAuction = ({
                     <span className="auc-member-name">{p.name}</span>
                     {isSelected && (
                       <span className="auc-designated-tag">
-                        <Crown size={11} /> Admin Privilege Winner
+                        <Crown size={11} /> {t('Admin Privilege Winner')}
                       </span>
                     )}
                   </div>
@@ -247,11 +249,11 @@ const RandomAuction = ({
                   style={hasDeclined ? { backgroundColor: '#FEE2E2', color: '#B91C1C', borderColor: '#FCA5A5' } : undefined}
                 >
                   {hasJoined ? (
-                    <><RiUserCheckLine size={12} /> Joined</>
+                    <><RiUserCheckLine size={12} /> {t('Joined')}</>
                   ) : hasDeclined ? (
-                    <><RiTimeLine size={12} /> Declined</>
+                    <><RiTimeLine size={12} /> {t('Declined')}</>
                   ) : (
-                    <><RiTimeLine size={12} /> Pending</>
+                    <><RiTimeLine size={12} /> {t('Pending')}</>
                   )}
                 </div>
               </div>

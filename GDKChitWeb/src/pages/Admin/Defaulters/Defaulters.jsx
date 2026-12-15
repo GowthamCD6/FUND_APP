@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import './Defaulters.css';
 import { formatCurrency, formatDate } from '../../../utils/formatters.js';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 
 const LottieComponent = Lottie.default || Lottie;
 
@@ -38,60 +39,64 @@ const WhatsAppIcon = ({ size = 16 }) => (
   </svg>
 );
 
-const DefaultersSkeleton = () => (
-  <div className="def-table-card skeleton-pulse">
-    <div className="def-table-topbar">
-      <div style={{ width: 180, height: 16, background: '#E2E7E2', borderRadius: 4 }} />
-      <div style={{ width: 110, height: 28, background: '#E2E7E2', borderRadius: 6 }} />
-    </div>
-    <div className="def-table-wrapper">
-      <table className="def-table">
-        <thead>
-          <tr>
-            <th className="def-col-idx">#</th>
-            <th>Subscriber</th>
-            <th>Scheme &amp; Cycle</th>
-            <th>Status &amp; Due Date</th>
-            <th className="def-col-amount">Due Amount</th>
-            <th className="def-col-action">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Array.from({ length: 5 }).map((_, i) => (
-            <tr key={i} style={{ pointerEvents: 'none' }}>
-              <td className="def-cell-idx">{i + 1}</td>
-              <td>
-                <div className="def-member-cell">
-                  <div style={{ width: 36, height: 36, background: '#E2E7E2', borderRadius: '50%' }} />
-                  <div>
-                    <div style={{ width: 120, height: 14, background: '#E2E7E2', borderRadius: 4, marginBottom: 6 }} />
-                    <div style={{ width: 85, height: 10, background: '#E2E7E2', borderRadius: 4 }} />
-                  </div>
-                </div>
-              </td>
-              <td>
-                <div style={{ width: 95, height: 14, background: '#E2E7E2', borderRadius: 4, marginBottom: 6 }} />
-                <div style={{ width: 70, height: 10, background: '#E2E7E2', borderRadius: 4 }} />
-              </td>
-              <td>
-                <div style={{ width: 68, height: 18, background: '#E2E7E2', borderRadius: 999, marginBottom: 6 }} />
-                <div style={{ width: 95, height: 10, background: '#E2E7E2', borderRadius: 4 }} />
-              </td>
-              <td className="def-amount-cell">
-                <div style={{ width: 72, height: 16, background: '#E2E7E2', borderRadius: 4, marginLeft: 'auto' }} />
-              </td>
-              <td className="def-action-cell">
-                <div style={{ width: 220, height: 32, background: '#E2E7E2', borderRadius: 8, marginLeft: 'auto' }} />
-              </td>
+const DefaultersSkeleton = () => {
+  const { t } = useLanguage();
+  return (
+    <div className="def-table-card skeleton-pulse">
+      <div className="def-table-topbar">
+        <div style={{ width: 180, height: 16, background: '#E2E7E2', borderRadius: 4 }} />
+        <div style={{ width: 110, height: 28, background: '#E2E7E2', borderRadius: 6 }} />
+      </div>
+      <div className="def-table-wrapper">
+        <table className="def-table">
+          <thead>
+            <tr>
+              <th className="def-col-idx">#</th>
+              <th>{t('Subscriber')}</th>
+              <th>{t('Scheme & Cycle')}</th>
+              <th>{t('Status & Due Date')}</th>
+              <th className="def-col-amount">{t('Due Amount')}</th>
+              <th className="def-col-action">{t('Actions')}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <tr key={i} style={{ pointerEvents: 'none' }}>
+                <td className="def-cell-idx">{i + 1}</td>
+                <td>
+                  <div className="def-member-cell">
+                    <div style={{ width: 36, height: 36, background: '#E2E7E2', borderRadius: '50%' }} />
+                    <div>
+                      <div style={{ width: 120, height: 14, background: '#E2E7E2', borderRadius: 4, marginBottom: 6 }} />
+                      <div style={{ width: 85, height: 10, background: '#E2E7E2', borderRadius: 4 }} />
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <div style={{ width: 95, height: 14, background: '#E2E7E2', borderRadius: 4, marginBottom: 6 }} />
+                  <div style={{ width: 70, height: 10, background: '#E2E7E2', borderRadius: 4 }} />
+                </td>
+                <td>
+                  <div style={{ width: 68, height: 18, background: '#E2E7E2', borderRadius: 999, marginBottom: 6 }} />
+                  <div style={{ width: 95, height: 10, background: '#E2E7E2', borderRadius: 4 }} />
+                </td>
+                <td className="def-amount-cell">
+                  <div style={{ width: 72, height: 16, background: '#E2E7E2', borderRadius: 4, marginLeft: 'auto' }} />
+                </td>
+                <td className="def-action-cell">
+                  <div style={{ width: 220, height: 32, background: '#E2E7E2', borderRadius: 8, marginLeft: 'auto' }} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 const Defaulters = () => {
+  const { t } = useLanguage();
   const navigate = useNavigate();
   const [defaulters, setDefaulters] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -152,7 +157,7 @@ const Defaulters = () => {
       : Number(acceptingItem.amount);
 
     if (finalAmount <= 0) {
-      showToast('Please enter a valid payment amount.', true);
+      showToast(t('Please enter a valid payment amount.'), true);
       return;
     }
 
@@ -175,17 +180,17 @@ const Defaulters = () => {
 
       const data = await safeJson(res);
       if (res.ok && data?.success) {
-        showToast(`Payment of ${formatCurrency(finalAmount)} accepted for ${acceptingItem.user_name}.`);
+        showToast(t('Payment of {amount} accepted for {name}.', { amount: formatCurrency(finalAmount), name: acceptingItem.user_name }));
         setDefaulters(prev => prev.filter(d => d.id !== acceptingItem.id));
         setAcceptingItem(null);
         setAcceptAmount('');
         setAcceptNotes('');
       } else {
-        showToast(data?.message || 'Failed to accept payment', true);
+        showToast(data?.message || t('Failed to accept payment'), true);
       }
     } catch (err) {
       console.error('Payment acceptance failed:', err);
-      showToast('Network error while processing payment. Please try again.', true);
+      showToast(t('Network error while processing payment. Please try again.'), true);
     } finally {
       setIsAccepting(false);
     }
@@ -193,7 +198,16 @@ const Defaulters = () => {
 
   // Reminder Modal
   const openReminderModal = (item) => {
-    const defaultMsg = `Dear ${item.user_name}, this is a gentle reminder from DK Chit Funds. Your monthly contribution of ${formatCurrency(item.amount)} for ${item.monthName} in "${item.group_name}" is currently ${item.status.toUpperCase()}. Kindly complete your payment at the earliest.`;
+    const defaultMsg = t(
+      'Dear {name}, this is a gentle reminder from DK Chit Funds. Your monthly contribution of {amount} for {month} in "{group}" is currently {status}. Kindly complete your payment at the earliest.',
+      {
+        name: item.user_name,
+        amount: formatCurrency(item.amount),
+        month: item.monthName,
+        group: item.group_name,
+        status: t(String(item.status || 'pending').toUpperCase()),
+      }
+    );
     setReminderMessage(defaultMsg);
     setReminderModalTarget(item);
   };
@@ -208,7 +222,7 @@ const Defaulters = () => {
       });
       const roomData = await safeJson(roomRes);
       if (!roomRes.ok || !roomData?.success) {
-        throw new Error(roomData?.message || 'Could not open chat room with user');
+        throw new Error(roomData?.message || t('Could not open chat room with user'));
       }
 
       const sendRes = await makeRequest('/chats/send', {
@@ -220,13 +234,13 @@ const Defaulters = () => {
       });
       const sendData = await safeJson(sendRes);
       if (!sendRes.ok || !sendData?.success) {
-        throw new Error(sendData?.message || 'Failed to send message');
+        throw new Error(sendData?.message || t('Failed to send message'));
       }
 
-      showToast(`Reminder sent to ${reminderModalTarget.user_name} via Chat.`);
+      showToast(t('Reminder sent to {name} via Chat.', { name: reminderModalTarget.user_name }));
       setReminderModalTarget(null);
     } catch (err) {
-      showToast(err.message || 'Failed to send in-app reminder', true);
+      showToast(err.message || t('Failed to send in-app reminder'), true);
     } finally {
       setSendingReminder(false);
     }
@@ -261,7 +275,7 @@ const Defaulters = () => {
   // WhatsApp reminder with robust phone sanitization
   const handleWhatsApp = (phone, name, amount, groupName, monthName) => {
     if (!phone) {
-      showToast('No phone number available for this subscriber.', true);
+      showToast(t('No phone number available for this subscriber.'), true);
       return;
     }
     let cleanPhone = phone.replace(/\D/g, '');
@@ -269,7 +283,15 @@ const Defaulters = () => {
     if (cleanPhone.length === 10) {
       cleanPhone = `91${cleanPhone}`;
     }
-    const message = `Hello ${name}, this is a gentle reminder from DK Chit Funds. Your payment of ${formatCurrency(amount)} for ${monthName} in group "${groupName}" is currently pending. Please make the payment at your earliest convenience. Thank you!`;
+    const message = t(
+      'Hello {name}, this is a gentle reminder from DK Chit Funds. Your payment of {amount} for {month} in group "{group}" is currently pending. Please make the payment at your earliest convenience. Thank you!',
+      {
+        name,
+        amount: formatCurrency(amount),
+        month: monthName,
+        group: groupName,
+      }
+    );
     const encodedMessage = encodeURIComponent(message);
     window.open(`https://wa.me/${cleanPhone}?text=${encodedMessage}`, '_blank');
   };
@@ -355,10 +377,10 @@ const Defaulters = () => {
   }, [defaulters, searchQuery, activeTab, sortBy]);
 
   const TABS = [
-    { key: 'all', label: 'All', count: stats.totalCount },
-    { key: 'pending', label: 'Pending', count: stats.pendingCount },
-    { key: 'overdue', label: 'Overdue', count: stats.overdueCount },
-    { key: 'critical', label: 'Critical >30d', count: stats.criticalCount },
+    { key: 'all', label: t('All'), count: stats.totalCount },
+    { key: 'pending', label: t('Pending'), count: stats.pendingCount },
+    { key: 'overdue', label: t('Overdue'), count: stats.overdueCount },
+    { key: 'critical', label: t('Critical >30d'), count: stats.criticalCount },
   ];
 
   return (
@@ -373,7 +395,7 @@ const Defaulters = () => {
 
       {/* ── Page Filter & Search Bar ── */}
       <div className="def-toolbar-card">
-        <div className="def-filter-bar" role="tablist" aria-label="Filter overdue dues">
+        <div className="def-filter-bar" role="tablist" aria-label={t('Filter overdue dues')}>
           {TABS.map(tab => (
             <button
               key={tab.key}
@@ -398,7 +420,7 @@ const Defaulters = () => {
             <input
               type="text"
               className="def-search-input"
-              placeholder="Search member, phone or group..."
+              placeholder={t('Search member, phone or group...')}
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
             />
@@ -407,8 +429,8 @@ const Defaulters = () => {
                 type="button"
                 className="def-search-clear"
                 onClick={() => setSearchQuery('')}
-                title="Clear search"
-                aria-label="Clear search"
+                title={t('Clear search')}
+                aria-label={t('Clear search')}
               >
                 <RiCloseLine size={13} />
               </button>
@@ -419,10 +441,10 @@ const Defaulters = () => {
             type="button"
             className="def-refresh-btn"
             onClick={() => fetchDefaulters(true)}
-            title="Refresh records"
+            title={t('Refresh records')}
           >
             <RiRefreshLine size={14} className={loading ? 'spin-anim' : ''} />
-            <span>Refresh</span>
+            <span>{t('Refresh')}</span>
           </button>
         </div>
       </div>
@@ -433,15 +455,15 @@ const Defaulters = () => {
           type="button"
           className={`def-stat-card ${activeTab === 'all' ? 'active' : ''}`}
           onClick={() => setActiveTab('all')}
-          title="Show all outstanding records"
+          title={t('Show all outstanding records')}
         >
           <div className="def-stat-icon-wrap forest">
             <RiWalletLine size={19} />
           </div>
           <div className="def-stat-info">
-            <span className="def-stat-label">Total Outstanding</span>
+            <span className="def-stat-label">{t('Total Outstanding')}</span>
             <span className="def-stat-value">{formatCurrency(stats.totalOutstanding)}</span>
-            <span className="def-stat-sub">{stats.totalCount} total dues</span>
+            <span className="def-stat-sub">{t('{count} total dues', { count: stats.totalCount })}</span>
           </div>
         </button>
 
@@ -449,15 +471,15 @@ const Defaulters = () => {
           type="button"
           className={`def-stat-card ${activeTab === 'pending' ? 'active' : ''}`}
           onClick={() => setActiveTab('pending')}
-          title="Filter current cycle pending dues"
+          title={t('Filter current cycle pending dues')}
         >
           <div className="def-stat-icon-wrap slate">
             <RiTimeLine size={19} />
           </div>
           <div className="def-stat-info">
-            <span className="def-stat-label">Current Cycle</span>
+            <span className="def-stat-label">{t('Current Cycle')}</span>
             <span className="def-stat-value">{formatCurrency(stats.pendingAmount)}</span>
-            <span className="def-stat-sub">{stats.pendingCount} pending dues</span>
+            <span className="def-stat-sub">{t('{count} pending dues', { count: stats.pendingCount })}</span>
           </div>
         </button>
 
@@ -465,15 +487,15 @@ const Defaulters = () => {
           type="button"
           className={`def-stat-card ${activeTab === 'overdue' ? 'active' : ''}`}
           onClick={() => setActiveTab('overdue')}
-          title="Filter overdue dues"
+          title={t('Filter overdue dues')}
         >
           <div className="def-stat-icon-wrap warn">
             <RiAlertLine size={19} />
           </div>
           <div className="def-stat-info">
-            <span className="def-stat-label">Overdue Dues</span>
+            <span className="def-stat-label">{t('Overdue Dues')}</span>
             <span className="def-stat-value">{formatCurrency(stats.overdueAmount)}</span>
-            <span className="def-stat-sub">{stats.overdueCount} overdue dues</span>
+            <span className="def-stat-sub">{t('{count} overdue dues', { count: stats.overdueCount })}</span>
           </div>
         </button>
 
@@ -481,15 +503,15 @@ const Defaulters = () => {
           type="button"
           className={`def-stat-card ${activeTab === 'critical' ? 'active' : ''}`}
           onClick={() => setActiveTab('critical')}
-          title="Filter critical dues (>30d late)"
+          title={t('Filter critical dues (>30d late)')}
         >
           <div className="def-stat-icon-wrap danger">
             <RiAlertOctagonLine size={19} />
           </div>
           <div className="def-stat-info">
-            <span className="def-stat-label">Critical (&gt;30d Late)</span>
+            <span className="def-stat-label">{t('Critical (>30d Late)')}</span>
             <span className="def-stat-value">{formatCurrency(stats.criticalAmount)}</span>
-            <span className="def-stat-sub">{stats.criticalCount} high-risk dues</span>
+            <span className="def-stat-sub">{t('{count} high-risk dues', { count: stats.criticalCount })}</span>
           </div>
         </button>
       </div>
@@ -500,11 +522,11 @@ const Defaulters = () => {
       ) : error ? (
         <div className="def-table-card" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: 340, textAlign: 'center', padding: '40px 20px' }}>
           <RiAlertLine size={42} color="#B91C1C" style={{ marginBottom: 12 }} />
-          <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 700, color: '#0B140E' }}>Unable to Load Records</h3>
-          <p style={{ margin: '0 0 16px', fontSize: 13, color: '#6B7A6E' }}>{error}</p>
+          <h3 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 700, color: '#0B140E' }}>{t('Unable to Load Records')}</h3>
+          <p style={{ margin: '0 0 16px', fontSize: 13, color: '#6B7A6E' }}>{t(error)}</p>
           <button type="button" className="def-refresh-btn" onClick={() => fetchDefaulters(true)}>
             <RiRefreshLine size={14} />
-            <span>Retry</span>
+            <span>{t('Retry')}</span>
           </button>
         </div>
       ) : filteredDefaulters.length === 0 ? (
@@ -515,29 +537,29 @@ const Defaulters = () => {
             style={{ width: 200, height: 200, marginBottom: 10 }}
           />
           <h3 style={{ margin: '0 0 6px', fontSize: 18, fontWeight: 800, color: '#0B140E' }}>
-            All Caught Up!
+            {t('All Caught Up!')}
           </h3>
           <p style={{ margin: 0, fontSize: 13, color: '#6B7A6E', fontWeight: 500, maxWidth: 360 }}>
-            {searchQuery ? `No dues matched "${searchQuery}".` : 'There are no pending or overdue installments in this category.'}
+            {searchQuery ? t('No dues matched "{query}".', { query: searchQuery }) : t('There are no pending or overdue installments in this category.')}
           </p>
         </div>
       ) : (
         <div className="def-table-card">
           <div className="def-table-topbar">
             <div className="def-table-topbar-left">
-              <h3 className="def-table-title">Outstanding Installment Queue</h3>
+              <h3 className="def-table-title">{t('Outstanding Installment Queue')}</h3>
               <span className="def-table-count-pill">
-                {filteredDefaulters.length} {filteredDefaulters.length === 1 ? 'Record' : 'Records'}
+                {filteredDefaulters.length === 1 ? t('{count} Record', { count: filteredDefaulters.length }) : t('{count} Records', { count: filteredDefaulters.length })}
               </span>
             </div>
             <button
               type="button"
               className="def-sort-toggle"
               onClick={() => setSortBy(prev => (prev === 'days' ? 'amount' : 'days'))}
-              title="Toggle sort order"
+              title={t('Toggle sort order')}
             >
               <RiSortLine size={13} />
-              <span>Sort: {sortBy === 'days' ? 'Most Overdue First' : 'Highest Amount First'}</span>
+              <span>{t('Sort:')} {sortBy === 'days' ? t('Most Overdue First') : t('Highest Amount First')}</span>
             </button>
           </div>
 
@@ -546,11 +568,11 @@ const Defaulters = () => {
               <thead>
                 <tr>
                   <th className="def-col-idx">#</th>
-                  <th>Subscriber</th>
-                  <th>Scheme &amp; Cycle</th>
-                  <th>Status &amp; Due Date</th>
-                  <th className="def-col-amount">Due Amount</th>
-                  <th className="def-col-action">Actions</th>
+                  <th>{t('Subscriber')}</th>
+                  <th>{t('Scheme & Cycle')}</th>
+                  <th>{t('Status & Due Date')}</th>
+                  <th className="def-col-amount">{t('Due Amount')}</th>
+                  <th className="def-col-action">{t('Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -570,7 +592,7 @@ const Defaulters = () => {
                             <span className="def-member-name">{item.user_name}</span>
                             <span className="def-member-phone">
                               <RiPhoneLine size={11} />
-                              <span>{item.user_phone || 'No phone'}</span>
+                              <span>{item.user_phone || t('No phone')}</span>
                             </span>
                           </div>
                         </div>
@@ -581,7 +603,7 @@ const Defaulters = () => {
                             type="button"
                             className="def-group-link-btn"
                             onClick={() => handleInspectGroup(item)}
-                            title="Open group collection report"
+                            title={t('Open group collection report')}
                           >
                             <span>{item.group_name}</span>
                             <RiExternalLinkLine size={12} style={{ opacity: 0.55 }} />
@@ -598,12 +620,12 @@ const Defaulters = () => {
                           ) : (
                             <RiTimeLine size={11} />
                           )}
-                          <span>{statusLabel}</span>
+                          <span>{t(statusLabel)}</span>
                         </span>
                         <div className="def-due-date">
                           {formatDate(item.due_date)}
                           {item.days_overdue > 0 && (
-                            <span className="def-days-late"> · {item.days_overdue}d late</span>
+                            <span className="def-days-late"> · {t('{days}d late', { days: item.days_overdue })}</span>
                           )}
                         </div>
                       </td>
@@ -620,28 +642,28 @@ const Defaulters = () => {
                               setAcceptAmount(String(item.amount || ''));
                               setAcceptNotes('');
                             }}
-                            title="Accept and Record Payment"
+                            title={t('Accept and Record Payment')}
                           >
                             <RiCheckLine size={14} />
-                            <span>Accept</span>
+                            <span>{t('Accept')}</span>
                           </button>
 
                           <button
                             type="button"
                             className="def-reminder-btn"
                             onClick={() => openReminderModal(item)}
-                            title="Send In-App Chat Reminder"
+                            title={t('Send In-App Chat Reminder')}
                           >
                             <RiMessageSquareLine size={13} />
-                            <span>Reminder</span>
+                            <span>{t('Reminder')}</span>
                           </button>
 
                           <button
                             type="button"
                             className="def-icon-btn whatsapp"
                             onClick={() => handleWhatsApp(item.user_phone, item.user_name, item.amount, item.group_name, item.monthName)}
-                            title="Send WhatsApp Reminder"
-                            aria-label="Send WhatsApp Reminder"
+                            title={t('Send WhatsApp Reminder')}
+                            aria-label={t('Send WhatsApp Reminder')}
                           >
                             <WhatsAppIcon size={17} />
                           </button>
@@ -650,8 +672,8 @@ const Defaulters = () => {
                             type="button"
                             className="def-icon-btn"
                             onClick={() => handleInspectGroup(item)}
-                            title="View Group Collection Ledger"
-                            aria-label="View Group Collection Ledger"
+                            title={t('View Group Collection Ledger')}
+                            aria-label={t('View Group Collection Ledger')}
                           >
                             <RiArrowRightSLine size={16} />
                           </button>
@@ -676,15 +698,15 @@ const Defaulters = () => {
                   <RiCheckLine size={17} />
                 </div>
                 <div>
-                  <h3 className="def-modal-title">Record Installment Payment</h3>
-                  <p className="def-modal-subtitle">Confirm collected amount and update ledger</p>
+                  <h3 className="def-modal-title">{t('Record Installment Payment')}</h3>
+                  <p className="def-modal-subtitle">{t('Confirm collected amount and update ledger')}</p>
                 </div>
               </div>
               <button
                 type="button"
                 className="def-modal-close"
                 onClick={() => !isAccepting && setAcceptingItem(null)}
-                aria-label="Close"
+                aria-label={t('Close')}
               >
                 <RiCloseLine size={17} />
               </button>
@@ -704,7 +726,7 @@ const Defaulters = () => {
                   </p>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <span style={{ fontSize: 11, color: '#6B7A6E', fontWeight: 600, display: 'block' }}>Due Amount</span>
+                  <span style={{ fontSize: 11, color: '#6B7A6E', fontWeight: 600, display: 'block' }}>{t('Due Amount')}</span>
                   <strong style={{ fontSize: 16, color: '#1B3322', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>
                     {formatCurrency(acceptingItem.amount)}
                   </strong>
@@ -712,7 +734,7 @@ const Defaulters = () => {
               </div>
 
               <div>
-                <label className="def-modal-label">Amount Collected (₹)</label>
+                <label className="def-modal-label">{t('Amount Collected (₹)')}</label>
                 <input
                   type="number"
                   className="def-modal-input"
@@ -724,34 +746,34 @@ const Defaulters = () => {
               </div>
 
               <div>
-                <label className="def-modal-label">Payment Method</label>
+                <label className="def-modal-label">{t('Payment Method')}</label>
                 <select
                   className="def-modal-input"
                   value={paymentMethod}
                   onChange={e => setPaymentMethod(e.target.value)}
                   disabled={isAccepting}
                 >
-                  <option value="cash">Cash</option>
-                  <option value="upi">UPI / GPay / PhonePe</option>
-                  <option value="bank_transfer">Bank Transfer / NEFT</option>
-                  <option value="cheque">Cheque</option>
+                  <option value="cash">{t('Cash')}</option>
+                  <option value="upi">{t('UPI / GPay / PhonePe')}</option>
+                  <option value="bank_transfer">{t('Bank Transfer / NEFT')}</option>
+                  <option value="cheque">{t('Cheque')}</option>
                 </select>
               </div>
 
               <div>
-                <label className="def-modal-label">Admin Note / Waiver Remark (Optional)</label>
+                <label className="def-modal-label">{t('Admin Note / Waiver Remark (Optional)')}</label>
                 <input
                   type="text"
                   className="def-modal-input"
                   value={acceptNotes}
                   onChange={e => setAcceptNotes(e.target.value)}
-                  placeholder="e.g. Discount adjusted or late fee waived"
+                  placeholder={t('e.g. Discount adjusted or late fee waived')}
                   disabled={isAccepting}
                 />
               </div>
 
               <p style={{ margin: 0, fontSize: 12, color: '#6B7A6E', lineHeight: 1.5 }}>
-                Recording this payment immediately updates the collection ledger, generates a receipt reference, and clears the member&apos;s overdue status.
+                {t("Recording this payment immediately updates the collection ledger, generates a receipt reference, and clears the member's overdue status.")}
               </p>
             </div>
 
@@ -762,7 +784,7 @@ const Defaulters = () => {
                 onClick={() => setAcceptingItem(null)}
                 disabled={isAccepting}
               >
-                Cancel
+                {t('Cancel')}
               </button>
 
               <button
@@ -775,12 +797,12 @@ const Defaulters = () => {
                 {isAccepting ? (
                   <>
                     <RiLoaderLine size={14} className="spin-anim" />
-                    <span>Processing...</span>
+                    <span>{t('Processing...')}</span>
                   </>
                 ) : (
                   <>
                     <RiCheckLine size={15} />
-                    <span>Confirm &amp; Mark Paid</span>
+                    <span>{t('Confirm & Mark Paid')}</span>
                   </>
                 )}
               </button>
@@ -799,15 +821,15 @@ const Defaulters = () => {
                   <RiMessageSquareLine size={17} />
                 </div>
                 <div>
-                  <h3 className="def-modal-title">Send Payment Reminder</h3>
-                  <p className="def-modal-subtitle">Delivers directly to member&apos;s in-app chat</p>
+                  <h3 className="def-modal-title">{t('Send Payment Reminder')}</h3>
+                  <p className="def-modal-subtitle">{t("Delivers directly to member's in-app chat")}</p>
                 </div>
               </div>
               <button
                 type="button"
                 className="def-modal-close"
                 onClick={() => setReminderModalTarget(null)}
-                aria-label="Close"
+                aria-label={t('Close')}
               >
                 <RiCloseLine size={17} />
               </button>
@@ -823,13 +845,13 @@ const Defaulters = () => {
                     {reminderModalTarget.user_name}
                   </h4>
                   <p style={{ margin: '2px 0 0', fontSize: 12.5, color: '#6B7A6E' }}>
-                    {reminderModalTarget.group_name} · Due: <strong style={{ color: '#0B140E' }}>{formatCurrency(reminderModalTarget.amount)}</strong>
+                    {reminderModalTarget.group_name} · {t('Due:')} <strong style={{ color: '#0B140E' }}>{formatCurrency(reminderModalTarget.amount)}</strong>
                   </p>
                 </div>
               </div>
 
               <div>
-                <label className="def-modal-label">Reminder Message</label>
+                <label className="def-modal-label">{t('Reminder Message')}</label>
                 <textarea
                   rows={4}
                   className="def-modal-input"
@@ -845,11 +867,11 @@ const Defaulters = () => {
                 type="button"
                 className="def-refresh-btn"
                 onClick={() => handleOpenDirectChat(reminderModalTarget)}
-                title="Open direct chat conversation"
+                title={t('Open direct chat conversation')}
                 style={{ marginRight: 'auto' }}
               >
                 <RiExternalLinkLine size={14} />
-                <span>Open Chat Screen</span>
+                <span>{t('Open Chat Screen')}</span>
               </button>
 
               <button
@@ -858,7 +880,7 @@ const Defaulters = () => {
                 onClick={() => setReminderModalTarget(null)}
                 disabled={sendingReminder}
               >
-                Cancel
+                {t('Cancel')}
               </button>
 
               <button
@@ -871,12 +893,12 @@ const Defaulters = () => {
                 {sendingReminder ? (
                   <>
                     <RiLoaderLine size={14} className="spin-anim" />
-                    <span>Sending...</span>
+                    <span>{t('Sending...')}</span>
                   </>
                 ) : (
                   <>
                     <RiSendLine size={14} />
-                    <span>Send Reminder</span>
+                    <span>{t('Send Reminder')}</span>
                   </>
                 )}
               </button>

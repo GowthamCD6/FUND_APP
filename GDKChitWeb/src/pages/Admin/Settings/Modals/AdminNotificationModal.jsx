@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { makeRequest, safeJson } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   Bell,
   X,
@@ -14,6 +15,7 @@ import {
 import './AdminModals.css';
 
 const AdminNotificationModal = ({ isOpen, onClose }) => {
+  const { t, language } = useLanguage();
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all'); // 'all' | 'danger' | 'warning'
@@ -44,9 +46,9 @@ const AdminNotificationModal = ({ isOpen, onClose }) => {
   });
 
   const formatTime = (dateStr) => {
-    if (!dateStr) return 'Recent';
+    if (!dateStr) return t('Recent');
     const d = new Date(dateStr);
-    return d.toLocaleString('en-IN', {
+    return d.toLocaleString(language === 'ta' ? 'ta-IN' : 'en-IN', {
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
@@ -65,11 +67,11 @@ const AdminNotificationModal = ({ isOpen, onClose }) => {
               <Bell size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Administrative Notifications</h2>
-              <p className="adm-modal-subtitle">Live system alerts, overdue collections, and auction reminders</p>
+              <h2 className="adm-modal-title">{t('Administrative Notifications')}</h2>
+              <p className="adm-modal-subtitle">{t('Live system alerts, overdue collections, and auction reminders')}</p>
             </div>
           </div>
-          <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={18} />
           </button>
         </div>
@@ -92,7 +94,7 @@ const AdminNotificationModal = ({ isOpen, onClose }) => {
                   cursor: 'pointer'
                 }}
               >
-                All ({notifications.length})
+                {t('All ({count})', { count: notifications.length })}
               </button>
               <button
                 type="button"
@@ -108,7 +110,7 @@ const AdminNotificationModal = ({ isOpen, onClose }) => {
                   cursor: 'pointer'
                 }}
               >
-                Urgent ({notifications.filter(n => n.type === 'danger').length})
+                {t('Urgent ({count})', { count: notifications.filter(n => n.type === 'danger').length })}
               </button>
               <button
                 type="button"
@@ -124,7 +126,7 @@ const AdminNotificationModal = ({ isOpen, onClose }) => {
                   cursor: 'pointer'
                 }}
               >
-                Warnings ({notifications.filter(n => n.type === 'warning').length})
+                {t('Warnings ({count})', { count: notifications.filter(n => n.type === 'warning').length })}
               </button>
             </div>
 
@@ -145,7 +147,7 @@ const AdminNotificationModal = ({ isOpen, onClose }) => {
               }}
             >
               <RefreshCw size={13} className={loading ? 'adm-spinner' : ''} />
-              Refresh
+              {t('Refresh')}
             </button>
           </div>
 
@@ -153,7 +155,7 @@ const AdminNotificationModal = ({ isOpen, onClose }) => {
           {loading ? (
             <div style={{ padding: '40px 0', textAlign: 'center', color: '#64748b' }}>
               <Loader2 size={24} className="adm-spinner" style={{ margin: '0 auto 8px' }} />
-              <p style={{ margin: 0, fontSize: 13 }}>Fetching notifications...</p>
+              <p style={{ margin: 0, fontSize: 13 }}>{t('Fetching notifications...')}</p>
             </div>
           ) : filteredNotifs.length === 0 ? (
             <div style={{
@@ -164,9 +166,9 @@ const AdminNotificationModal = ({ isOpen, onClose }) => {
               borderRadius: 10
             }}>
               <Inbox size={32} color="#94a3b8" style={{ margin: '0 auto 8px' }} />
-              <h4 style={{ margin: 0, fontSize: 14, color: '#334155' }}>No Notifications Found</h4>
+              <h4 style={{ margin: 0, fontSize: 14, color: '#334155' }}>{t('No Notifications Found')}</h4>
               <p style={{ margin: '4px 0 0', fontSize: 12, color: '#64748b' }}>
-                All systems, auction schedules, and member ledgers are up to date.
+                {t('All systems, auction schedules, and member ledgers are up to date.')}
               </p>
             </div>
           ) : (
@@ -221,7 +223,7 @@ const AdminNotificationModal = ({ isOpen, onClose }) => {
 
         <div className="adm-modal-footer">
           <button className="adm-btn-secondary" onClick={onClose} style={{ width: '100%' }}>
-            Close
+            {t('Close')}
           </button>
         </div>
       </div>

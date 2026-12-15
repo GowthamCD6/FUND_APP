@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   Star,
   X,
@@ -8,6 +9,7 @@ import {
 import './AdminModals.css';
 
 const AdminRateModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [rating, setRating] = useState(5);
   const [feedback, setFeedback] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -32,11 +34,11 @@ const AdminRateModal = ({ isOpen, onClose }) => {
               <Star size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Admin Feedback & Rating</h2>
-              <p className="adm-modal-subtitle">Share your platform experience and feature suggestions</p>
+              <h2 className="adm-modal-title">{t('Admin Feedback & Rating')}</h2>
+              <p className="adm-modal-subtitle">{t('Share your platform experience and feature suggestions')}</p>
             </div>
           </div>
-          <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={18} />
           </button>
         </div>
@@ -46,13 +48,13 @@ const AdminRateModal = ({ isOpen, onClose }) => {
             {submitted ? (
               <div className="adm-alert adm-alert-success" style={{ justifyContent: 'center' }}>
                 <Check size={16} />
-                <span>Thank you! Your feedback has been registered.</span>
+                <span>{t('Thank you! Your feedback has been registered.')}</span>
               </div>
             ) : (
               <>
                 <div style={{ textAlign: 'center', marginBottom: 20 }}>
                   <span style={{ fontSize: 13, color: '#64748b', display: 'block', marginBottom: 8 }}>
-                    Rate portal stability and performance
+                    {t('Rate portal stability and performance')}
                   </span>
                   <div style={{ display: 'inline-flex', gap: 8 }}>
                     {[1, 2, 3, 4, 5].map((star) => (
@@ -75,13 +77,13 @@ const AdminRateModal = ({ isOpen, onClose }) => {
                 </div>
 
                 <div className="adm-form-group">
-                  <label className="adm-form-label">System Comments or Feature Request</label>
+                  <label className="adm-form-label">{t('System Comments or Feature Request')}</label>
                   <textarea
                     className="adm-form-input"
                     style={{ height: 80, resize: 'vertical' }}
                     value={feedback}
                     onChange={e => setFeedback(e.target.value)}
-                    placeholder="Enter your operational feedback or suggestions..."
+                    placeholder={t('Enter your operational feedback or suggestions...')}
                   />
                 </div>
               </>
@@ -90,11 +92,11 @@ const AdminRateModal = ({ isOpen, onClose }) => {
 
           <div className="adm-modal-footer">
             <button className="adm-btn-secondary" onClick={onClose} type="button">
-              Cancel
+              {t('Cancel')}
             </button>
             <button className="adm-btn-primary" type="submit" disabled={submitted}>
               <Send size={15} />
-              Submit Feedback
+              {t('Submit Feedback')}
             </button>
           </div>
         </form>

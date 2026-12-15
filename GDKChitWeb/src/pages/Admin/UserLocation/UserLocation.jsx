@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import { 
   MapPin as RiMapPinLine, 
   MapPinOff as RiMapPinOffLine,
@@ -19,17 +20,19 @@ import {
 import './UserLocation.css';
 
 // Loading skeleton for locations table
-const UserLocationSkeleton = () => (
+const UserLocationSkeleton = () => {
+  const { t } = useLanguage();
+  return (
   <div className="ul-table-container skeleton-pulse">
     <div className="ul-table-wrapper">
       <table className="ul-table">
         <thead>
           <tr>
-            <th>Member</th>
-            <th>Phone</th>
-            <th>Physical Address</th>
-            <th>GPS Status</th>
-            <th style={{ width: 60, textAlign: 'center' }}>Map</th>
+            <th>{t('Member')}</th>
+            <th>{t('Phone')}</th>
+            <th>{t('Physical Address')}</th>
+            <th>{t('GPS Status')}</th>
+            <th style={{ width: 60, textAlign: 'center' }}>{t('Map')}</th>
           </tr>
         </thead>
         <tbody>
@@ -53,10 +56,12 @@ const UserLocationSkeleton = () => (
       </table>
     </div>
   </div>
-);
+  );
+};
 
 const UserLocation = () => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -67,7 +72,7 @@ const UserLocation = () => {
   // Load locations from API
   const fetchLocations = useCallback(async (isInitial = false) => {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      setError('You appear to be offline. Waiting for internet connection to sync member locations...');
+      setError(t('You appear to be offline. Waiting for internet connection to sync member locations...'));
       if (isInitial) setLoading(false);
       return;
     }
@@ -82,7 +87,7 @@ const UserLocation = () => {
 
         // Update sync timestamp
         const now = new Date();
-        setLastSync(now.toLocaleTimeString('en-US', { hour12: false }));
+        setLastSync(now.toLocaleTimeString(language === 'ta' ? 'ta-IN' : 'en-US', { hour12: false }));
         
         // Auto-select first user if none selected, or keep current selection updated
         setSelectedUser(prevSelected => {
@@ -92,7 +97,7 @@ const UserLocation = () => {
           return updated || prevSelected;
         });
       } else {
-        setError(data.message || 'Failed to fetch user locations');
+        setError(data.message || t('Failed to fetch user locations'));
       }
     } catch (err) {
       if (!err?.isNetworkError) {
@@ -100,13 +105,13 @@ const UserLocation = () => {
       }
       setError(
         err?.isNetworkError
-          ? 'No internet connection or server unreachable. Check your connection and retry.'
-          : 'Connection failed. Make sure the database backend is running.'
+          ? t('No internet connection or server unreachable. Check your connection and retry.')
+          : t('Connection failed. Make sure the database backend is running.')
       );
     } finally {
       if (isInitial) setLoading(false);
     }
-  }, []);
+  }, [t, language]);
 
   useEffect(() => {
     fetchLocations(true);
@@ -158,7 +163,7 @@ const UserLocation = () => {
           </div>
           <div className="ul-metric-info">
             <span className="ul-metric-val">{stats.total}</span>
-            <span className="ul-metric-lbl">Total Members</span>
+            <span className="ul-metric-lbl">{t('Total Members')}</span>
           </div>
         </div>
 
@@ -168,7 +173,7 @@ const UserLocation = () => {
           </div>
           <div className="ul-metric-info">
             <span className="ul-metric-val">{stats.gpsActive}</span>
-            <span className="ul-metric-lbl">Active GPS Locks</span>
+            <span className="ul-metric-lbl">{t('Active GPS Locks')}</span>
           </div>
         </div>
 
@@ -178,7 +183,7 @@ const UserLocation = () => {
           </div>
           <div className="ul-metric-info">
             <span className="ul-metric-val">{stats.unregistered}</span>
-            <span className="ul-metric-lbl">No Address Registered</span>
+            <span className="ul-metric-lbl">{t('No Address Registered')}</span>
           </div>
         </div>
 
@@ -188,7 +193,7 @@ const UserLocation = () => {
           </div>
           <div className="ul-metric-info">
             <span className="ul-metric-val">{lastSync}</span>
-            <span className="ul-metric-lbl">Last Sync Time</span>
+            <span className="ul-metric-lbl">{t('Last Sync Time')}</span>
           </div>
         </div>
       </div>
@@ -199,7 +204,7 @@ const UserLocation = () => {
           type="button"
           className="ul-back-btn"
           onClick={() => navigate('/admin/admintool')}
-          title="Back to Admin Tools"
+          title={t('Back to Admin Tools')}
         >
           <ArrowLeft size={18} />
         </button>
@@ -208,7 +213,7 @@ const UserLocation = () => {
           <input
             type="text"
             className="ul-search-input"
-            placeholder="Search by name, phone number, or street address..."
+            placeholder={t('Search by name, phone number, or street address...')}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -222,17 +227,17 @@ const UserLocation = () => {
         ) : error ? (
           <div className="ul-error-state">
             <RiAlertLine size={48} color="#EF4444" />
-            <h3>Connection Error</h3>
+            <h3>{t('Connection Error')}</h3>
             <p>{error}</p>
             <button className="ul-retry-btn" onClick={() => fetchLocations(true)}>
-              Retry Connection
+              {t('Retry Connection')}
             </button>
           </div>
         ) : users.length === 0 ? (
           <div className="ul-empty-state">
             <RiMapPinLine size={64} color="#D1D5DB" />
-            <h3>No Shared Location Data</h3>
-            <p>No members have uploaded their GPS lock coordinates or shared their home addresses yet.</p>
+            <h3>{t('No Shared Location Data')}</h3>
+            <p>{t('No members have uploaded their GPS lock coordinates or shared their home addresses yet.')}</p>
           </div>
         ) : (
           <div className="ul-content-layout">
@@ -242,19 +247,19 @@ const UserLocation = () => {
               {filteredUsers.length === 0 ? (
                 <div className="ul-empty-state" style={{ padding: '40px 20px' }}>
                   <RiSearchLine size={32} color="#D1D5DB" />
-                  <h3 style={{ fontSize: 16 }}>No Matches</h3>
-                  <p style={{ margin: 0, fontSize: 13 }}>Try searching for a different name, city, or phone number.</p>
+                  <h3 style={{ fontSize: 16 }}>{t('No Matches')}</h3>
+                  <p style={{ margin: 0, fontSize: 13 }}>{t('Try searching for a different name, city, or phone number.')}</p>
                 </div>
               ) : (
                 <div className="ul-table-wrapper">
                   <table className="ul-table">
                     <thead>
                       <tr>
-                        <th>Member</th>
-                        <th>Phone</th>
-                        <th>Physical Address</th>
-                        <th>GPS Status</th>
-                        <th style={{ width: 50, textAlign: 'center' }}>Map</th>
+                        <th>{t('Member')}</th>
+                        <th>{t('Phone')}</th>
+                        <th>{t('Physical Address')}</th>
+                        <th>{t('GPS Status')}</th>
+                        <th style={{ width: 50, textAlign: 'center' }}>{t('Map')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -290,14 +295,14 @@ const UserLocation = () => {
                             <td>
                               <span className="ul-cell-phone">
                                 <RiPhoneLine size={12} />
-                                {user.phone || 'No phone'}
+                                {user.phone || t('No phone')}
                               </span>
                             </td>
                             <td>
                               <div className="ul-cell-address">
                                 <RiMapPinLine size={13} className="ul-pin-icon" style={!hasAddress ? { color: '#94a3b8' } : {}} />
                                 <span className="ul-address-text" style={!hasAddress ? { color: '#94a3b8', fontStyle: 'italic' } : {}}>
-                                  {user.address || 'No physical address registered'}
+                                  {user.address || t('No physical address registered')}
                                 </span>
                               </div>
                             </td>
@@ -305,15 +310,15 @@ const UserLocation = () => {
                               {hasGPS ? (
                                 <span className="ul-badge gps">
                                   <span className="dot pulse" />
-                                  GPS Lock
+                                  {t('GPS Lock')}
                                 </span>
                               ) : hasAddress ? (
                                 <span className="ul-badge address">
-                                  Address
+                                  {t('Address')}
                                 </span>
                               ) : (
                                 <span className="ul-badge missing">
-                                  Missing
+                                  {t('Missing')}
                                 </span>
                               )}
                             </td>
@@ -325,7 +330,7 @@ const UserLocation = () => {
                                   e.stopPropagation();
                                   setSelectedUser(user);
                                 }}
-                                title="View on map"
+                                title={t('View on map')}
                               >
                                 <RiMapLine size={15} />
                               </button>
@@ -361,10 +366,10 @@ const UserLocation = () => {
                         <p className="ul-map-preview-sub">
                           {selectedUser.latitude && selectedUser.longitude ? (
                             <span style={{ color: '#2e7d32', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                              <span className="dot pulse" /> GPS Lock Connected
+                              <span className="dot pulse" /> {t('GPS Lock Connected')}
                             </span>
                           ) : (
-                            <span style={{ color: '#a3704c', fontWeight: 700 }}>Address Search Match</span>
+                            <span style={{ color: '#a3704c', fontWeight: 700 }}>{t('Address Search Match')}</span>
                           )}
                         </p>
                       </div>
@@ -381,7 +386,7 @@ const UserLocation = () => {
                         frameBorder="0" 
                         style={{ border: 0 }} 
                         allowFullScreen 
-                        title={`Location Map of ${selectedUser.name}`}
+                        title={t('Location Map of {name}', { name: selectedUser.name })}
                       />
                     ) : selectedUser.address ? (
                       <iframe 
@@ -391,12 +396,12 @@ const UserLocation = () => {
                         frameBorder="0" 
                         style={{ border: 0 }} 
                         allowFullScreen 
-                        title={`Address Search of ${selectedUser.name}`}
+                        title={t('Address Search of {name}', { name: selectedUser.name })}
                       />
                     ) : (
                       <div className="ul-map-placeholder">
                         <RiMapLine size={48} />
-                        <p>No map preview available</p>
+                        <p>{t('No map preview available')}</p>
                       </div>
                     )}
                   </div>
@@ -406,8 +411,8 @@ const UserLocation = () => {
                     <div className="ul-detail-row">
                       <RiMapPinLine size={16} className="ul-detail-icon" />
                       <div>
-                        <div className="ul-detail-label">Physical Address</div>
-                        <div className="ul-detail-val">{selectedUser.address || 'Not Provided'}</div>
+                        <div className="ul-detail-label">{t('Physical Address')}</div>
+                        <div className="ul-detail-val">{selectedUser.address || t('Not Provided')}</div>
                       </div>
                     </div>
 
@@ -415,9 +420,9 @@ const UserLocation = () => {
                       <div className="ul-detail-row">
                         <RiCompassLine size={16} className="ul-detail-icon" style={{ color: '#10b981' }} />
                         <div>
-                          <div className="ul-detail-label">Office Coordinates</div>
+                          <div className="ul-detail-label">{t('Office Coordinates')}</div>
                           <div className="ul-detail-val" style={{ fontFamily: 'monospace', fontSize: 13 }}>
-                            Lat: {Number(selectedUser.latitude).toFixed(6)}, Lng: {Number(selectedUser.longitude).toFixed(6)}
+                            {t('Lat: {lat}, Lng: {lng}', { lat: Number(selectedUser.latitude).toFixed(6), lng: Number(selectedUser.longitude).toFixed(6) })}
                           </div>
                         </div>
                       </div>
@@ -426,8 +431,8 @@ const UserLocation = () => {
                     <div className="ul-detail-row">
                       <RiInfoLine size={16} className="ul-detail-icon" style={{ color: '#3b82f6' }} />
                       <div>
-                        <div className="ul-detail-label">Contact Verification</div>
-                        <div className="ul-detail-val">Verified Mobile: {selectedUser.phone || 'N/A'}</div>
+                        <div className="ul-detail-label">{t('Contact Verification')}</div>
+                        <div className="ul-detail-val">{t('Verified Mobile: {phone}', { phone: selectedUser.phone || t('N/A') })}</div>
                       </div>
                     </div>
                   </div>
@@ -439,16 +444,16 @@ const UserLocation = () => {
                       onClick={() => handleNavigate(selectedUser)}
                     >
                       <RiNavigationLine size={16} />
-                      Navigate on Google Maps
+                      {t('Navigate on Google Maps')}
                     </button>
                   </div>
                 </>
               ) : (
                 <div className="ul-map-placeholder" style={{ padding: '60px 20px' }}>
                   <RiMapLine size={48} style={{ color: '#cbd5e1' }} />
-                  <h4 style={{ margin: '16px 0 6px 0', color: '#1f2937', fontWeight: 800 }}>No Selection</h4>
+                  <h4 style={{ margin: '16px 0 6px 0', color: '#1f2937', fontWeight: 800 }}>{t('No Selection')}</h4>
                   <p style={{ margin: 0, fontSize: 13, color: '#6b7280' }}>
-                    Select a member from the sidebar list to view their interactive map location.
+                    {t('Select a member from the sidebar list to view their interactive map location.')}
                   </p>
                 </div>
               )}

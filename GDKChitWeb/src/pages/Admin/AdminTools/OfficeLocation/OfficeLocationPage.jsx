@@ -6,9 +6,11 @@ import {
   Loader2, Compass, ExternalLink, RefreshCw, Save, Building2, Map
 } from 'lucide-react';
 import './OfficeLocationPage.css';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 
 const OfficeLocationPage = () => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
   const [currentLocation, setCurrentLocation] = useState({
     latitude: 11.0168,
     longitude: 76.9558,
@@ -60,7 +62,7 @@ const OfficeLocationPage = () => {
 
   const detectLocation = () => {
     if (!navigator.geolocation) {
-      setErrorMsg('Geolocation is not supported by your browser environment.');
+      setErrorMsg(t('Geolocation is not supported by your browser environment.'));
       return;
     }
     setDetecting(true);
@@ -85,7 +87,7 @@ const OfficeLocationPage = () => {
       },
       (err) => {
         setDetecting(false);
-        setErrorMsg('Unable to retrieve current coordinates: ' + err.message);
+        setErrorMsg(t('Unable to retrieve current coordinates: {error}', { error: err.message }));
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
@@ -94,7 +96,7 @@ const OfficeLocationPage = () => {
   const handleSave = async (e) => {
     e.preventDefault();
     if (!currentLocation?.latitude || !currentLocation?.longitude) {
-      setErrorMsg('Please specify valid latitude and longitude coordinates.');
+      setErrorMsg(t('Please specify valid latitude and longitude coordinates.'));
       return;
     }
     setSaving(true);
@@ -111,17 +113,17 @@ const OfficeLocationPage = () => {
       });
       const data = await safeJson(res);
       if (res.ok && data.success) {
-        setSuccessMsg('Office coordinates successfully updated!');
+        setSuccessMsg(t('Office coordinates successfully updated!'));
         localStorage.setItem('admin_last_location', JSON.stringify({
           ...currentLocation,
           address: address.trim()
         }));
         setTimeout(() => setSuccessMsg(''), 3000);
       } else {
-        setErrorMsg(data.message || 'Failed to save location coordinates.');
+        setErrorMsg(data.message || t('Failed to save location coordinates.'));
       }
     } catch (err) {
-      setErrorMsg('Network error while saving office location.');
+      setErrorMsg(t('Network error while saving office location.'));
     } finally {
       setSaving(false);
     }
@@ -139,12 +141,12 @@ const OfficeLocationPage = () => {
             type="button"
             className="olp-back-btn"
             onClick={() => navigate('/admin/admintool')}
-            title="Back to Admin Tools"
+            title={t('Back to Admin Tools')}
           >
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="olp-title">Headquarters & Branch GPS Location</h1>
+            <h1 className="olp-title">{t('Headquarters & Branch GPS Location')}</h1>
           </div>
         </div>
 
@@ -156,7 +158,7 @@ const OfficeLocationPage = () => {
             disabled={detecting}
           >
             <Navigation size={15} className={detecting ? 'spin-anim' : ''} />
-            <span>{detecting ? 'Detecting GPS...' : 'Auto-Detect Current GPS'}</span>
+            <span>{detecting ? t('Detecting GPS...') : t('Auto-Detect Current GPS')}</span>
           </button>
 
           <button
@@ -166,7 +168,7 @@ const OfficeLocationPage = () => {
             disabled={saving}
           >
             {saving ? <Loader2 size={16} className="spin-anim" /> : <Save size={16} />}
-            <span>Save Location</span>
+            <span>{t('Save Location')}</span>
           </button>
         </div>
       </div>
@@ -189,12 +191,12 @@ const OfficeLocationPage = () => {
       <div className="olp-grid">
         {/* Left: Input Form */}
         <div className="olp-card">
-          <h2 className="olp-card-title">Office Coordinate Parameters</h2>
+          <h2 className="olp-card-title">{t('Office Coordinate Parameters')}</h2>
 
           <form onSubmit={handleSave} className="olp-form">
             <div className="olp-field-row">
               <div className="olp-field">
-                <label className="olp-label">Latitude</label>
+                <label className="olp-label">{t('Latitude')}</label>
                 <input
                   type="number"
                   step="any"
@@ -206,7 +208,7 @@ const OfficeLocationPage = () => {
               </div>
 
               <div className="olp-field">
-                <label className="olp-label">Longitude</label>
+                <label className="olp-label">{t('Longitude')}</label>
                 <input
                   type="number"
                   step="any"
@@ -219,11 +221,11 @@ const OfficeLocationPage = () => {
             </div>
 
             <div className="olp-field">
-              <label className="olp-label">Registered Office Street Address</label>
+              <label className="olp-label">{t('Registered Office Street Address')}</label>
               <textarea
                 className="olp-textarea"
                 rows="4"
-                placeholder="Enter complete office building name, street, taluk, district, and pincode..."
+                placeholder={t('Enter complete office building name, street, taluk, district, and pincode...')}
                 value={address}
                 onChange={e => setAddress(e.target.value)}
               />
@@ -231,12 +233,12 @@ const OfficeLocationPage = () => {
 
             <div className="olp-meta-box">
               <div className="olp-meta-row">
-                <span>Accuracy Radius:</span>
-                <strong>{currentLocation.accuracy ? `±${currentLocation.accuracy} meters` : 'High precision (GPS)'}</strong>
+                <span>{t('Accuracy Radius:')}</span>
+                <strong>{currentLocation.accuracy ? t('±{meters} meters', { meters: currentLocation.accuracy }) : t('High precision (GPS)')}</strong>
               </div>
               <div className="olp-meta-row">
-                <span>Last Synchronized:</span>
-                <strong>{currentLocation.updatedAt ? new Date(currentLocation.updatedAt).toLocaleString() : 'Manual configuration'}</strong>
+                <span>{t('Last Synchronized:')}</span>
+                <strong>{currentLocation.updatedAt ? new Date(currentLocation.updatedAt).toLocaleString(language === 'ta' ? 'ta-IN' : 'en-IN') : t('Manual configuration')}</strong>
               </div>
             </div>
 
@@ -246,7 +248,7 @@ const OfficeLocationPage = () => {
               rel="noreferrer"
               className="olp-external-link"
             >
-              <span>Verify Location on Google Maps</span>
+              <span>{t('Verify Location on Google Maps')}</span>
               <ExternalLink size={14} />
             </a>
           </form>
@@ -256,15 +258,15 @@ const OfficeLocationPage = () => {
         <div className="olp-card olp-map-card">
           <div className="olp-map-header">
             <div>
-              <h2 className="olp-card-title" style={{ margin: 0 }}>Geographic Positioning Preview</h2>
-              <p className="olp-map-desc">Interactive satellite pin for mobile app subscriber radius calculation</p>
+              <h2 className="olp-card-title" style={{ margin: 0 }}>{t('Geographic Positioning Preview')}</h2>
+              <p className="olp-map-desc">{t('Interactive satellite pin for mobile app subscriber radius calculation')}</p>
             </div>
-            <span className="olp-gps-badge">GPS Active</span>
+            <span className="olp-gps-badge">{t('GPS Active')}</span>
           </div>
 
           <div className="olp-map-frame-wrap">
             <iframe
-              title="Office Map View"
+              title={t('Office Map View')}
               className="olp-map-iframe"
               src={mapUrl}
               loading="lazy"

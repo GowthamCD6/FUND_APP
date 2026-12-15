@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { X as RiCloseLine, Check as RiCheckLine } from 'lucide-react';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 
 const EditModal = ({ isOpen, onClose, initialData, onSave, isSaving = false }) => {
+  const { t } = useLanguage();
   const normalizeInitialStatus = (raw) => {
     const low = String(raw || '').trim().toLowerCase();
     if (low === 'completed' || low === 'closed') return 'Completed';
@@ -30,19 +32,19 @@ const EditModal = ({ isOpen, onClose, initialData, onSave, isSaving = false }) =
   const validate = () => {
     const newErrors = {};
     if (!form.groupName.trim()) {
-      newErrors.groupName = 'Group name is required';
+      newErrors.groupName = t('Group name is required');
     }
     if (!form.totalAmount || parseFloat(form.totalAmount) <= 0) {
-      newErrors.totalAmount = 'Please enter a valid pool amount';
+      newErrors.totalAmount = t('Please enter a valid pool amount');
     }
     if (!form.numberOfUsers || parseInt(form.numberOfUsers, 10) <= 0) {
-      newErrors.numberOfUsers = 'Please enter a valid number of users';
+      newErrors.numberOfUsers = t('Please enter a valid number of users');
     }
     if (!form.duration || parseInt(form.duration, 10) <= 0) {
-      newErrors.duration = 'Please enter valid duration (months)';
+      newErrors.duration = t('Please enter valid duration (months)');
     }
     if (!form.createdDate) {
-      newErrors.createdDate = 'Start date is required';
+      newErrors.createdDate = t('Start date is required');
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -62,25 +64,25 @@ const EditModal = ({ isOpen, onClose, initialData, onSave, isSaving = false }) =
       <div className="rn-modal mg-edit-modal" role="dialog" aria-modal="true" aria-labelledby="mg-edit-title" onClick={e => e.stopPropagation()}>
         <div className="mg-edit-header">
           <div>
-            <span className="mg-edit-eyebrow">GROUP SETTINGS</span>
-            <h3 id="mg-edit-title">Edit group information</h3>
-            <p>Update the group details and cycle settings.</p>
+            <span className="mg-edit-eyebrow">{t('GROUP SETTINGS')}</span>
+            <h3 id="mg-edit-title">{t('Edit group information')}</h3>
+            <p>{t('Update the group details and cycle settings.')}</p>
           </div>
-          <button className="rp-close" aria-label="Close edit group dialog" onClick={onClose} disabled={isSaving}>
+          <button className="rp-close" aria-label={t('Close edit group dialog')} onClick={onClose} disabled={isSaving}>
             <RiCloseLine size={18} />
           </button>
         </div>
         
         <form className="mg-edit-form" onSubmit={handleSubmit}>
           <div className="mg-edit-field">
-            <label className="mg2-input-label" htmlFor="mg-edit-name">Group name <span>*</span></label>
+            <label className="mg2-input-label" htmlFor="mg-edit-name">{t('Group name')} <span>*</span></label>
             <input
               id="mg-edit-name"
               type="text"
               className={`mg2-form-input ${errors.groupName ? 'input-error' : ''}`}
               value={form.groupName}
               onChange={e => handleChange('groupName', e.target.value)}
-              placeholder="Enter group name"
+              placeholder={t('Enter group name')}
               disabled={isSaving}
             />
             {errors.groupName && <p className="mg2-input-error-txt">{errors.groupName}</p>}
@@ -88,20 +90,20 @@ const EditModal = ({ isOpen, onClose, initialData, onSave, isSaving = false }) =
 
           <div className="mg-edit-grid">
             <div className="mg-edit-field">
-              <label className="mg2-input-label" htmlFor="mg-edit-code">Group code</label>
+              <label className="mg2-input-label" htmlFor="mg-edit-code">{t('Group code')}</label>
               <input
                 id="mg-edit-code"
                 type="text"
                 className="mg2-form-input"
                 value={form.groupCode}
                 onChange={e => handleChange('groupCode', e.target.value)}
-                placeholder="e.g. DK-101"
+                placeholder={t('e.g. DK-101')}
                 disabled={isSaving}
               />
             </div>
 
             <div className="mg-edit-field">
-              <label className="mg2-input-label" htmlFor="mg-edit-status">Group status</label>
+              <label className="mg2-input-label" htmlFor="mg-edit-status">{t('Group status')}</label>
               <select
                 id="mg-edit-status"
                 className="mg2-form-input"
@@ -109,15 +111,15 @@ const EditModal = ({ isOpen, onClose, initialData, onSave, isSaving = false }) =
                 onChange={e => handleChange('status', e.target.value)}
                 disabled={isSaving}
               >
-                <option value="not started">Not Started</option>
-                <option value="OnGoing">Active (OnGoing)</option>
-                <option value="Completed">Completed</option>
+                <option value="not started">{t('Not Started')}</option>
+                <option value="OnGoing">{t('Active (OnGoing)')}</option>
+                <option value="Completed">{t('Completed')}</option>
               </select>
             </div>
           </div>
 
           <div className="mg-edit-field">
-            <label className="mg2-input-label" htmlFor="mg-edit-amount">Total fund pool <span>*</span></label>
+            <label className="mg2-input-label" htmlFor="mg-edit-amount">{t('Total fund pool')} <span>*</span></label>
             <div style={{ position: 'relative' }}>
               <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontWeight: 700, color: '#059669', fontSize: 14 }}>₹</span>
               <input
@@ -138,7 +140,7 @@ const EditModal = ({ isOpen, onClose, initialData, onSave, isSaving = false }) =
 
           <div className="mg-edit-grid">
             <div className="mg-edit-field">
-              <label className="mg2-input-label" htmlFor="mg-edit-members">Member capacity <span>*</span></label>
+              <label className="mg2-input-label" htmlFor="mg-edit-members">{t('Member capacity')} <span>*</span></label>
               <input
                 id="mg-edit-members"
                 type="number"
@@ -153,7 +155,7 @@ const EditModal = ({ isOpen, onClose, initialData, onSave, isSaving = false }) =
             </div>
 
             <div className="mg-edit-field">
-              <label className="mg2-input-label" htmlFor="mg-edit-duration">Duration (months) <span>*</span></label>
+              <label className="mg2-input-label" htmlFor="mg-edit-duration">{t('Duration (months)')} <span>*</span></label>
               <input
                 id="mg-edit-duration"
                 type="number"
@@ -169,7 +171,7 @@ const EditModal = ({ isOpen, onClose, initialData, onSave, isSaving = false }) =
           </div>
 
           <div className="mg-edit-field">
-            <label className="mg2-input-label" htmlFor="mg-edit-date">Start date <span>*</span></label>
+            <label className="mg2-input-label" htmlFor="mg-edit-date">{t('Start date')} <span>*</span></label>
             <input
               id="mg-edit-date"
               type="date"
@@ -182,16 +184,16 @@ const EditModal = ({ isOpen, onClose, initialData, onSave, isSaving = false }) =
           </div>
 
           <div className="mg-edit-footer">
-            <button type="button" className="mg2-modal-cancel-btn" onClick={onClose} disabled={isSaving}>Cancel</button>
+            <button type="button" className="mg2-modal-cancel-btn" onClick={onClose} disabled={isSaving}>{t('Cancel')}</button>
             <button type="submit" className="mg2-modal-save-btn" disabled={isSaving}>
               {isSaving ? (
                 <>
                   <span className="spinner-border spinner-border-sm" style={{ width: 14, height: 14, border: '2px solid #ffffff', borderTopColor: 'transparent', borderRadius: '50%', display: 'inline-block', animation: 'spin 0.6s linear infinite' }} />
-                  Saving...
+                  {t('Saving...')}
                 </>
               ) : (
                 <>
-                  <RiCheckLine size={16} /> Save Changes
+                  <RiCheckLine size={16} /> {t('Save Changes')}
                 </>
               )}
             </button>

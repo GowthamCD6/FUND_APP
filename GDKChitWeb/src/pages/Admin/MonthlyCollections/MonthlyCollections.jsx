@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
 import { formatCurrency } from '../../../utils/formatters.js';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import {
   Layers,
   Calculator,
@@ -55,8 +56,8 @@ const downloadCsvRows = (filename, rows) => {
 const periodKey = (year, month1) => `${year}-${String(month1).padStart(2, '0')}-01`;
 
 // ── Skeleton Components ──
-const KpiSkeletonGrid = () => (
-  <div className="mc-stats-grid" aria-label="Loading analytics overview">
+const KpiSkeletonGrid = ({ label }) => (
+  <div className="mc-stats-grid" aria-label={label}>
     {Array.from({ length: 4 }).map((_, i) => (
       <div key={i} className="mc-stat-card">
         <span className="mc-skel" style={{ width: 42, height: 42, borderRadius: 10, flexShrink: 0 }} />
@@ -70,9 +71,9 @@ const KpiSkeletonGrid = () => (
   </div>
 );
 
-const GroupBarSkeleton = () => (
+const GroupBarSkeleton = ({ label }) => (
   <>
-    <div className="mc-card-topbar" aria-label="Loading chit groups">
+    <div className="mc-card-topbar" aria-label={label}>
       <div className="mc-card-topbar-left">
         <span className="mc-skel" style={{ width: 70, height: 15 }} />
         <span className="mc-skel" style={{ width: 130, height: 32, borderRadius: 6 }} />
@@ -110,7 +111,17 @@ const TableSkeletonRows = ({ columns = 7, rows = 5 }) => (
 );
 
 const MonthlyCollections = () => {
+  const { t, language } = useLanguage();
   const [activeTab, setActiveTab] = useState('respective'); // 'respective' | 'cumulative'
+
+  const getMonthName = useCallback((month1) => {
+    const idx = Number(month1) - 1;
+    if (idx < 0 || idx > 11) return '';
+    if (language === 'ta') {
+      return new Date(2024, idx, 1).toLocaleDateString('ta-IN', { month: 'long' });
+    }
+    return MONTH_NAMES[idx];
+  }, [language]);
 
   // Loading & Error states
   const [loadingOverview, setLoadingOverview] = useState(true);
@@ -480,6 +491,8 @@ const MonthlyCollections = () => {
           currentMonthToCollect: focusRow.expectedAmount,
           currentMonthCollected: focusRow.collectedAmount,
           currentMonthPending: focusRow.pendingAmount,
+          currentMonthNum: focusRow.month,
+          currentMonthYear: focusRow.year,
           currentMonthLabel: `${focusRow.monthName} ${focusRow.year}`,
           totalCollected: sumCollected,
           totalPending: sumPending,
@@ -638,11 +651,17 @@ const MonthlyCollections = () => {
         currentMonthToCollect: cycleData.expectedInflow,
         currentMonthCollected: cycleData.collectedInflow,
         currentMonthPending: cycleData.pendingInflow,
-        currentMonthLabel: `${cycleData.monthName} ${cycleData.year} · ${cycleData.group?.name || ''}`
+        currentMonthLabel: `${getMonthName(cycleData.month)} ${cycleData.year} · ${cycleData.group?.name || ''}`
+      };
+    }
+    if (overview?.currentMonthNum && overview?.currentMonthYear) {
+      return {
+        ...overview,
+        currentMonthLabel: `${getMonthName(overview.currentMonthNum)} ${overview.currentMonthYear}`
       };
     }
     return overview;
-  }, [activeTab, cycleData, overview, groupsList]);
+  }, [activeTab, cycleData, overview, groupsList, getMonthName]);
 
   // Filtered Cumulative Months for Tab 2
   const filteredCumulativeMonths = useMemo(() => {
@@ -651,11 +670,12 @@ const MonthlyCollections = () => {
     if (!q) return list;
     return list.filter(m =>
       m.monthName.toLowerCase().includes(q) ||
+      getMonthName(m.month).toLowerCase().includes(q) ||
       m.period.includes(q) ||
       m.year.toString().includes(q) ||
       (m.groups || []).some(g => g.groupName.toLowerCase().includes(q))
     );
-  }, [cumulativeMonths, searchQuery]);
+  }, [cumulativeMonths, searchQuery, getMonthName]);
 
   const cumulativeTotals = useMemo(() => {
     return filteredCumulativeMonths.reduce(
@@ -674,7 +694,7 @@ const MonthlyCollections = () => {
     if (!baseMonth) {
       return {
         period: '',
-        label: selectedMonth ? `${MONTH_NAMES[Number(selectedMonth) - 1]} ${selectedYear || CURRENT_YEAR}` : 'Custom',
+        label: selectedMonth ? `${getMonthName(selectedMonth)} ${selectedYear || CURRENT_YEAR}` : t('Custom'),
         members: currentGroup?.currentMembers || currentGroup?.totalMembers || 2,
         perMemberDue: currentGroup?.monthlyAmount || 2500,
         discountPerMember: 0,
@@ -685,13 +705,13 @@ const MonthlyCollections = () => {
     const perMemberDue = totalMembers > 0 ? Math.round(baseMonth.expectedAmount / totalMembers) : 0;
     return {
       period: baseMonth.period,
-      label: `${baseMonth.monthName} ${baseMonth.year}`,
+      label: `${getMonthName(baseMonth.month)} ${baseMonth.year}`,
       members: totalMembers,
       perMemberDue,
       discountPerMember: 0,
       collectedAmount: baseMonth.collectedAmount || 0
     };
-  }, [filteredCumulativeMonths, currentGroup, selectedMonth, selectedYear]);
+  }, [filteredCumulativeMonths, currentGroup, selectedMonth, selectedYear, getMonthName, t]);
 
   const quickCalc = quickCalcOverride || defaultQuickCalc;
 
@@ -712,7 +732,7 @@ const MonthlyCollections = () => {
     const perMemberDue = totalMembers > 0 ? Math.round(m.expectedAmount / totalMembers) : 0;
     setQuickCalcOverride({
       period: m.period,
-      label: `${m.monthName} ${m.year}`,
+      label: `${getMonthName(m.month)} ${m.year}`,
       members: totalMembers,
       perMemberDue,
       discountPerMember: 0,
@@ -725,7 +745,7 @@ const MonthlyCollections = () => {
     if (activeTab === 'respective' && filteredSubscribers.length > 0 && cycleData) {
       const filename = `${(currentGroup?.name || 'Chit').replace(/\s+/g, '_')}_${cycleData.monthName}_${cycleData.year}_Members.csv`;
       const rows = [
-        ['#', 'Member Name', 'Phone Number', 'Amount Due', 'Paid Amount', 'Balance', 'Status', 'Payment Mode', 'Receipt #'],
+        ['#', t('Member Name'), t('Phone Number'), t('Amount Due'), t('Paid Amount'), t('Balance'), t('Status'), t('Payment Mode'), t('Receipt #')],
         ...filteredSubscribers.map((s, idx) => [
           idx + 1,
           s.name,
@@ -733,7 +753,7 @@ const MonthlyCollections = () => {
           s.dueAmount,
           s.paidAmount,
           s.balanceAmount,
-          s.status,
+          t(s.status),
           s.paymentMethod,
           s.receiptNumber
         ])
@@ -742,10 +762,10 @@ const MonthlyCollections = () => {
     } else if (activeTab === 'cumulative' && filteredCumulativeMonths.length > 0) {
       const filename = `Cumulative_Monthly_Collection_Targets${selectedYear ? `_${selectedYear}` : ''}.csv`;
       const rows = [
-        ['Period', 'Month & Year', 'Active Pools', 'To Collect', 'Collected', 'Balance To Collect'],
+        [t('Period'), t('Month & Year'), t('Active Pools'), t('To Collect'), t('Collected'), t('Balance To Collect')],
         ...filteredCumulativeMonths.map(m => [
           m.period,
-          `${m.monthName} ${m.year}`,
+          `${getMonthName(m.month)} ${m.year}`,
           m.activeGroupsCount,
           m.expectedAmount,
           m.collectedAmount,
@@ -774,7 +794,7 @@ const MonthlyCollections = () => {
               onClick={() => handleSelectTab('respective')}
             >
               <Layers size={15} />
-              <span>Respective Ledger</span>
+              <span>{t('Respective Ledger')}</span>
             </button>
             <button
               type="button"
@@ -784,7 +804,7 @@ const MonthlyCollections = () => {
               onClick={() => handleSelectTab('cumulative')}
             >
               <BarChart3 size={15} />
-              <span>Cumulative Pool</span>
+              <span>{t('Cumulative Pool')}</span>
             </button>
           </div>
 
@@ -793,15 +813,15 @@ const MonthlyCollections = () => {
             <div className="mc-select-wrap">
               <Calendar size={14} className="mc-select-icon" />
               <select
-                aria-label="Filter by month"
+                aria-label={t('Filter by month')}
                 value={selectedMonth}
                 onChange={(e) => handleMonthChange(e.target.value)}
                 className="mc-select"
               >
-                {activeTab === 'cumulative' && <option value="">All Months</option>}
+                {activeTab === 'cumulative' && <option value="">{t('All Months')}</option>}
                 {MONTH_NAMES.map((mName, idx) => (
                   <option key={mName} value={String(idx + 1)}>
-                    {mName}
+                    {getMonthName(idx + 1)}
                   </option>
                 ))}
               </select>
@@ -811,12 +831,12 @@ const MonthlyCollections = () => {
             <div className="mc-select-wrap">
               <Calendar size={14} className="mc-select-icon" />
               <select
-                aria-label="Filter by year"
+                aria-label={t('Filter by year')}
                 value={selectedYear}
                 onChange={(e) => handleYearChange(e.target.value)}
                 className="mc-select"
               >
-                {activeTab === 'cumulative' && <option value="">All Years</option>}
+                {activeTab === 'cumulative' && <option value="">{t('All Years')}</option>}
                 {yearOptions.map(yr => (
                   <option key={yr} value={String(yr)}>{yr}</option>
                 ))}
@@ -828,7 +848,7 @@ const MonthlyCollections = () => {
               <Search size={14} className="mc-search-icon" />
               <input
                 type="text"
-                placeholder={activeTab === 'cumulative' ? 'Search month or group...' : 'Search member name or phone...'}
+                placeholder={activeTab === 'cumulative' ? t('Search month or group...') : t('Search member name or phone...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="mc-search-input"
@@ -838,7 +858,7 @@ const MonthlyCollections = () => {
                   type="button"
                   className="mc-search-clear"
                   onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
+                  aria-label={t('Clear search')}
                 >
                   <X size={12} />
                 </button>
@@ -850,10 +870,10 @@ const MonthlyCollections = () => {
               className="mc-btn-secondary"
               onClick={handleRefresh}
               disabled={refreshing}
-              title="Refresh database records"
+              title={t('Refresh database records')}
             >
               <RefreshCw size={14} className={refreshing ? 'mc-spin' : ''} />
-              <span>Refresh</span>
+              <span>{t('Refresh')}</span>
             </button>
 
             <button
@@ -861,10 +881,10 @@ const MonthlyCollections = () => {
               className="mc-btn-primary"
               onClick={exportToCSV}
               disabled={!canExport}
-              title="Export current view to CSV"
+              title={t('Export current view to CSV')}
             >
               <Download size={14} />
-              <span>Export CSV</span>
+              <span>{t('Export CSV')}</span>
             </button>
           </div>
         </div>
@@ -875,17 +895,17 @@ const MonthlyCollections = () => {
         <div className="mc-error-banner" role="alert">
           <div className="mc-error-left">
             <AlertTriangle size={16} />
-            <span>{errorMsg}</span>
+            <span>{t(errorMsg)}</span>
           </div>
           <div className="mc-error-actions">
             <button type="button" className="mc-btn-retry" onClick={handleRefresh}>
-              Retry
+              {t('Retry')}
             </button>
             <button
               type="button"
               className="mc-modal-close"
               onClick={() => setErrorMsg('')}
-              aria-label="Dismiss error"
+              aria-label={t('Dismiss error')}
             >
               <X size={15} />
             </button>
@@ -895,7 +915,7 @@ const MonthlyCollections = () => {
 
       {/* ── 2. Top Stat Cards ── */}
       {loadingOverview ? (
-        <KpiSkeletonGrid />
+        <KpiSkeletonGrid label={t('Loading analytics overview')} />
       ) : (
         <div className="mc-stats-grid">
           <div className="mc-stat-card">
@@ -904,13 +924,13 @@ const MonthlyCollections = () => {
             </div>
             <div className="mc-stat-info">
               <span className="mc-stat-label">
-                {activeTab === 'respective' ? 'Cycle Target' : 'Cumulative Month Target'}
+                {activeTab === 'respective' ? t('Cycle Target') : t('Cumulative Month Target')}
               </span>
               <span className="mc-stat-value">
                 {formatCurrency(displayedOverview?.currentMonthToCollect || 0)}
               </span>
               <span className="mc-stat-sub">
-                {displayedOverview?.currentMonthLabel || 'Selected Cycle'}
+                {displayedOverview?.currentMonthLabel || t('Selected Cycle')}
               </span>
             </div>
           </div>
@@ -921,7 +941,7 @@ const MonthlyCollections = () => {
             </div>
             <div className="mc-stat-info">
               <span className="mc-stat-label">
-                {activeTab === 'respective' ? 'Cycle Collected' : 'Total Collected'}
+                {activeTab === 'respective' ? t('Cycle Collected') : t('Total Collected')}
               </span>
               <span className="mc-stat-value text-emerald">
                 {formatCurrency(
@@ -932,8 +952,8 @@ const MonthlyCollections = () => {
               </span>
               <span className="mc-stat-sub">
                 {activeTab === 'respective'
-                  ? `of ${formatCurrency(displayedOverview?.currentMonthToCollect || 0)} due`
-                  : `of ${formatCurrency(displayedOverview?.totalInflowExpected || 0)} total`}
+                  ? t('of {amount} due', { amount: formatCurrency(displayedOverview?.currentMonthToCollect || 0) })
+                  : t('of {amount} total', { amount: formatCurrency(displayedOverview?.totalInflowExpected || 0) })}
               </span>
             </div>
           </div>
@@ -943,7 +963,7 @@ const MonthlyCollections = () => {
               <Clock size={20} />
             </div>
             <div className="mc-stat-info">
-              <span className="mc-stat-label">Balance To Collect</span>
+              <span className="mc-stat-label">{t('Balance To Collect')}</span>
               <span className="mc-stat-value text-amber">
                 {formatCurrency(
                   activeTab === 'respective'
@@ -955,8 +975,8 @@ const MonthlyCollections = () => {
                 {(activeTab === 'respective'
                   ? (displayedOverview?.currentMonthPending || 0)
                   : (displayedOverview?.totalPending || 0)) > 0
-                  ? 'Pending subscriber dues'
-                  : 'All dues settled'}
+                  ? t('Pending subscriber dues')
+                  : t('All dues settled')}
               </span>
             </div>
           </div>
@@ -966,12 +986,12 @@ const MonthlyCollections = () => {
               <Building2 size={20} />
             </div>
             <div className="mc-stat-info">
-              <span className="mc-stat-label">Total Pool Value</span>
+              <span className="mc-stat-label">{t('Total Pool Value')}</span>
               <span className="mc-stat-value">
                 {formatCurrency(displayedOverview?.totalPoolValue || 0)}
               </span>
               <span className="mc-stat-sub">
-                {displayedOverview?.totalGroups || groupsList.length} pools · {displayedOverview?.activeGroups || 0} active
+                {t('{total} pools · {active} active', { total: displayedOverview?.totalGroups || groupsList.length, active: displayedOverview?.activeGroups || 0 })}
               </span>
             </div>
           </div>
@@ -982,18 +1002,18 @@ const MonthlyCollections = () => {
       {activeTab === 'respective' && (
         <div className="mc-table-card">
           {loadingOverview ? (
-            <GroupBarSkeleton />
+            <GroupBarSkeleton label={t('Loading chit groups')} />
           ) : (
             <>
               <div className="mc-card-topbar">
                 <div className="mc-card-topbar-left">
                   <span className="mc-selector-label">
                     <Building2 size={15} color="#2E7D32" />
-                    <span>Group:</span>
+                    <span>{t('Group:')}</span>
                   </span>
                   <div className="mc-group-chips">
                     {groupsList.length === 0 ? (
-                      <span className="mc-stat-sub">No chit groups available</span>
+                      <span className="mc-stat-sub">{t('No chit groups available')}</span>
                     ) : (
                       groupsList.map(g => (
                         <button
@@ -1011,12 +1031,12 @@ const MonthlyCollections = () => {
                 </div>
 
                 <div className="mc-card-topbar-right">
-                  <div className="mc-filter-pills" role="group" aria-label="Filter by payment status">
+                  <div className="mc-filter-pills" role="group" aria-label={t('Filter by payment status')}>
                     {[
-                      { id: 'all', label: 'All' },
-                      { id: 'paid', label: 'Paid' },
-                      { id: 'pending', label: 'Pending' },
-                      { id: 'overdue', label: 'Overdue' }
+                      { id: 'all', label: t('All') },
+                      { id: 'paid', label: t('Paid') },
+                      { id: 'pending', label: t('Pending') },
+                      { id: 'overdue', label: t('Overdue') }
                     ].map(pill => (
                       <button
                         key={pill.id}
@@ -1035,19 +1055,19 @@ const MonthlyCollections = () => {
                 <div className="mc-group-meta-strip">
                   <div className="mc-meta-inline">
                     <span className="mc-meta-name">{currentGroup.name}</span>
-                    <span className="mc-status-pill">{currentGroup.status || 'Active'}</span>
+                    <span className="mc-status-pill">{t(currentGroup.status || 'Active')}</span>
                     <span className="mc-meta-sep">•</span>
-                    <span>Pool: <strong>{formatCurrency(currentGroup.amount || 0)}</strong></span>
+                    <span>{t('Pool:')} <strong>{formatCurrency(currentGroup.amount || 0)}</strong></span>
                     <span className="mc-meta-sep">•</span>
                     <span>
-                      Period: <strong>
-                        {MONTH_NAMES[(Number(selectedMonth) || CURRENT_MONTH_1) - 1]} {selectedYear || CURRENT_YEAR}
+                      {t('Period:')} <strong>
+                        {getMonthName(Number(selectedMonth) || CURRENT_MONTH_1)} {selectedYear || CURRENT_YEAR}
                       </strong>
                     </span>
                     {cycleData && (
                       <>
                         <span className="mc-meta-sep">•</span>
-                        <span>Per Member Due: <strong>{formatCurrency(cycleData.netPayable)}</strong></span>
+                        <span>{t('Per Member Due:')} <strong>{formatCurrency(cycleData.netPayable)}</strong></span>
                       </>
                     )}
                     {cycleData?.winner?.name && (
@@ -1055,7 +1075,7 @@ const MonthlyCollections = () => {
                         <span className="mc-meta-sep">•</span>
                         <span>
                           <Award size={13} style={{ verticalAlign: 'middle', marginRight: 4, color: '#d97706' }} />
-                          Winner: <strong>{cycleData.winner.name}</strong>
+                          {t('Winner:')} <strong>{cycleData.winner.name}</strong>
                         </span>
                       </>
                     )}
@@ -1064,13 +1084,13 @@ const MonthlyCollections = () => {
                   <div className="mc-meta-metrics">
                     {cycleData && (
                       <>
-                        <span>To Collect: <strong>{formatCurrency(cycleData.expectedInflow)}</strong></span>
-                        <span>Collected: <strong className="text-emerald">{formatCurrency(cycleData.collectedInflow)}</strong></span>
-                        <span>Balance: <strong className={cycleData.pendingInflow > 0 ? 'text-amber' : ''}>{formatCurrency(cycleData.pendingInflow)}</strong></span>
+                        <span>{t('To Collect:')} <strong>{formatCurrency(cycleData.expectedInflow)}</strong></span>
+                        <span>{t('Collected:')} <strong className="text-emerald">{formatCurrency(cycleData.collectedInflow)}</strong></span>
+                        <span>{t('Balance:')} <strong className={cycleData.pendingInflow > 0 ? 'text-amber' : ''}>{formatCurrency(cycleData.pendingInflow)}</strong></span>
                       </>
                     )}
                     <span className="mc-table-counter">
-                      {loadingData ? 'Loading...' : `${filteredSubscribers.length} Members`}
+                      {loadingData ? t('Loading...') : t('{count} Members', { count: filteredSubscribers.length })}
                     </span>
                   </div>
                 </div>
@@ -1083,12 +1103,12 @@ const MonthlyCollections = () => {
               <thead>
                 <tr>
                   <th style={{ width: 52 }}>#</th>
-                  <th>Member Name</th>
-                  <th>Phone</th>
-                  <th className="num">Amount Due</th>
-                  <th className="num">Paid</th>
-                  <th className="num">Balance</th>
-                  <th>Status</th>
+                  <th>{t('Member Name')}</th>
+                  <th>{t('Phone')}</th>
+                  <th className="num">{t('Amount Due')}</th>
+                  <th className="num">{t('Paid')}</th>
+                  <th className="num">{t('Balance')}</th>
+                  <th>{t('Status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1098,7 +1118,7 @@ const MonthlyCollections = () => {
                   <tr>
                     <td colSpan="7" className="mc-empty-td">
                       <Users size={34} color="#94a3b8" />
-                      <p>No subscriber payment records found for {MONTH_NAMES[(Number(selectedMonth) || CURRENT_MONTH_1) - 1]} {selectedYear || CURRENT_YEAR}.</p>
+                      <p>{t('No subscriber payment records found for {month} {year}.', { month: getMonthName(Number(selectedMonth) || CURRENT_MONTH_1), year: selectedYear || CURRENT_YEAR })}</p>
                     </td>
                   </tr>
                 ) : (
@@ -1109,7 +1129,7 @@ const MonthlyCollections = () => {
                         <strong>{s.name}</strong>
                         {s.status === 'paid' && s.receiptNumber && s.receiptNumber !== '—' && (
                           <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                            {s.paymentMethod !== '—' ? `${s.paymentMethod} · ` : ''}{s.receiptNumber}
+                            {s.paymentMethod !== '—' ? `${t(s.paymentMethod)} · ` : ''}{s.receiptNumber}
                           </div>
                         )}
                       </td>
@@ -1132,15 +1152,15 @@ const MonthlyCollections = () => {
                       <td>
                         {s.status === 'paid' ? (
                           <span className="mc-badge-status paid">
-                            <CheckCircle2 size={12} /> Paid
+                            <CheckCircle2 size={12} /> {t('Paid')}
                           </span>
                         ) : s.status === 'overdue' ? (
                           <span className="mc-badge-status pending">
-                            <AlertTriangle size={12} /> Overdue
+                            <AlertTriangle size={12} /> {t('Overdue')}
                           </span>
                         ) : (
                           <span className="mc-badge-status partial">
-                            <Clock size={12} /> Pending
+                            <Clock size={12} /> {t('Pending')}
                           </span>
                         )}
                       </td>
@@ -1152,7 +1172,7 @@ const MonthlyCollections = () => {
                 <tfoot>
                   <tr className="mc-tfoot-row">
                     <td colSpan="3">
-                      Total ({filteredSubscribers.length} Members · {subscriberTotals.paidCount} Paid)
+                      {t('Total ({members} Members · {paid} Paid)', { members: filteredSubscribers.length, paid: subscriberTotals.paidCount })}
                     </td>
                     <td className="num">{formatCurrency(subscriberTotals.due)}</td>
                     <td className="num text-emerald">{formatCurrency(subscriberTotals.paid)}</td>
@@ -1171,13 +1191,13 @@ const MonthlyCollections = () => {
         <div className="mc-table-card">
           <div className="mc-table-title-bar">
             <div>
-              <h3 className="mc-table-title">Cumulative Monthly Collection Targets</h3>
+              <h3 className="mc-table-title">{t('Cumulative Monthly Collection Targets')}</h3>
               <span className="mc-table-subtitle">
-                Exact monthly amounts needed to collect across all active chit pools. Click any month row to load it or inspect pools.
+                {t('Exact monthly amounts needed to collect across all active chit pools. Click any month row to load it or inspect pools.')}
               </span>
             </div>
             <span className="mc-table-counter">
-              {loadingData ? 'Loading...' : `${filteredCumulativeMonths.length} Active Months`}
+              {loadingData ? t('Loading...') : t('{count} Active Months', { count: filteredCumulativeMonths.length })}
             </span>
           </div>
 
@@ -1186,12 +1206,12 @@ const MonthlyCollections = () => {
             <div className="mc-qcalc-inputs">
               <span className="mc-selector-label">
                 <Calculator size={15} color="#2E7D32" />
-                <span>Quick Calc ({quickCalc.label}):</span>
+                <span>{t('Quick Calc ({label}):', { label: quickCalc.isCustom ? t('Custom') : quickCalc.label })}</span>
               </span>
 
               {filteredCumulativeMonths.length > 0 && (
                 <select
-                  aria-label="Pick month for quick calculation"
+                  aria-label={t('Pick month for quick calculation')}
                   className="mc-select"
                   style={{ height: 34, fontSize: 13, paddingLeft: 10 }}
                   value={quickCalc.period || ''}
@@ -1202,56 +1222,56 @@ const MonthlyCollections = () => {
                 >
                   {filteredCumulativeMonths.map(m => (
                     <option key={m.period} value={m.period}>
-                      {m.monthName} {m.year}
+                      {getMonthName(m.month)} {m.year}
                     </option>
                   ))}
                 </select>
               )}
 
               <label className="mc-qcalc-field">
-                <span>Members</span>
+                <span>{t('Members')}</span>
                 <input
                   type="number"
                   min="1"
                   className="mc-qcalc-input small"
                   value={quickCalc.members}
-                  onChange={(e) => setQuickCalcOverride({ ...quickCalc, label: 'Custom', members: Number(e.target.value) || 0 })}
+                  onChange={(e) => setQuickCalcOverride({ ...quickCalc, isCustom: true, members: Number(e.target.value) || 0 })}
                 />
               </label>
 
               <label className="mc-qcalc-field">
-                <span>Due/Member (₹)</span>
+                <span>{t('Due/Member (₹)')}</span>
                 <input
                   type="number"
                   min="0"
                   step="100"
                   className="mc-qcalc-input"
                   value={quickCalc.perMemberDue}
-                  onChange={(e) => setQuickCalcOverride({ ...quickCalc, label: 'Custom', perMemberDue: Number(e.target.value) || 0 })}
+                  onChange={(e) => setQuickCalcOverride({ ...quickCalc, isCustom: true, perMemberDue: Number(e.target.value) || 0 })}
                 />
               </label>
 
               <label className="mc-qcalc-field">
-                <span>Discount/Member (₹)</span>
+                <span>{t('Discount/Member (₹)')}</span>
                 <input
                   type="number"
                   min="0"
                   step="50"
                   className="mc-qcalc-input"
                   value={quickCalc.discountPerMember}
-                  onChange={(e) => setQuickCalcOverride({ ...quickCalc, label: 'Custom', discountPerMember: Number(e.target.value) || 0 })}
+                  onChange={(e) => setQuickCalcOverride({ ...quickCalc, isCustom: true, discountPerMember: Number(e.target.value) || 0 })}
                 />
               </label>
 
               <label className="mc-qcalc-field">
-                <span>Collected (₹)</span>
+                <span>{t('Collected (₹)')}</span>
                 <input
                   type="number"
                   min="0"
                   step="100"
                   className="mc-qcalc-input"
                   value={quickCalc.collectedAmount}
-                  onChange={(e) => setQuickCalcOverride({ ...quickCalc, label: 'Custom', collectedAmount: Number(e.target.value) || 0 })}
+                  onChange={(e) => setQuickCalcOverride({ ...quickCalc, isCustom: true, collectedAmount: Number(e.target.value) || 0 })}
                 />
               </label>
 
@@ -1260,25 +1280,25 @@ const MonthlyCollections = () => {
                   type="button"
                   className="mc-btn-subscribers"
                   onClick={() => setQuickCalcOverride(null)}
-                  title="Reset to selected month"
+                  title={t('Reset to selected month')}
                 >
                   <RotateCcw size={12} />
-                  <span>Reset</span>
+                  <span>{t('Reset')}</span>
                 </button>
               )}
             </div>
 
             <div className="mc-qcalc-results">
               <div className="mc-qcalc-stat">
-                <span>Net / Member</span>
+                <span>{t('Net / Member')}</span>
                 <strong>{formatCurrency(quickCalcOutputs.netPerMember)}</strong>
               </div>
               <div className="mc-qcalc-stat">
-                <span>To Collect</span>
+                <span>{t('To Collect')}</span>
                 <strong className="text-emerald">{formatCurrency(quickCalcOutputs.totalToCollect)}</strong>
               </div>
               <div className="mc-qcalc-stat">
-                <span>Balance Left</span>
+                <span>{t('Balance Left')}</span>
                 <strong className={quickCalcOutputs.balanceLeft > 0 ? 'text-amber' : ''}>
                   {formatCurrency(quickCalcOutputs.balanceLeft)}
                 </strong>
@@ -1290,11 +1310,11 @@ const MonthlyCollections = () => {
             <table className="mc-table">
               <thead>
                 <tr>
-                  <th>Month & Year</th>
-                  <th>Active Pools</th>
-                  <th className="num">To Collect</th>
-                  <th className="num">Collected</th>
-                  <th className="num">Balance To Collect</th>
+                  <th>{t('Month & Year')}</th>
+                  <th>{t('Active Pools')}</th>
+                  <th className="num">{t('To Collect')}</th>
+                  <th className="num">{t('Collected')}</th>
+                  <th className="num">{t('Balance To Collect')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1304,7 +1324,7 @@ const MonthlyCollections = () => {
                   <tr>
                     <td colSpan="5" className="mc-empty-td">
                       <BarChart3 size={34} color="#94a3b8" />
-                      <p>No active collection months match the selected filter.</p>
+                      <p>{t('No active collection months match the selected filter.')}</p>
                     </td>
                   </tr>
                 ) : (
@@ -1318,7 +1338,7 @@ const MonthlyCollections = () => {
                             setExpandedCumPeriod(isExpanded ? null : m.period);
                             loadMonthIntoQuickCalc(m);
                           }}
-                          title="Click to load month in Quick Calc & inspect per-group amounts"
+                          title={t('Click to load month in Quick Calc & inspect per-group amounts')}
                         >
                           <td>
                             <div className="mc-cell-period">
@@ -1327,12 +1347,12 @@ const MonthlyCollections = () => {
                               ) : (
                                 <ChevronRight size={15} color="#64748b" />
                               )}
-                              <strong>{m.monthName} {m.year}</strong>
+                              <strong>{getMonthName(m.month)} {m.year}</strong>
                             </div>
                           </td>
                           <td>
                             <span className="mc-pools-count">
-                              {m.activeGroupsCount} {m.activeGroupsCount === 1 ? 'Pool' : 'Pools'}
+                              {m.activeGroupsCount === 1 ? t('{count} Pool', { count: m.activeGroupsCount }) : t('{count} Pools', { count: m.activeGroupsCount })}
                             </span>
                           </td>
                           <td className="num">
@@ -1354,7 +1374,7 @@ const MonthlyCollections = () => {
                           <tr className="mc-cum-breakdown-row">
                             <td colSpan="5">
                               {(m.groups || []).length === 0 ? (
-                                <span className="mc-stat-sub">No per-group details available for this month.</span>
+                                <span className="mc-stat-sub">{t('No per-group details available for this month.')}</span>
                               ) : (
                                 <div className="mc-cum-group-grid">
                                   {m.groups.map(gb => (
@@ -1376,14 +1396,14 @@ const MonthlyCollections = () => {
                                             setActiveTab('respective');
                                           }}
                                         >
-                                          <span>Members</span>
+                                          <span>{t('Members')}</span>
                                           <ArrowRight size={12} />
                                         </button>
                                       </div>
                                       <div className="mc-cum-gc-metrics">
-                                        <span>To Collect: <strong>{formatCurrency(gb.expectedAmount)}</strong></span>
-                                        <span>Paid: <strong className="text-emerald">{formatCurrency(gb.collectedAmount)}</strong></span>
-                                        <span>Bal: <strong className={gb.pendingAmount > 0 ? 'text-amber' : ''}>{formatCurrency(gb.pendingAmount)}</strong></span>
+                                        <span>{t('To Collect:')} <strong>{formatCurrency(gb.expectedAmount)}</strong></span>
+                                        <span>{t('Paid:')} <strong className="text-emerald">{formatCurrency(gb.collectedAmount)}</strong></span>
+                                        <span>{t('Bal:')} <strong className={gb.pendingAmount > 0 ? 'text-amber' : ''}>{formatCurrency(gb.pendingAmount)}</strong></span>
                                       </div>
                                     </div>
                                   ))}
@@ -1400,7 +1420,7 @@ const MonthlyCollections = () => {
               {!loadingData && filteredCumulativeMonths.length > 0 && (
                 <tfoot>
                   <tr className="mc-tfoot-row">
-                    <td>Total ({filteredCumulativeMonths.length} Months)</td>
+                    <td>{t('Total ({count} Months)', { count: filteredCumulativeMonths.length })}</td>
                     <td>—</td>
                     <td className="num">{formatCurrency(cumulativeTotals.toCollect)}</td>
                     <td className="num text-emerald">{formatCurrency(cumulativeTotals.collected)}</td>

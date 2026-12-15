@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { makeRequest, safeJson, resolveMediaUrl } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   User,
   X,
@@ -28,6 +29,7 @@ const TAMIL_NADU_CITIES = [
 ];
 
 const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
+  const { t } = useLanguage();
   const fileInputRef = useRef(null);
   const [formData, setFormData] = useState({
     name: '',
@@ -75,7 +77,7 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
         setImagePreview(img);
       }
     } catch (err) {
-      setErrorMsg('Failed to load profile details.');
+      setErrorMsg(t('Failed to load profile details.'));
     } finally {
       setLoading(false);
     }
@@ -85,11 +87,11 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      setErrorMsg('Please select a valid image file (JPG, PNG, WEBP).');
+      setErrorMsg(t('Please select a valid image file (JPG, PNG, WEBP).'));
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      setErrorMsg('Image size must be less than 5MB.');
+      setErrorMsg(t('Image size must be less than 5MB.'));
       return;
     }
     setErrorMsg('');
@@ -115,7 +117,7 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.name.trim()) {
-      setErrorMsg('Name is required.');
+      setErrorMsg(t('Name is required.'));
       return;
     }
 
@@ -131,17 +133,17 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
       });
       const data = await safeJson(res);
       if (data.success) {
-        setSuccessMsg('Admin profile updated successfully!');
+        setSuccessMsg(t('Admin profile updated successfully!'));
         if (onUpdated) onUpdated();
         setTimeout(() => {
           setSuccessMsg('');
           onClose();
         }, 1500);
       } else {
-        setErrorMsg(data.message || 'Failed to update profile.');
+        setErrorMsg(data.message || t('Failed to update profile.'));
       }
     } catch (err) {
-      setErrorMsg('Network error updating profile.');
+      setErrorMsg(t('Network error updating profile.'));
     } finally {
       setSaving(false);
     }
@@ -158,11 +160,11 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
               <User size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Edit Admin Profile</h2>
-              <p className="adm-modal-subtitle">Update administrator credentials, phone, and headquarters details</p>
+              <h2 className="adm-modal-title">{t('Edit Admin Profile')}</h2>
+              <p className="adm-modal-subtitle">{t('Update administrator credentials, phone, and headquarters details')}</p>
             </div>
           </div>
-          <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={18} />
           </button>
         </div>
@@ -186,7 +188,7 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
             {loading ? (
               <div style={{ padding: '40px 0', textAlign: 'center', color: '#64748b' }}>
                 <Loader2 size={24} className="adm-spinner" style={{ margin: '0 auto 8px' }} />
-                <p style={{ margin: 0, fontSize: 13 }}>Loading profile...</p>
+                <p style={{ margin: 0, fontSize: 13 }}>{t('Loading profile...')}</p>
               </div>
             ) : (
               <>
@@ -196,7 +198,7 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
                     {imagePreview ? (
                       <img
                         src={imagePreview.startsWith('data:') ? imagePreview : resolveMediaUrl(imagePreview)}
-                        alt="Avatar Preview"
+                        alt={t('Avatar Preview')}
                         className="adm-avatar-upload-img"
                       />
                     ) : (
@@ -208,7 +210,7 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
                       type="button"
                       className="adm-avatar-camera-btn"
                       onClick={() => fileInputRef.current?.click()}
-                      title="Upload photo"
+                      title={t('Upload photo')}
                     >
                       <Camera size={15} />
                     </button>
@@ -221,7 +223,7 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
                         onClick={() => fileInputRef.current?.click()}
                       >
                         <Upload size={13} />
-                        Upload New Photo
+                        {t('Upload New Photo')}
                       </button>
                       {imagePreview && (
                         <button
@@ -230,12 +232,12 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
                           onClick={handleRemoveImage}
                         >
                           <Trash2 size={13} />
-                          Remove
+                          {t('Remove')}
                         </button>
                       )}
                     </div>
                     <span className="adm-avatar-upload-hint">
-                      JPG, PNG or WEBP (Max 5MB). High-resolution square format recommended.
+                      {t('JPG, PNG or WEBP (Max 5MB). High-resolution square format recommended.')}
                     </span>
                     <input
                       ref={fileInputRef}
@@ -249,46 +251,46 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                   <div className="adm-form-group">
-                    <label className="adm-form-label">Administrator Name *</label>
+                    <label className="adm-form-label">{t('Administrator Name *')}</label>
                     <input
                       type="text"
                       name="name"
                       value={formData.name}
                       onChange={handleChange}
                       className="adm-form-input"
-                      placeholder="e.g. S. Gowtham"
+                      placeholder={t('e.g. S. Gowtham')}
                       required
                     />
                   </div>
 
                   <div className="adm-form-group">
-                    <label className="adm-form-label">Phone Number</label>
+                    <label className="adm-form-label">{t('Phone Number')}</label>
                     <input
                       type="text"
                       name="phone"
                       value={formData.phone}
                       onChange={handleChange}
                       className="adm-form-input"
-                      placeholder="e.g. 98422 12345"
+                      placeholder={t('e.g. 98422 12345')}
                     />
                   </div>
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                   <div className="adm-form-group">
-                    <label className="adm-form-label">Email Address</label>
+                    <label className="adm-form-label">{t('Email Address')}</label>
                     <input
                       type="email"
                       name="email"
                       value={formData.email}
                       onChange={handleChange}
                       className="adm-form-input"
-                      placeholder="admin@dkchitfunds.com"
+                      placeholder={t('admin@dkchitfunds.com')}
                     />
                   </div>
 
                   <div className="adm-form-group">
-                    <label className="adm-form-label">Date of Birth</label>
+                    <label className="adm-form-label">{t('Date of Birth')}</label>
                     <input
                       type="date"
                       name="dateOfBirth"
@@ -300,20 +302,20 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
                 </div>
 
                 <div className="adm-form-group">
-                  <label className="adm-form-label">Office / Residence Address</label>
+                  <label className="adm-form-label">{t('Office / Residence Address')}</label>
                   <input
                     type="text"
                     name="streetAddress"
                     value={formData.streetAddress}
                     onChange={handleChange}
                     className="adm-form-input"
-                    placeholder="e.g. 45/A Kumaran Road, Tiruppur"
+                    placeholder={t('e.g. 45/A Kumaran Road, Tiruppur')}
                   />
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                   <div className="adm-form-group">
-                    <label className="adm-form-label">City</label>
+                    <label className="adm-form-label">{t('City')}</label>
                     <select
                       name="city"
                       value={formData.city}
@@ -321,13 +323,13 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
                       className="adm-form-select"
                     >
                       {TAMIL_NADU_CITIES.map(c => (
-                        <option key={c} value={c}>{c}</option>
+                        <option key={c} value={c}>{t(c)}</option>
                       ))}
                     </select>
                   </div>
 
                   <div className="adm-form-group">
-                    <label className="adm-form-label">State</label>
+                    <label className="adm-form-label">{t('State')}</label>
                     <select
                       name="state"
                       value={formData.state}
@@ -335,7 +337,7 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
                       className="adm-form-select"
                     >
                       {SOUTH_INDIAN_STATES.map(s => (
-                        <option key={s} value={s}>{s}</option>
+                        <option key={s} value={s}>{t(s)}</option>
                       ))}
                     </select>
                   </div>
@@ -346,11 +348,11 @@ const AdminProfileModal = ({ isOpen, onClose, onUpdated }) => {
 
           <div className="adm-modal-footer">
             <button className="adm-btn-secondary" onClick={onClose} type="button">
-              Cancel
+              {t('Cancel')}
             </button>
             <button className="adm-btn-primary" type="submit" disabled={saving || loading}>
               {saving ? <Loader2 size={15} className="adm-spinner" /> : <Check size={15} />}
-              {saving ? 'Saving...' : 'Save Profile'}
+              {saving ? t('Saving...') : t('Save Profile')}
             </button>
           </div>
         </form>

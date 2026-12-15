@@ -17,6 +17,7 @@ import AuctionW from './Modal/AuctionW.jsx';
 import MemberRegistration from './Modal/MemberRegistration.jsx';
 import Lottie from 'lottie-react';
 import noFileAnimation from '../../../animation/no-file.json';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 
 const LottieComponent = Lottie.default || Lottie;
 
@@ -43,6 +44,7 @@ const StatusIcon = ({ status, size = 11, color }) => {
 const ManageGroups = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { t, language } = useLanguage();
   const [groups, setGroups] = useState([]);
   const [status, setStatus] = useState('loading');
   const [activeTab, setActiveTab] = useState('all');
@@ -102,8 +104,8 @@ const ManageGroups = () => {
   const getMonthLabel = useCallback((offset) => {
     const now = new Date();
     const date = new Date(now.getFullYear(), now.getMonth() + offset, 1);
-    return date.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-  }, []);
+    return date.toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN', { month: 'long', year: 'numeric' });
+  }, [language]);
 
   const loadMonthSnapshot = useCallback(async (groupId, offset) => {
     if (!groupId) return;
@@ -113,16 +115,16 @@ const ManageGroups = () => {
       const period = getPeriodFromOffset(offset);
       const res = await makeRequest(`/admin/groups/getMonthlySnapshot?groupId=${groupId}&month=${period.month}&year=${period.year}`);
       const data = await safeJson(res);
-      if (!res.ok || !data?.success) throw new Error(data?.message || "Unable to load this month's group details.");
+      if (!res.ok || !data?.success) throw new Error(data?.message || t("Unable to load this month's group details."));
       setMonthlySnapshot(data.data || { payment: null, winner: null });
     } catch (err) {
       console.error('Error fetching snapshot:', err);
       setMonthlySnapshot(null);
-      setSnapshotError(err.message || "Unable to load this month's group details.");
+      setSnapshotError(err.message || t("Unable to load this month's group details."));
     } finally {
       setSnapshotLoading(false);
     }
-  }, [getPeriodFromOffset]);
+  }, [getPeriodFromOffset, t]);
 
   const loadGroupMembers = useCallback(async (groupId) => {
     if (!groupId) {
@@ -311,12 +313,12 @@ const ManageGroups = () => {
 
     if (Number(target.currentMembers || 0) === 0) {
       const proceed = window.confirm(
-        `Warning: Zero Members\n"${target.name}" currently has 0 members enrolled. Are you sure you want to activate it?`
+        t('Warning: Zero Members\n"{name}" currently has 0 members enrolled. Are you sure you want to activate it?', { name: target.name })
       );
       if (!proceed) return;
     } else {
       const proceed = window.confirm(
-        `Activate Group\nAre you sure you want to activate "${target.name}"? This will officially start the group.`
+        t('Activate Group\nAre you sure you want to activate "{name}"? This will officially start the group.', { name: target.name })
       );
       if (!proceed) return;
     }
@@ -330,17 +332,17 @@ const ManageGroups = () => {
       });
       const data = await safeJson(res);
       if (!res.ok || !data?.success) {
-        throw new Error(data?.message || 'Failed to activate group');
+        throw new Error(data?.message || t('Failed to activate group'));
       }
 
       setGroups(prev => prev.map(g => g.id === target.id ? { ...g, status: 'Active' } : g));
       if (selectedGroup?.id === target.id) {
         setSelectedGroup(prev => ({ ...prev, status: 'Active' }));
       }
-      setNotice({ text: `Group "${target.name}" activated successfully!`, success: true });
+      setNotice({ text: t('Group "{name}" activated successfully!', { name: target.name }), success: true });
     } catch (err) {
       console.error('Error activating group:', err);
-      setNotice({ text: err.message || 'Failed to activate group', success: false });
+      setNotice({ text: err.message || t('Failed to activate group'), success: false });
     } finally {
       setActivatingGroupId(null);
     }
@@ -349,7 +351,7 @@ const ManageGroups = () => {
   // ── Delete group (matches mobile app handleDeleteGroup) ────
   const confirmDelete = (g) => {
     if (g.status === 'Active' && (Number(g.collectedAmount) > 0 || Number(g.completedCycles) > 0)) {
-      alert(`Cannot Delete Active Group:\n"${g.name}" is currently active with ongoing payments or completed cycles. You cannot delete active financial groups directly.`);
+      alert(t('Cannot Delete Active Group:\n"{name}" is currently active with ongoing payments or completed cycles. You cannot delete active financial groups directly.', { name: g.name }));
       return;
     }
     setDelTarget(g);
@@ -366,7 +368,7 @@ const ManageGroups = () => {
       });
       const data = await safeJson(res);
       if (!res.ok || !data?.success) {
-        throw new Error(data?.message || 'Failed to delete group');
+        throw new Error(data?.message || t('Failed to delete group'));
       }
 
       setGroups(prev => prev.filter(g => g.id !== delTarget.id));
@@ -375,11 +377,11 @@ const ManageGroups = () => {
         setSelectedGroup(null);
         setViewMode(null);
       }
-      setNotice({ text: `Group "${delTarget.name}" deleted successfully`, success: true });
+      setNotice({ text: t('Group "{name}" deleted successfully', { name: delTarget.name }), success: true });
       setDelTarget(null);
     } catch (err) {
       console.error('Error deleting group:', err);
-      setNotice({ text: err.message || 'Failed to delete group', success: false });
+      setNotice({ text: err.message || t('Failed to delete group'), success: false });
       setShowDeleteConfirm(false);
     }
   };
@@ -403,7 +405,7 @@ const ManageGroups = () => {
         }),
       });
       const data = await safeJson(res);
-      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to update group');
+      if (!res.ok || !data?.success) throw new Error(data?.message || t('Failed to update group'));
 
       const displayStatus =
         String(editData.status || '').toLowerCase() === 'completed'
@@ -449,9 +451,9 @@ const ManageGroups = () => {
       }));
 
       setShowEditModal(false);
-      setNotice({ text: 'Group details updated successfully', success: true });
+      setNotice({ text: t('Group details updated successfully'), success: true });
     } catch (err) {
-      setNotice({ text: err.message || 'Failed to update group', success: false });
+      setNotice({ text: err.message || t('Failed to update group'), success: false });
     } finally {
       setIsEditSaving(false);
     }
@@ -460,7 +462,7 @@ const ManageGroups = () => {
   // ── Clear / Delete Cycle Auction Winner ─────────────────────
   const handleDeleteCycleWinner = async () => {
     if (!selectedGroup || !monthlySnapshot?.winner) return;
-    if (!window.confirm(`Remove recorded winner "${monthlySnapshot.winner.chitWinnerName}" for this month?`)) return;
+    if (!window.confirm(t('Remove recorded winner "{name}" for this month?', { name: monthlySnapshot.winner.chitWinnerName }))) return;
     setIsAuctionSaving(true);
     try {
       setNotice(null);
@@ -475,12 +477,12 @@ const ManageGroups = () => {
         }),
       });
       const data = await safeJson(res);
-      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to delete winner');
+      if (!res.ok || !data?.success) throw new Error(data?.message || t('Failed to delete winner'));
       await loadMonthSnapshot(selectedGroup.id, currentMonth);
       loadGroupMembers(selectedGroup.id);
-      setNotice({ text: 'Cycle auction winner cleared successfully', success: true });
+      setNotice({ text: t('Cycle auction winner cleared successfully'), success: true });
     } catch (err) {
-      setNotice({ text: err.message || 'Failed to delete auction winner', success: false });
+      setNotice({ text: err.message || t('Failed to delete auction winner'), success: false });
     } finally {
       setIsAuctionSaving(false);
     }
@@ -506,14 +508,14 @@ const ManageGroups = () => {
         }),
       });
       const data = await safeJson(res);
-      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to save payment details');
+      if (!res.ok || !data?.success) throw new Error(data?.message || t('Failed to save payment details'));
 
       // Refresh snapshot
       await loadMonthSnapshot(selectedGroup.id, currentMonth);
       setShowPaymentModal(false);
-      setNotice({ text: 'Payment details saved successfully', success: true });
+      setNotice({ text: t('Payment details saved successfully'), success: true });
     } catch (err) {
-      setNotice({ text: err.message || 'Failed to save payment details', success: false });
+      setNotice({ text: err.message || t('Failed to save payment details'), success: false });
     } finally {
       setIsPaymentSaving(false);
     }
@@ -556,15 +558,15 @@ const ManageGroups = () => {
         }),
       });
       const data = await safeJson(res);
-      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to save auction winner');
+      if (!res.ok || !data?.success) throw new Error(data?.message || t('Failed to save auction winner'));
 
       // Refresh snapshot & group members
       await loadMonthSnapshot(selectedGroup.id, currentMonth);
       loadGroupMembers(selectedGroup.id);
       setShowAuctionModal(false);
-      setNotice({ text: 'Auction winner details saved successfully', success: true });
+      setNotice({ text: t('Auction winner details saved successfully'), success: true });
     } catch (err) {
-      setNotice({ text: err.message || 'Failed to save auction winner', success: false });
+      setNotice({ text: err.message || t('Failed to save auction winner'), success: false });
     } finally {
       setIsAuctionSaving(false);
     }
@@ -605,20 +607,20 @@ const ManageGroups = () => {
           {/* Tab Bar */}
           <div className="reports-tabs-wrapper">
             {[
-              { key: 'all', label: `All (${counts.all})` },
-              { key: 'active', label: `Active (${counts.active})` },
-              { key: 'not-started', label: `Not Started (${counts.notStarted})` },
-              { key: 'completed', label: `Completed (${counts.completed})` },
-            ].map(t => (
+              { key: 'all', label: t('All ({count})', { count: counts.all }) },
+              { key: 'active', label: t('Active ({count})', { count: counts.active }) },
+              { key: 'not-started', label: t('Not Started ({count})', { count: counts.notStarted }) },
+              { key: 'completed', label: t('Completed ({count})', { count: counts.completed }) },
+            ].map(tab => (
               <button
-                key={t.key}
-                className={`reports-tab-btn ${activeTab === t.key ? 'active' : ''}`}
+                key={tab.key}
+                className={`reports-tab-btn ${activeTab === tab.key ? 'active' : ''}`}
                 onClick={() => {
-                  setActiveTab(t.key);
+                  setActiveTab(tab.key);
                   setSearchQuery('');
                 }}
               >
-                {t.label}
+                {tab.label}
               </button>
             ))}
           </div>
@@ -630,7 +632,7 @@ const ManageGroups = () => {
               <input
                 type="text"
                 className="reports-search-input"
-                placeholder="Search groups..."
+                placeholder={t('Search groups...')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -638,7 +640,7 @@ const ManageGroups = () => {
                 <button
                   className="reports-search-clear"
                   onClick={() => setSearchQuery('')}
-                  title="Clear search"
+                  title={t('Clear search')}
                 >
                   <RiCloseLine size={14} />
                 </button>
@@ -648,7 +650,7 @@ const ManageGroups = () => {
             <button
               className="reports-refresh-btn"
               onClick={() => navigate('/admin/create-group')}
-              title="New Group"
+              title={t('New Group')}
               style={{
                 border: '1px solid #2E7D32',
                 background: '#2E7D32',
@@ -661,7 +663,7 @@ const ManageGroups = () => {
               }}
             >
               <RiAddLine size={16} color="#FFFFFF" />
-              <span>New Group</span>
+              <span>{t('New Group')}</span>
             </button>
           </div>
         </div>
@@ -698,9 +700,9 @@ const ManageGroups = () => {
       ) : status === 'error' ? (
         <div className="rn-empty">
           <RiAlertLine size={36} color="var(--danger)" style={{ marginBottom: 12 }} />
-          <h3 style={{ color: '#030712', fontWeight: 700 }}>Failed to load groups</h3>
+          <h3 style={{ color: '#030712', fontWeight: 700 }}>{t('Failed to load groups')}</h3>
           <p><button className="reports-refresh-btn" style={{ margin: '12px auto 0' }} onClick={loadGroups}>
-            <RiRefreshLine size={16} /> Retry
+            <RiRefreshLine size={16} /> {t('Retry')}
           </button></p>
         </div>
       ) : filtered.length === 0 ? (
@@ -711,10 +713,16 @@ const ManageGroups = () => {
             style={{ width: 220, height: 220 }}
           />
           <h3 style={{ margin: '12px 0 6px', fontSize: '16px', fontWeight: 700, color: '#030712' }}>
-            No groups found
+            {t('No groups found')}
           </h3>
           <p style={{ margin: 0, fontSize: '13px', color: '#6B7A6E', fontWeight: 500 }}>
-            No {activeTab === 'all' ? '' : activeTab === 'not-started' ? 'not started' : activeTab} groups match your query.
+            {activeTab === 'all'
+              ? t('No groups match your query.')
+              : activeTab === 'active'
+                ? t('No active groups match your query.')
+                : activeTab === 'not-started'
+                  ? t('No not started groups match your query.')
+                  : t('No completed groups match your query.')}
           </p>
         </div>
       ) : (
@@ -735,9 +743,9 @@ const ManageGroups = () => {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     {/* Group Name & Next Chit Days Row */}
                     <div className="mg-header-title-row">
-                      <h3 className="gc-name" style={{ margin: 0 }}>{g.name}</h3>
+                      <h3 className="gc-name" style={{ margin: 0 }}>{g.name === 'Untitled' ? t('Untitled') : g.name}</h3>
                       <span className="mg-days-pill">
-                        Next Chit: {calculateDaysToNextChit(g)} Days
+                        {t('Next Chit: {days} Days', { days: calculateDaysToNextChit(g) })}
                       </span>
                     </div>
 
@@ -745,11 +753,11 @@ const ManageGroups = () => {
                     <div className="mg-header-badges-row">
                       <span className="gc-badge mg-status-pill" style={{ background: color }}>
                         <StatusIcon status={g.status} size={11} color="#ffffff" />
-                        <span>{g.status.toUpperCase()}</span>
+                        <span>{t(g.status.toUpperCase())}</span>
                       </span>
                       <span className="mg-month-pill">
                         <RiCalendarLine size={11} />
-                        <span>{g.currentMonthDisplay || (g.duration ? `1st Month of ${g.duration}` : '1st Month')}</span>
+                        <span>{g.currentMonthDisplay || (g.duration ? t('1st Month of {total}', { total: g.duration }) : t('1st Month'))}</span>
                       </span>
                       {(g.status === 'Not Started' || g.status === 'not-started') && (
                         <button
@@ -760,15 +768,15 @@ const ManageGroups = () => {
                             handleActivateGroup(g);
                           }}
                           disabled={activatingGroupId === g.id}
-                          title="Activate this chit group"
+                          title={t('Activate this chit group')}
                         >
                           <RiPlayCircleLine size={12} />
-                          <span>{activatingGroupId === g.id ? 'Starting...' : 'Activate'}</span>
+                          <span>{activatingGroupId === g.id ? t('Starting...') : t('Activate')}</span>
                         </button>
                       )}
                     </div>
                   </div>
-                  <button className="gc-arrow-btn" onClick={(e) => { e.stopPropagation(); openGroupDetails(g); }} title="View Group Details">
+                  <button className="gc-arrow-btn" onClick={(e) => { e.stopPropagation(); openGroupDetails(g); }} title={t('View Group Details')}>
                     <RiChevronRightLine size={24} color="#9CA3AF" />
                   </button>
                 </div>
@@ -779,37 +787,37 @@ const ManageGroups = () => {
                   <div className="mg-card-metrics-grid">
                     <div className="mg-metric-item">
                       <span className="mg-metric-lbl">
-                        <RiGroupLine size={13} color="#64748b" /> Enrolled Members
+                        <RiGroupLine size={13} color="#64748b" /> {t('Enrolled Members')}
                       </span>
-                      <strong className="mg-metric-val">{g.currentMembers || 0} / {g.totalMembers} Enrolled</strong>
+                      <strong className="mg-metric-val">{t('{cur} / {total} Enrolled', { cur: g.currentMembers || 0, total: g.totalMembers })}</strong>
                     </div>
 
                     <div className="mg-metric-item">
                       <span className="mg-metric-lbl">
-                        <RiMoneyDollarCircleLine size={13} color="#64748b" /> Monthly Share
+                        <RiMoneyDollarCircleLine size={13} color="#64748b" /> {t('Monthly Share')}
                       </span>
-                      <strong className="mg-metric-val">{formatCurrency(monthlyAmount)}/mo</strong>
+                      <strong className="mg-metric-val">{formatCurrency(monthlyAmount)}{t('/mo')}</strong>
                     </div>
 
                     <div className="mg-metric-item">
                       <span className="mg-metric-lbl">
-                        <RiMoneyDollarCircleLine size={13} color="#10b981" /> Pool Value
+                        <RiMoneyDollarCircleLine size={13} color="#10b981" /> {t('Pool Value')}
                       </span>
                       <strong className="mg-metric-val" style={{ color: '#0f172a' }}>{formatCurrency(poolValue)}</strong>
                     </div>
 
                     <div className="mg-metric-item">
                       <span className="mg-metric-lbl">
-                        <RiTimeLine size={13} color="#64748b" /> Duration
+                        <RiTimeLine size={13} color="#64748b" /> {t('Duration')}
                       </span>
-                      <strong className="mg-metric-val">{totalCycles} Months</strong>
+                      <strong className="mg-metric-val">{t('{count} Months', { count: totalCycles })}</strong>
                     </div>
                   </div>
 
                   {/* Progress bar */}
                   <div className="gc-progress-wrap" style={{ marginTop: 14, marginBottom: 14 }}>
                     <div className="gc-progress-hd">
-                      <span className="gc-progress-txt">{completed}/{totalCycles} Cycles ({remainingCycles} left)</span>
+                      <span className="gc-progress-txt">{t('{completed}/{total} Cycles ({rem} left)', { completed, total: totalCycles, rem: remainingCycles })}</span>
                       <span className="gc-progress-pct" style={{ color }}>{pct}%</span>
                     </div>
                     <div className="gc-bar">
@@ -821,10 +829,10 @@ const ManageGroups = () => {
                   <div className="gc-footer" style={{ paddingTop: 12 }}>
                     <span className="gc-date" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                       <RiCalendarLine size={13} color="#64748b" />
-                      Start: {formatDate(g.startDate)}
+                      {t('Start:')} {formatDate(g.startDate)}
                     </span>
                     <span className="gc-date" style={{ textAlign: 'right', display: 'inline-flex', alignItems: 'center', gap: 5, justifyContent: 'flex-end' }}>
-                      End: {formatDate(g.endDate)}
+                      {t('End:')} {formatDate(g.endDate)}
                     </span>
                   </div>
                 </div>
@@ -842,28 +850,28 @@ const ManageGroups = () => {
             <div className="mg2-panel-head">
               <div style={{ minWidth: 0, flex: 1 }}>
                 <div className="mg2-drawer-title-row">
-                  <h3 id="mg2-panel-title" className="mg2-drawer-title">{selectedGroup.name}</h3>
+                  <h3 id="mg2-panel-title" className="mg2-drawer-title">{selectedGroup.name === 'Untitled' ? t('Untitled') : selectedGroup.name}</h3>
                   {selectedGroup.groupCode && (
                     <span className="mg2-drawer-code-chip">#{selectedGroup.groupCode}</span>
                   )}
                 </div>
                 <div className="mg2-drawer-meta-row">
                   <span className="mg2-drawer-meta-text">
-                    {formatCurrency(selectedGroup.monthlyAmount || Math.round((selectedGroup.groupAmount || 0) / (selectedGroup.duration || 20)))}/mo · {selectedGroup.currentMembers || 0}/{selectedGroup.totalMembers} enrolled
+                    {formatCurrency(selectedGroup.monthlyAmount || Math.round((selectedGroup.groupAmount || 0) / (selectedGroup.duration || 20)))}{t('/mo')} · {t('{cur}/{total} enrolled', { cur: selectedGroup.currentMembers || 0, total: selectedGroup.totalMembers })}
                   </span>
                   <span className="mg2-drawer-cycle-chip">
                     <RiCalendarLine size={11} />
-                    <span>{selectedGroup.currentMonthDisplay || `${selectedGroup.duration || 20} Months`}</span>
+                    <span>{selectedGroup.currentMonthDisplay || t('{count} Months', { count: selectedGroup.duration || 20 })}</span>
                   </span>
                 </div>
               </div>
 
               <div className="mg2-drawer-head-right">
                 <div className="mg2-next-chit-box">
-                  <div className="mg2-next-chit-lbl">Next Chit In</div>
-                  <div className="mg2-next-chit-val">{calculateDaysToNextChit(selectedGroup)} Days</div>
+                  <div className="mg2-next-chit-lbl">{t('Next Chit In')}</div>
+                  <div className="mg2-next-chit-val">{t('{days} Days', { days: calculateDaysToNextChit(selectedGroup) })}</div>
                 </div>
-                <button type="button" className="mg2-drawer-close" onClick={closeDrawer} title="Close drawer (Esc)">
+                <button type="button" className="mg2-drawer-close" onClick={closeDrawer} title={t('Close drawer (Esc)')}>
                   <RiCloseLine size={17} />
                 </button>
               </div>
@@ -876,14 +884,14 @@ const ManageGroups = () => {
                 className={`mg2-panel-tab ${viewMode === 'details' ? 'active' : ''}`}
                 onClick={() => setViewMode('details')}
               >
-                <RiInformationLine size={14} /> Details
+                <RiInformationLine size={14} /> {t('Details')}
               </button>
               <button
                 type="button"
                 className={`mg2-panel-tab ${viewMode === 'groups' ? 'active' : ''}`}
                 onClick={() => setViewMode('groups')}
               >
-                <RiGroupLine size={14} /> Members ({selectedGroup.currentMembers || 0})
+                <RiGroupLine size={14} /> {t('Members ({count})', { count: selectedGroup.currentMembers || 0 })}
               </button>
             </div>
 
@@ -900,7 +908,7 @@ const ManageGroups = () => {
                 {/* ── Group Overview Section ── */}
                 <div className="mg2-section-card">
                   <div className="mg2-card-header">
-                    <h4 className="mg2-card-title"><RiGroupLine size={15} /> Group Overview</h4>
+                    <h4 className="mg2-card-title"><RiGroupLine size={15} /> {t('Group Overview')}</h4>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       {(selectedGroup.status === 'Not Started' || selectedGroup.status === 'not-started') && (
                         <button
@@ -908,75 +916,75 @@ const ManageGroups = () => {
                           className="mg2-icon-edit-btn activate"
                           onClick={() => handleActivateGroup(selectedGroup)}
                           disabled={activatingGroupId === selectedGroup.id}
-                          title="Activate this chit group"
+                          title={t('Activate this chit group')}
                         >
                           <RiPlayCircleLine size={14} />
-                          <span>{activatingGroupId === selectedGroup.id ? 'Starting...' : 'Activate'}</span>
+                          <span>{activatingGroupId === selectedGroup.id ? t('Starting...') : t('Activate')}</span>
                         </button>
                       )}
-                      <button type="button" className="mg2-icon-edit-btn" onClick={() => setShowEditModal(true)} title="Edit Group Info">
+                      <button type="button" className="mg2-icon-edit-btn" onClick={() => setShowEditModal(true)} title={t('Edit Group Info')}>
                         <RiPencilLine size={13} />
-                        <span>Edit</span>
+                        <span>{t('Edit')}</span>
                       </button>
-                      <button type="button" className="mg2-icon-edit-btn danger" onClick={() => confirmDelete(selectedGroup)} title="Delete Group">
+                      <button type="button" className="mg2-icon-edit-btn danger" onClick={() => confirmDelete(selectedGroup)} title={t('Delete Group')}>
                         <RiDeleteBinLine size={13} />
-                        <span>Delete</span>
+                        <span>{t('Delete')}</span>
                       </button>
                     </div>
                   </div>
                   <div className="mg2-overview-body">
                     <div className="mg2-kpi-grid">
                       <div className="mg2-kpi-cell">
-                        <span className="mg2-kpi-lbl">Total Fund Pool</span>
+                        <span className="mg2-kpi-lbl">{t('Total Fund Pool')}</span>
                         <strong className="mg2-kpi-val">{formatCurrency(selectedGroup.groupAmount)}</strong>
                       </div>
                       <div className="mg2-kpi-cell">
-                        <span className="mg2-kpi-lbl">Monthly Share</span>
+                        <span className="mg2-kpi-lbl">{t('Monthly Share')}</span>
                         <strong className="mg2-kpi-val">
                           {formatCurrency(selectedGroup.monthlyAmount || Math.round((selectedGroup.groupAmount || 0) / (selectedGroup.duration || 20)))}
-                          <small>/mo</small>
+                          <small>{t('/mo')}</small>
                         </strong>
                       </div>
                       <div className="mg2-kpi-cell">
-                        <span className="mg2-kpi-lbl">Enrolled Members</span>
+                        <span className="mg2-kpi-lbl">{t('Enrolled Members')}</span>
                         <strong className="mg2-kpi-val">
                           {selectedGroup.currentMembers || 0} / {selectedGroup.totalMembers || '--'}
                         </strong>
                       </div>
                       <div className="mg2-kpi-cell">
-                        <span className="mg2-kpi-lbl">Current Cycle</span>
+                        <span className="mg2-kpi-lbl">{t('Current Cycle')}</span>
                         <strong className="mg2-kpi-val accent">
-                          {selectedGroup.currentMonthDisplay || `1st Month of ${selectedGroup.duration || 20}`}
+                          {selectedGroup.currentMonthDisplay || t('1st Month of {total}', { total: selectedGroup.duration || 20 })}
                         </strong>
                       </div>
                     </div>
 
                     <div className="mg2-meta-grid">
                       <div className="mg2-meta-item">
-                        <span>Status</span>
+                        <span>{t('Status')}</span>
                         <strong style={{ color: scOf(selectedGroup.status) }}>
-                          {selectedGroup.status.toUpperCase()}
+                          {t(selectedGroup.status.toUpperCase())}
                         </strong>
                       </div>
                       <div className="mg2-meta-item">
-                        <span>Duration</span>
-                        <strong>{selectedGroup.duration || selectedGroup.totalMembers || '--'} months</strong>
+                        <span>{t('Duration')}</span>
+                        <strong>{t('{count} months', { count: selectedGroup.duration || selectedGroup.totalMembers || '--' })}</strong>
                       </div>
                       <div className="mg2-meta-item">
-                        <span>Start Date</span>
+                        <span>{t('Start Date')}</span>
                         <strong>{formatDate(selectedGroup.startDate)}</strong>
                       </div>
                       <div className="mg2-meta-item">
-                        <span>End Date</span>
+                        <span>{t('End Date')}</span>
                         <strong>{selectedGroup.endDate ? formatDate(selectedGroup.endDate) : '--'}</strong>
                       </div>
                       <div className="mg2-meta-item">
-                        <span>Group Code</span>
+                        <span>{t('Group Code')}</span>
                         <strong>{selectedGroup.groupCode || '--'}</strong>
                       </div>
                       <div className="mg2-meta-item">
-                        <span>Group Name</span>
-                        <strong>{selectedGroup.name}</strong>
+                        <span>{t('Group Name')}</span>
+                        <strong>{selectedGroup.name === 'Untitled' ? t('Untitled') : selectedGroup.name}</strong>
                       </div>
                     </div>
                   </div>
@@ -987,11 +995,11 @@ const ManageGroups = () => {
                   <div className="mg2-card-header">
                     <div className="mg2-cycle-pill-tag">
                       <RiCalendarLine size={13} />
-                      <span>MONTH {viewingCycleMonth} OF {totalGroupDuration}</span>
+                      <span>{t('MONTH {cur} OF {total}', { cur: viewingCycleMonth, total: totalGroupDuration })}</span>
                     </div>
                     {viewingCycleMonth === maxElapsedCycle && (
                       <span className="mg2-cycle-active-tag">
-                        Current Active Cycle
+                        {t('Current Active Cycle')}
                       </span>
                     )}
                   </div>
@@ -1009,7 +1017,7 @@ const ManageGroups = () => {
                             disabled={snapshotLoading}
                             className={`mg2-cycle-pill-btn ${isSelected ? 'active' : isPastOrCurrent ? 'elapsed' : ''}`}
                           >
-                            Month {cycleNum}
+                            {t('Month {num}', { num: cycleNum })}
                           </button>
                         );
                       })}
@@ -1021,15 +1029,15 @@ const ManageGroups = () => {
                         className="mg2-month-nav-btn"
                         onClick={() => setCurrentMonth(prev => prev - 1)}
                         disabled={isStartMonth || snapshotLoading}
-                        title="Previous Month"
+                        title={t('Previous Month')}
                       >
                         <RiChevronLeftLine size={15} />
-                        <span>Prev</span>
+                        <span>{t('Prev')}</span>
                       </button>
 
                       <div className="mg2-month-display">
                         <span className="mg2-month-label">
-                          {snapshotLoading ? 'Updating Month...' : `Viewing Month ${viewingCycleMonth} of ${totalGroupDuration}`}
+                          {snapshotLoading ? t('Updating Month...') : t('Viewing Month {cur} of {total}', { cur: viewingCycleMonth, total: totalGroupDuration })}
                         </span>
                         <strong className="mg2-month-value" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                           {getMonthLabel(currentMonth)}
@@ -1037,7 +1045,7 @@ const ManageGroups = () => {
                             <RiLoader4Line size={14} className="spin-anim" color="#1B3322" />
                           )}
                         </strong>
-                        {currentMonth === 0 && <span className="mg2-current-badge">Current</span>}
+                        {currentMonth === 0 && <span className="mg2-current-badge">{t('Current')}</span>}
                       </div>
 
                       <button
@@ -1045,9 +1053,9 @@ const ManageGroups = () => {
                         className="mg2-month-nav-btn"
                         onClick={() => setCurrentMonth(prev => prev + 1)}
                         disabled={viewingCycleMonth >= totalGroupDuration || snapshotLoading}
-                        title="Next Month"
+                        title={t('Next Month')}
                       >
-                        <span>Next</span>
+                        <span>{t('Next')}</span>
                         <RiChevronRightLine size={15} />
                       </button>
                     </div>
@@ -1090,10 +1098,10 @@ const ManageGroups = () => {
                   <div className="mg2-data-error" role="alert">
                     <RiAlertLine size={18} />
                     <div>
-                      <strong>Monthly details could not be loaded</strong>
+                      <strong>{t('Monthly details could not be loaded')}</strong>
                       <p>{snapshotError}</p>
                       <button type="button" onClick={() => loadMonthSnapshot(selectedGroup.id, currentMonth)}>
-                        <RiRefreshLine size={14} /> Try again
+                        <RiRefreshLine size={14} /> {t('Try again')}
                       </button>
                     </div>
                   </div>
@@ -1102,29 +1110,29 @@ const ManageGroups = () => {
                     {/* ── Payment Details Section ── */}
                     <div className="mg2-section-card">
                       <div className="mg2-card-header">
-                        <h4 className="mg2-card-title"><RiMoneyDollarCircleLine size={16} /> Payment Config</h4>
-                        <button className="mg2-icon-edit-btn" onClick={() => setShowPaymentModal(true)} title="Edit Monthly Payments">
+                        <h4 className="mg2-card-title"><RiMoneyDollarCircleLine size={16} /> {t('Payment Config')}</h4>
+                        <button className="mg2-icon-edit-btn" onClick={() => setShowPaymentModal(true)} title={t('Edit Monthly Payments')}>
                           <RiPencilLine size={14} />
-                          <span>Configure</span>
+                          <span>{t('Configure')}</span>
                         </button>
                       </div>
                       <div className="mg2-card-body">
                         {monthlySnapshot?.payment ? (
                           <>
                             <div className="rn-detail-row">
-                              <span>Amount to be Paid</span>
+                              <span>{t('Amount to be Paid')}</span>
                               <strong>{formatCurrency(monthlySnapshot.payment.currentMonthAmount)}</strong>
                             </div>
                             <div className="rn-detail-row">
-                              <span>Discount (எலத் தள்ளுபடி)</span>
+                              <span>{t('Discount (எலத் தள்ளுபடி)')}</span>
                               <strong style={{ color: '#dc2626' }}>- {formatCurrency(monthlySnapshot.payment.elathThalupadi)}</strong>
                             </div>
                             <div className="rn-detail-row">
-                              <span>Commission (கசர்)</span>
+                              <span>{t('Commission (கசர்)')}</span>
                               <strong style={{ color: '#10b981' }}>+ {formatCurrency(monthlySnapshot.payment.commission)}</strong>
                             </div>
                             <div className="rn-detail-row net-amount-row" style={{ borderTop: '1px dashed #e2e8f0', paddingTop: 8, marginTop: 8 }}>
-                              <span style={{ fontWeight: 700, color: '#0f172a' }}>Net Collection Amount</span>
+                              <span style={{ fontWeight: 700, color: '#0f172a' }}>{t('Net Collection Amount')}</span>
                               <strong style={{ color: 'var(--primary)', fontSize: 15, fontWeight: 800 }}>
                                 {formatCurrency(
                                   Number(monthlySnapshot.payment.currentMonthAmount) +
@@ -1135,7 +1143,7 @@ const ManageGroups = () => {
                             </div>
                             {monthlySnapshot.payment.deadlineDate && (
                               <div className="rn-detail-row">
-                                <span>Payment Due Date</span>
+                                <span>{t('Payment Due Date')}</span>
                                 <strong style={{ color: '#d97706' }}>
                                   {formatDate(monthlySnapshot.payment.deadlineDate)}
                                 </strong>
@@ -1143,14 +1151,14 @@ const ManageGroups = () => {
                             )}
                             {monthlySnapshot.payment.notes && (
                               <div style={{ marginTop: 10, fontSize: 12, color: '#64748b', background: '#f8fafc', padding: 8, borderRadius: 6, border: '1px solid #e2e8f0' }}>
-                                <strong>Notes:</strong> {monthlySnapshot.payment.notes}
+                                <strong>{t('Notes:')}</strong> {monthlySnapshot.payment.notes}
                               </div>
                             )}
                           </>
                         ) : (
                           <div style={{ padding: '12px 0', textAlign: 'center', color: '#64748b', fontSize: 13 }}>
-                            No custom payment details configured for this month.
-                            <div style={{ marginTop: 6, fontSize: 12 }}>Using group monthly default: <strong>{formatCurrency(Math.round((selectedGroup.groupAmount || 0) / (selectedGroup.duration || 20)))}</strong></div>
+                            {t('No custom payment details configured for this month.')}
+                            <div style={{ marginTop: 6, fontSize: 12 }}>{t('Using group monthly default:')} <strong>{formatCurrency(Math.round((selectedGroup.groupAmount || 0) / (selectedGroup.duration || 20)))}</strong></div>
                           </div>
                         )}
                       </div>
@@ -1159,11 +1167,11 @@ const ManageGroups = () => {
                     {/* ── Auction Winner Section ── */}
                     <div className="mg2-section-card">
                       <div className="mg2-card-header">
-                        <h4 className="mg2-card-title"><RiTrophyLine size={16} /> Auction Winner</h4>
+                        <h4 className="mg2-card-title"><RiTrophyLine size={16} /> {t('Auction Winner')}</h4>
                         <div style={{ display: 'flex', gap: 6 }}>
-                          <button className="mg2-icon-edit-btn" onClick={() => setShowAuctionModal(true)} title="Register or Edit Winner">
+                          <button className="mg2-icon-edit-btn" onClick={() => setShowAuctionModal(true)} title={t('Register or Edit Winner')}>
                             <RiTrophyLine size={14} />
-                            <span>{monthlySnapshot?.winner ? 'Edit Winner' : 'Register'}</span>
+                            <span>{monthlySnapshot?.winner ? t('Edit Winner') : t('Register')}</span>
                           </button>
                           {monthlySnapshot?.winner && (
                             <button
@@ -1171,10 +1179,10 @@ const ManageGroups = () => {
                               style={{ borderColor: '#fca5a5', color: '#dc2626' }}
                               onClick={handleDeleteCycleWinner}
                               disabled={isAuctionSaving}
-                              title="Remove Recorded Winner"
+                              title={t('Remove Recorded Winner')}
                             >
                               <RiDeleteBinLine size={14} />
-                              <span>Clear</span>
+                              <span>{t('Clear')}</span>
                             </button>
                           )}
                         </div>
@@ -1183,25 +1191,25 @@ const ManageGroups = () => {
                         {monthlySnapshot?.winner ? (
                           <>
                             <div className="rn-detail-row">
-                              <span>Winner Name</span>
+                              <span>{t('Winner Name')}</span>
                               <strong style={{ color: '#1B3322', fontWeight: 700 }}>{monthlySnapshot.winner.chitWinnerName}</strong>
                             </div>
                             <div className="rn-detail-row">
-                              <span>Winner Phone</span>
+                              <span>{t('Winner Phone')}</span>
                               <strong>{monthlySnapshot.winner.chitWinnerMemberId || '--'}</strong>
                             </div>
                             <div className="rn-detail-row">
-                              <span>Amount Taken</span>
+                              <span>{t('Amount Taken')}</span>
                               <strong style={{ color: '#059669' }}>{formatCurrency(monthlySnapshot.winner.amountTaken)}</strong>
                             </div>
                             <div className="rn-detail-row">
-                              <span>Auction Date</span>
+                              <span>{t('Auction Date')}</span>
                               <strong>{formatDate(monthlySnapshot.winner.datePicked)}</strong>
                             </div>
                           </>
                         ) : (
                           <div style={{ padding: '12px 0', textAlign: 'center', color: '#64748b', fontSize: 13 }}>
-                            No winner registered for this month's auction cycle.
+                            {t("No winner registered for this month's auction cycle.")}
                           </div>
                         )}
                       </div>
@@ -1230,15 +1238,15 @@ const ManageGroups = () => {
         <div className="rn-modal-backdrop" onClick={() => setShowDeleteConfirm(false)}>
           <div className="rn-modal" onClick={e => e.stopPropagation()}>
             <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#dc2626', fontWeight: 800, margin: '0 0 10px' }}>
-              <RiDeleteBinLine size={20} /> Delete Group & Chat Room?
+              <RiDeleteBinLine size={20} /> {t('Delete Group & Chat Room?')}
             </h3>
             <p style={{ color: '#475569', fontSize: 13.5, lineHeight: 1.5, margin: 0 }}>
-              Are you sure you want to delete <strong>"{delTarget?.name}"</strong>? Deleting this group will permanently remove it and its linked chat room for all members. This action cannot be undone.
+              {t('Are you sure you want to delete "{name}"? Deleting this group will permanently remove it and its linked chat room for all members. This action cannot be undone.', { name: delTarget?.name || '' })}
             </p>
             <div className="rn-form-row" style={{ marginTop: 20 }}>
-              <button style={{ padding: '10px 16px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 700, cursor: 'pointer', flex: 1 }} onClick={() => setShowDeleteConfirm(false)}>Cancel</button>
+              <button style={{ padding: '10px 16px', borderRadius: '6px', border: '1px solid #e2e8f0', background: '#f8fafc', fontWeight: 700, cursor: 'pointer', flex: 1 }} onClick={() => setShowDeleteConfirm(false)}>{t('Cancel')}</button>
               <button className="rn-primary rn-danger" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: '10px 16px', borderRadius: '6px', border: 'none', fontWeight: 700, cursor: 'pointer', background: '#dc2626', color: '#ffffff' }} onClick={doDelete}>
-                <RiDeleteBinLine size={15} /> Delete Group
+                <RiDeleteBinLine size={15} /> {t('Delete Group')}
               </button>
             </div>
           </div>

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import { makeRequest, safeJson } from '../../../api/apiClient.js';
 import { formatCurrency, formatDate } from '../../../utils/formatters.js';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import {
   RefreshCw as RiRefreshLine, Users as RiGroupLine, Check as RiCheckLine, Clock as RiTimeLine, AlertTriangle as RiAlertLine,
   X as RiCloseLine, Loader2 as RiLoader4Line, Calendar as RiCalendarLine, Search as RiSearchLine,
@@ -89,6 +90,7 @@ const GroupCardSkeleton = () => (
    GROUP CARD  (mirrors ManageGroups card style & layout)
 ════════════════════════════════════════════════════════════════ */
 const GroupCard = ({ group, onViewMembers }) => {
+  const { t } = useLanguage();
   const status = String(group.status || 'active').toLowerCase();
   const color = scOf(status);
   const totalCycles = Number(group.duration) || 20;
@@ -104,26 +106,26 @@ const GroupCard = ({ group, onViewMembers }) => {
       <div className="gc-header">
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="mg-header-title-row">
-            <h3 className="gc-name" style={{ margin: 0 }}>{group.name}</h3>
+            <h3 className="gc-name" style={{ margin: 0 }}>{group.name || t('Untitled')}</h3>
             <span className="mg-days-pill">
-              Next Chit: {calculateDaysToNextChit(group)} Days
+              {t('Next Chit: {days} Days', { days: calculateDaysToNextChit(group) })}
             </span>
           </div>
           <div className="mg-header-badges-row">
             <span className="gc-badge mg-status-pill" style={{ background: color }}>
               <StatusIcon status={group.status} size={11} color="#ffffff" />
-              <span>{String(group.status || 'Active').toUpperCase()}</span>
+              <span>{t(String(group.status || 'Active').toUpperCase())}</span>
             </span>
             <span className="mg-month-pill">
               <RiCalendarLine size={11} />
-              <span>{group.currentMonthDisplay || (group.duration ? `1st Month of ${group.duration}` : '1st Month')}</span>
+              <span>{group.currentMonthDisplay || (group.duration ? t('1st Month of {duration}', { duration: group.duration }) : t('1st Month'))}</span>
             </span>
           </div>
         </div>
         <button
           className="gc-arrow-btn"
           onClick={(e) => { e.stopPropagation(); onViewMembers(group); }}
-          title="View Collections & Members"
+          title={t('View Collections & Members')}
         >
           <RiArrowRightSLine size={24} color="#9CA3AF" />
         </button>
@@ -135,39 +137,39 @@ const GroupCard = ({ group, onViewMembers }) => {
         <div className="mg-card-metrics-grid">
           <div className="mg-metric-item">
             <span className="mg-metric-lbl">
-              <RiGroupLine size={13} color="#64748b" /> Enrolled Members
+              <RiGroupLine size={13} color="#64748b" /> {t('Enrolled Members')}
             </span>
             <strong className="mg-metric-val">
-              {group.currentMembers ?? group.totalMembers ?? 0} / {group.totalMembers || 0} Enrolled
+              {t('{current} / {total} Enrolled', { current: group.currentMembers ?? group.totalMembers ?? 0, total: group.totalMembers || 0 })}
             </strong>
           </div>
 
           <div className="mg-metric-item">
             <span className="mg-metric-lbl">
-              <RiMoneyDollarCircleLine size={13} color="#64748b" /> Monthly Share
+              <RiMoneyDollarCircleLine size={13} color="#64748b" /> {t('Monthly Share')}
             </span>
-            <strong className="mg-metric-val">{formatCurrency(monthlyAmount)}/mo</strong>
+            <strong className="mg-metric-val">{formatCurrency(monthlyAmount)}{t('/mo')}</strong>
           </div>
 
           <div className="mg-metric-item">
             <span className="mg-metric-lbl">
-              <RiMoneyDollarCircleLine size={13} color="#10b981" /> Pool Value
+              <RiMoneyDollarCircleLine size={13} color="#10b981" /> {t('Pool Value')}
             </span>
             <strong className="mg-metric-val" style={{ color: '#0f172a' }}>{formatCurrency(poolValue)}</strong>
           </div>
 
           <div className="mg-metric-item">
             <span className="mg-metric-lbl">
-              <RiTimeLine size={13} color="#64748b" /> Duration
+              <RiTimeLine size={13} color="#64748b" /> {t('Duration')}
             </span>
-            <strong className="mg-metric-val">{totalCycles} Months</strong>
+            <strong className="mg-metric-val">{t('{count} Months', { count: totalCycles })}</strong>
           </div>
         </div>
 
         {/* Progress bar */}
         <div className="gc-progress-wrap" style={{ marginTop: 14, marginBottom: 14 }}>
           <div className="gc-progress-hd">
-            <span className="gc-progress-txt">{completed}/{totalCycles} Cycles ({remainingCycles} left)</span>
+            <span className="gc-progress-txt">{t('{completed}/{total} Cycles ({remaining} left)', { completed, total: totalCycles, remaining: remainingCycles })}</span>
             <span className="gc-progress-pct" style={{ color }}>{pct}%</span>
           </div>
           <div className="gc-bar">
@@ -180,11 +182,11 @@ const GroupCard = ({ group, onViewMembers }) => {
           <span className="gc-date" style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
             <RiCalendarLine size={13} color="#64748b" />
             {status === 'completed'
-              ? `Completed: ${formatDate(group.completedDate || group.endDate)}`
-              : `Start: ${formatDate(group.startDate)}`}
+              ? t('Completed: {date}', { date: formatDate(group.completedDate || group.endDate) })
+              : t('Start: {date}', { date: formatDate(group.startDate) })}
           </span>
           <span className="gc-collected">
-            {formatCurrency(group.collectedAmount || 0)} collected
+            {t('{amount} collected', { amount: formatCurrency(group.collectedAmount || 0) })}
           </span>
         </div>
       </div>
@@ -196,6 +198,7 @@ const GroupCard = ({ group, onViewMembers }) => {
    MAIN REPORTS PAGE
 ════════════════════════════════════════════════════════════════ */
 const Reports = () => {
+  const { t } = useLanguage();
   const location = useLocation();
   const [groups, setGroups] = useState([]);
   const [apiStatus, setApiStatus] = useState('loading');
@@ -290,10 +293,10 @@ const Reports = () => {
   }, [groups, activeTab, searchQuery]);
 
   const TABS = [
-    { key: 'all', label: `All (${counts.all})` },
-    { key: 'active', label: `Active (${counts.active})` },
-    { key: 'completed', label: `Completed (${counts.completed})` },
-    { key: 'not-started', label: `Not Started (${counts.notStarted})` },
+    { key: 'all', label: t('All ({count})', { count: counts.all }) },
+    { key: 'active', label: t('Active ({count})', { count: counts.active }) },
+    { key: 'completed', label: t('Completed ({count})', { count: counts.completed }) },
+    { key: 'not-started', label: t('Not Started ({count})', { count: counts.notStarted }) },
   ];
 
   return (
@@ -315,16 +318,16 @@ const Reports = () => {
             <div className="reports-toolbar-row">
               {/* Tab Bar */}
               <div className="reports-tabs-wrapper">
-                {TABS.map(t => (
+                {TABS.map(tab => (
                   <button
-                    key={t.key}
-                    className={`reports-tab-btn ${activeTab === t.key ? 'active' : ''}`}
+                    key={tab.key}
+                    className={`reports-tab-btn ${activeTab === tab.key ? 'active' : ''}`}
                     onClick={() => {
-                      setActiveTab(t.key);
+                      setActiveTab(tab.key);
                       setSearchQuery(''); // Reset search on tab change
                     }}
                   >
-                    {t.label}
+                    {tab.label}
                   </button>
                 ))}
               </div>
@@ -337,7 +340,7 @@ const Reports = () => {
                   <input
                     type="text"
                     className="reports-search-input"
-                    placeholder="Search groups..."
+                    placeholder={t('Search groups...')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                   />
@@ -345,7 +348,7 @@ const Reports = () => {
                     <button
                       className="reports-search-clear"
                       onClick={() => setSearchQuery('')}
-                      title="Clear search"
+                      title={t('Clear search')}
                     >
                       <RiCloseLine size={14} />
                     </button>
@@ -356,13 +359,13 @@ const Reports = () => {
                 <button
                   className="reports-refresh-btn"
                   onClick={loadGroups}
-                  title="Refresh"
+                  title={t('Refresh')}
                 >
                   <RiRefreshLine
                     size={16}
                     className={apiStatus === 'loading' ? 'spin-anim' : ''}
                   />
-                  <span>Refresh</span>
+                  <span>{t('Refresh')}</span>
                 </button>
 
               </div>
@@ -379,10 +382,10 @@ const Reports = () => {
           ) : apiStatus === 'error' ? (
             <div className="rn-empty">
               <RiAlertLine size={48} color="var(--danger)" style={{ marginBottom: 14 }} />
-              <h3>Failed to Load</h3>
-              <p>Could not fetch groups from the server.</p>
+              <h3>{t('Failed to Load')}</h3>
+              <p>{t('Could not fetch groups from the server.')}</p>
               <button className="rn-primary" style={{ marginTop: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }} onClick={loadGroups}>
-                <RiRefreshLine size={15} /> Retry
+                <RiRefreshLine size={15} /> {t('Retry')}
               </button>
             </div>
           ) : filtered.length === 0 ? (
@@ -392,9 +395,15 @@ const Reports = () => {
                 loop={true} 
                 style={{ width: 220, height: 220 }} 
               />
-              <h3 style={{ margin: '12px 0 6px', fontSize: '16px', fontWeight: 700, color: '#030712' }}>No groups found</h3>
+              <h3 style={{ margin: '12px 0 6px', fontSize: '16px', fontWeight: 700, color: '#030712' }}>{t('No groups found')}</h3>
               <p style={{ margin: 0, fontSize: '13px', color: '#334155', fontWeight: 500 }}>
-                No {activeTab === 'all' ? '' : activeTab === 'not-started' ? 'not started' : activeTab} groups available yet.
+                {activeTab === 'all'
+                  ? t('No groups available yet.')
+                  : activeTab === 'active'
+                    ? t('No active groups available yet.')
+                    : activeTab === 'completed'
+                      ? t('No completed groups available yet.')
+                      : t('No not started groups available yet.')}
               </p>
             </div>
           ) : (

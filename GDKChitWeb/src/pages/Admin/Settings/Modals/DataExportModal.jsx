@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { makeRequest, safeJson } from '../../../../api/apiClient.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   Download,
   X,
@@ -15,6 +16,7 @@ import {
 import './AdminModals.css';
 
 const DataExportModal = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   const [exportType, setExportType] = useState('users'); // 'users' | 'groups'
   const [format, setFormat] = useState('csv'); // 'csv' | 'json'
   const [selectionMode, setSelectionMode] = useState('all'); // 'all' | 'specific'
@@ -44,7 +46,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
       if (uData.success) setUsers(uData.data || []);
       if (gData.success) setGroups(gData.data || []);
     } catch (e) {
-      setErrorMsg('Failed to load records for export.');
+      setErrorMsg(t('Failed to load records for export.'));
     } finally {
       setLoading(false);
     }
@@ -91,7 +93,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
         : currentList.filter(item => selectedIds.has(item.id || item.user_id));
 
       if (targetData.length === 0) {
-        alert('Please select at least one record to export.');
+        alert(t('Please select at least one record to export.'));
         setExporting(false);
         return;
       }
@@ -148,7 +150,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error('Export error:', err);
-      alert('Failed to generate export file.');
+      alert(t('Failed to generate export file.'));
     } finally {
       setExporting(false);
     }
@@ -165,11 +167,11 @@ const DataExportModal = ({ isOpen, onClose }) => {
               <Download size={20} />
             </div>
             <div>
-              <h2 className="adm-modal-title">Export System Data</h2>
-              <p className="adm-modal-subtitle">Download records to CSV spreadsheet or JSON backup</p>
+              <h2 className="adm-modal-title">{t('Export System Data')}</h2>
+              <p className="adm-modal-subtitle">{t('Download records to CSV spreadsheet or JSON backup')}</p>
             </div>
           </div>
-          <button className="adm-modal-close-btn" onClick={onClose} aria-label="Close modal">
+          <button className="adm-modal-close-btn" onClick={onClose} aria-label={t('Close modal')}>
             <X size={18} />
           </button>
         </div>
@@ -185,7 +187,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
           {/* 1. Category Switch */}
           <div style={{ marginBottom: 16 }}>
             <label className="adm-form-label" style={{ display: 'block', marginBottom: 8 }}>
-              Select Entity to Export
+              {t('Select Entity to Export')}
             </label>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <button
@@ -207,7 +209,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
                 }}
               >
                 <Users size={16} />
-                Subscribers & Members ({users.length})
+                {t('Subscribers & Members ({count})', { count: users.length })}
               </button>
 
               <button
@@ -229,7 +231,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
                 }}
               >
                 <Layers size={16} />
-                Chit Groups ({groups.length})
+                {t('Chit Groups ({count})', { count: groups.length })}
               </button>
             </div>
           </div>
@@ -237,7 +239,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
           {/* 2. Format & Selection Mode */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
             <div>
-              <label className="adm-form-label">Export Format</label>
+              <label className="adm-form-label">{t('Export Format')}</label>
               <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
                 <button
                   type="button"
@@ -259,7 +261,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
                   }}
                 >
                   <FileSpreadsheet size={15} />
-                  CSV (Excel)
+                  {t('CSV (Excel)')}
                 </button>
                 <button
                   type="button"
@@ -281,13 +283,13 @@ const DataExportModal = ({ isOpen, onClose }) => {
                   }}
                 >
                   <FileJson size={15} />
-                  JSON
+                  {t('JSON')}
                 </button>
               </div>
             </div>
 
             <div>
-              <label className="adm-form-label">Selection Scope</label>
+              <label className="adm-form-label">{t('Selection Scope')}</label>
               <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
                 <button
                   type="button"
@@ -304,7 +306,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
                     cursor: 'pointer'
                   }}
                 >
-                  All ({currentList.length})
+                  {t('All ({count})', { count: currentList.length })}
                 </button>
                 <button
                   type="button"
@@ -321,7 +323,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
                     cursor: 'pointer'
                   }}
                 >
-                  Select Specific ({selectedIds.size})
+                  {t('Select Specific ({count})', { count: selectedIds.size })}
                 </button>
               </div>
             </div>
@@ -337,7 +339,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
                     type="text"
                     value={search}
                     onChange={e => setSearch(e.target.value)}
-                    placeholder={`Search ${exportType === 'users' ? 'members by name or phone' : 'groups'}...`}
+                    placeholder={exportType === 'users' ? t('Search members by name or phone...') : t('Search groups...')}
                     className="adm-form-input"
                     style={{ paddingLeft: 30, height: 34, fontSize: 12 }}
                   />
@@ -347,14 +349,14 @@ const DataExportModal = ({ isOpen, onClose }) => {
                   onClick={() => selectAllFiltered(filteredList)}
                   style={{ border: '1px solid #cbd5e1', background: '#fff', fontSize: 11, fontWeight: 600, padding: '0 10px', borderRadius: 6, cursor: 'pointer' }}
                 >
-                  Select All
+                  {t('Select All')}
                 </button>
                 <button
                   type="button"
                   onClick={clearSelection}
                   style={{ border: '1px solid #cbd5e1', background: '#fff', fontSize: 11, fontWeight: 600, padding: '0 10px', borderRadius: 6, cursor: 'pointer' }}
                 >
-                  Clear
+                  {t('Clear')}
                 </button>
               </div>
 
@@ -400,7 +402,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
 
         <div className="adm-modal-footer">
           <button className="adm-btn-secondary" onClick={onClose} type="button">
-            Cancel
+            {t('Cancel')}
           </button>
           <button
             className="adm-btn-primary"
@@ -409,7 +411,7 @@ const DataExportModal = ({ isOpen, onClose }) => {
             type="button"
           >
             {exporting ? <Loader2 size={15} className="adm-spinner" /> : <Download size={15} />}
-            {exporting ? 'Generating...' : `Export ${selectionMode === 'all' ? currentList.length : selectedIds.size} Records`}
+            {exporting ? t('Generating...') : t('Export {count} Records', { count: selectionMode === 'all' ? currentList.length : selectedIds.size })}
           </button>
         </div>
       </div>

@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { makeRequest, safeJson, resolveMediaUrl } from '../../../api/apiClient.js';
 import { formatDate } from '../../../utils/formatters.js';
+import { useLanguage } from '../../../context/LanguageContext.jsx';
 import {
   Search as RiSearchLine, User as RiUserLine, ShieldCheck as RiShieldUserLine,
   Pencil as RiEditLine, Trash2 as RiDeleteBinLine, X as RiCloseLine, Check as RiCheckLine,
@@ -25,6 +26,7 @@ const getInitials = (u) => {
 };
 
 const MemberAvatar = ({ user, size = 36, showStatusDot = false }) => {
+  const { t } = useLanguage();
   const [failedSrc, setFailedSrc] = useState('');
   const rawSrc = user?.profile_image || user?.avatar;
   const imgSrc = rawSrc ? resolveMediaUrl(rawSrc) : '';
@@ -46,7 +48,7 @@ const MemberAvatar = ({ user, size = 36, showStatusDot = false }) => {
       {imgSrc && !imgFailed ? (
         <img
           src={imgSrc}
-          alt={user?.name || 'Member'}
+          alt={user?.name || t('Member')}
           className="mu-avatar-img"
           onError={() => setFailedSrc(imgSrc)}
         />
@@ -56,7 +58,7 @@ const MemberAvatar = ({ user, size = 36, showStatusDot = false }) => {
       {showStatusDot && (
         <span
           className={`mu-avatar-status-dot ${isBlocked ? 'blocked' : 'active'}`}
-          title={isBlocked ? 'Account Blocked' : 'Active Account'}
+          title={isBlocked ? t('Account Blocked') : t('Active Account')}
         />
       )}
     </div>
@@ -64,10 +66,14 @@ const MemberAvatar = ({ user, size = 36, showStatusDot = false }) => {
 };
 
 // Safe date of birth formatter without UTC day-shift
-const formatDOB = (dobStr) => {
+const formatDOB = (dobStr, language = 'en') => {
   if (!dobStr || dobStr === 'N/A' || dobStr === 'null' || dobStr === 'undefined') return '--';
   const str = String(dobStr).trim();
   if (!str) return '--';
+
+  const months = language === 'ta'
+    ? ['ஜன', 'பிப்', 'மார்', 'ஏப்', 'மே', 'ஜூன்', 'ஜூலை', 'ஆக', 'செப்', 'அக்', 'நவ', 'டிச']
+    : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   // If ISO string with timestamp (e.g. 2007-01-31T18:30:00.000Z), convert via Date object so local timezone (+05:30) is preserved
   if (str.includes('T')) {
@@ -75,13 +81,11 @@ const formatDOB = (dobStr) => {
     if (!Number.isNaN(d.getTime())) {
       const year = d.getFullYear();
       const day = String(d.getDate()).padStart(2, '0');
-      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       return `${day} ${months[d.getMonth()]} ${year}`;
     }
   }
 
   const clean = str.split('T')[0];
-  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   // Match YYYY-MM-DD
   const ymdMatch = clean.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -106,7 +110,9 @@ const formatDOB = (dobStr) => {
   return clean;
 };
 
-const UserTableSkeleton = () => (
+const UserTableSkeleton = () => {
+  const { t } = useLanguage();
+  return (
   <div className="mu-table-container skeleton-pulse">
     <div className="mu-table-topbar">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -120,13 +126,13 @@ const UserTableSkeleton = () => (
         <thead>
           <tr>
             <th style={{ width: 48 }}>#</th>
-            <th>Member</th>
-            <th>Contact</th>
-            <th>Role</th>
-            <th>Status</th>
-            <th>Date of Birth</th>
-            <th>Joined</th>
-            <th style={{ width: 132, textAlign: 'right' }}>Actions</th>
+            <th>{t('Member')}</th>
+            <th>{t('Contact')}</th>
+            <th>{t('Role')}</th>
+            <th>{t('Status')}</th>
+            <th>{t('Date of Birth')}</th>
+            <th>{t('Joined')}</th>
+            <th style={{ width: 132, textAlign: 'right' }}>{t('Actions')}</th>
           </tr>
         </thead>
         <tbody>
@@ -160,10 +166,12 @@ const UserTableSkeleton = () => (
       </table>
     </div>
   </div>
-);
+  );
+};
 
 const ManageUsers = () => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
 
   // State
   const [users, setUsers] = useState([]);
@@ -208,7 +216,7 @@ const ManageUsers = () => {
   const [sortConfig, setSortConfig] = useState({ key: null, direction: 'asc' });
   const [copiedPhoneId, setCopiedPhoneId] = useState(null);
   const [inlineConfirm, setInlineConfirm] = useState(null); // 'block' | 'unblock' | 'resetPassword' | null
-  const [blockReasonInput, setBlockReasonInput] = useState('Administrative block');
+  const [blockReasonInput, setBlockReasonInput] = useState(() => t('Administrative block'));
   const [confirmRemoveGroupId, setConfirmRemoveGroupId] = useState(null);
   const itemsPerPage = 10;
 
@@ -218,13 +226,13 @@ const ManageUsers = () => {
       setStatus('loading');
       const res = await makeRequest('/admin/users/getAllUsers');
       const data = await safeJson(res);
-      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to load users');
+      if (!res.ok || !data?.success) throw new Error(data?.message || t('Failed to load users'));
       setUsers(data.data || []);
       setStatus('ready');
     } catch (err) {
       setStatus('error');
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => { loadUsers(); }, [loadUsers]);
 
@@ -265,7 +273,7 @@ const ManageUsers = () => {
     setNewPassword('');
     setConfirmPassword('');
     setInlineConfirm(null);
-    setBlockReasonInput('Administrative block');
+    setBlockReasonInput(t('Administrative block'));
     setConfirmRemoveGroupId(null);
     if (mode === 'edit' || mode === 'view' || mode === 'password') {
       syncFormFromUser(user);
@@ -274,7 +282,7 @@ const ManageUsers = () => {
       setAssignGroupId('');
       loadUserGroups(user);
     }
-  }, [syncFormFromUser]);
+  }, [syncFormFromUser, t]);
 
   const loadUserGroups = async (user) => {
     setGroupsLoading(true);
@@ -322,12 +330,12 @@ const ManageUsers = () => {
         setUsers(prev => prev.map(u => (u.id === selectedUser.id ? updatedUser : u)));
         if (targetGroup) setUserGroups(prev => [...prev, targetGroup]);
         setAssignGroupId('');
-        setNotice({ text: `Assigned ${selectedUser.name} to ${gName}!`, success: true });
+        setNotice({ text: t('Assigned {name} to {group}!', { name: selectedUser.name, group: gName }), success: true });
       } else {
-        setNotice({ text: data?.message || 'Failed to assign user to group', success: false });
+        setNotice({ text: data?.message || t('Failed to assign user to group'), success: false });
       }
     } catch (err) {
-      setNotice({ text: 'Network error assigning user to group', success: false });
+      setNotice({ text: t('Network error assigning user to group'), success: false });
     } finally {
       setAssigningGroup(false);
     }
@@ -335,7 +343,7 @@ const ManageUsers = () => {
 
   const handleRemoveUserFromGroup = async (group) => {
     if (!selectedUser || !group?.id) return;
-    const gName = group.name || group.group_name || 'this group';
+    const gName = group.name || group.group_name || t('this group');
     setAssigningGroup(true);
     setNotice(null);
     try {
@@ -352,12 +360,12 @@ const ManageUsers = () => {
         setUsers(prev => prev.map(u => (u.id === selectedUser.id ? updatedUser : u)));
         setUserGroups(prev => prev.filter(g => String(g.id) !== String(group.id)));
         setConfirmRemoveGroupId(null);
-        setNotice({ text: `Removed from ${gName}`, success: true });
+        setNotice({ text: t('Removed from {group}', { group: gName }), success: true });
       } else {
-        setNotice({ text: data?.message || 'Failed to remove user from group', success: false });
+        setNotice({ text: data?.message || t('Failed to remove user from group'), success: false });
       }
     } catch (err) {
-      setNotice({ text: 'Network error removing user from group', success: false });
+      setNotice({ text: t('Network error removing user from group'), success: false });
     } finally {
       setAssigningGroup(false);
     }
@@ -393,22 +401,22 @@ const ManageUsers = () => {
   // ── Save edit with Real API ──────────────────────────────
   const saveEdit = async () => {
     if (!editName.trim()) {
-      setNotice({ text: 'Please enter a valid user name', success: false });
+      setNotice({ text: t('Please enter a valid user name'), success: false });
       return;
     }
     const cleanPhone = editPhone.replace(/\s+/g, '').trim();
     if (cleanPhone && !/^[0-9]{10}$/.test(cleanPhone)) {
-      setNotice({ text: 'Phone number must be a valid 10-digit mobile number', success: false });
+      setNotice({ text: t('Phone number must be a valid 10-digit mobile number'), success: false });
       return;
     }
     const cleanEmail = editEmail.trim();
     if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setNotice({ text: 'Please enter a valid email address', success: false });
+      setNotice({ text: t('Please enter a valid email address'), success: false });
       return;
     }
     const finalYob = editYear ? editYear.trim() : (editDob ? editDob.substring(0, 4) : '');
     if (finalYob && !/^(19|20)\d{2}$/.test(finalYob)) {
-      setNotice({ text: 'Year of Birth must be a valid 4-digit year', success: false });
+      setNotice({ text: t('Year of Birth must be a valid 4-digit year'), success: false });
       return;
     }
 
@@ -444,14 +452,14 @@ const ManageUsers = () => {
         const updatedUser = { ...selectedUser, ...updatedFields };
         setUsers(prev => prev.map(u => (u.id === selectedUser.id ? { ...u, ...updatedFields } : u)));
         setSelectedUser(updatedUser);
-        setNotice({ text: 'Member details updated successfully.', success: true });
+        setNotice({ text: t('Member details updated successfully.'), success: true });
         setViewMode('view');
         loadUserGroups(updatedUser);
       } else {
-        setNotice({ text: data?.message || 'Failed to update user', success: false });
+        setNotice({ text: data?.message || t('Failed to update user'), success: false });
       }
     } catch (err) {
-      setNotice({ text: 'Network error: Failed to update user', success: false });
+      setNotice({ text: t('Network error: Failed to update user'), success: false });
     } finally {
       setEditLoading(false);
     }
@@ -461,17 +469,17 @@ const ManageUsers = () => {
   const handleAddMember = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!addForm.name.trim()) {
-      setAddError('Full name is required');
+      setAddError(t('Full name is required'));
       return;
     }
     const phoneClean = addForm.phone.replace(/\s+/g, '');
     if (!phoneClean || !/^[0-9]{10}$/.test(phoneClean)) {
-      setAddError('Please enter a valid 10-digit phone number');
+      setAddError(t('Please enter a valid 10-digit phone number'));
       return;
     }
     const finalYob = addForm.yob ? addForm.yob.trim() : (addForm.dob ? addForm.dob.substring(0, 4) : '');
     if (!finalYob || finalYob.length !== 4) {
-      setAddError('Please enter a valid 4-digit Year of Birth');
+      setAddError(t('Please enter a valid 4-digit Year of Birth'));
       return;
     }
 
@@ -495,10 +503,10 @@ const ManageUsers = () => {
         setAddForm({ name: '', phone: '', nickname: '', dob: '', yob: '', role: 'user' });
         loadUsers();
       } else {
-        setAddError(data?.message || 'Failed to add member');
+        setAddError(data?.message || t('Failed to add member'));
       }
     } catch (err) {
-      setAddError('Network error: Failed to add member');
+      setAddError(t('Network error: Failed to add member'));
     } finally {
       setAddLoading(false);
     }
@@ -508,11 +516,11 @@ const ManageUsers = () => {
   const handleChangePassword = async () => {
     if (!selectedUser) return;
     if (!newPassword || newPassword.length < 4) {
-      setNotice({ text: 'Password must be at least 4 characters long', success: false });
+      setNotice({ text: t('Password must be at least 4 characters long'), success: false });
       return;
     }
     if (newPassword !== confirmPassword) {
-      setNotice({ text: 'Passwords do not match', success: false });
+      setNotice({ text: t('Passwords do not match'), success: false });
       return;
     }
     setPasswordLoading(true);
@@ -527,14 +535,14 @@ const ManageUsers = () => {
       });
       const data = await safeJson(res);
       if (res.ok && data?.success) {
-        setNotice({ text: `Password for ${selectedUser.name || 'user'} updated successfully!`, success: true });
+        setNotice({ text: t('Password for {name} updated successfully!', { name: selectedUser.name || t('user') }), success: true });
         setNewPassword('');
         setConfirmPassword('');
       } else {
-        setNotice({ text: data?.message || 'Failed to update password', success: false });
+        setNotice({ text: data?.message || t('Failed to update password'), success: false });
       }
     } catch (err) {
-      setNotice({ text: 'Network error: Could not update password', success: false });
+      setNotice({ text: t('Network error: Could not update password'), success: false });
     } finally {
       setPasswordLoading(false);
     }
@@ -555,10 +563,10 @@ const ManageUsers = () => {
         setUsers(prev => prev.filter(u => u.id !== selectedUser.id));
         closePanel();
       } else {
-        setNotice({ text: data?.message || 'Failed to delete user', success: false });
+        setNotice({ text: data?.message || t('Failed to delete user'), success: false });
       }
     } catch (err) {
-      setNotice({ text: 'Network error: Failed to delete user', success: false });
+      setNotice({ text: t('Network error: Failed to delete user'), success: false });
     } finally {
       setDeleteLoading(false);
     }
@@ -582,19 +590,19 @@ const ManageUsers = () => {
           setUsers(prev => prev.map(u => (u.id === selectedUser.id ? { ...u, isActive: 1, blockReason: null } : u)));
           setSelectedUser(prev => ({ ...prev, isActive: 1, blockReason: null }));
           setInlineConfirm(null);
-          setNotice({ text: 'Member account unblocked and access restored.', success: true });
+          setNotice({ text: t('Member account unblocked and access restored.'), success: true });
         } else {
-          setNotice({ text: data?.message || 'Failed to unblock user', success: false });
+          setNotice({ text: data?.message || t('Failed to unblock user'), success: false });
         }
       } catch (err) {
-        setNotice({ text: 'Network error: Could not unblock', success: false });
+        setNotice({ text: t('Network error: Could not unblock'), success: false });
       } finally {
         setBlockLoading(false);
       }
     } else {
       const reason = blockReasonInput.trim();
       if (!reason) {
-        setNotice({ text: 'Please enter a reason for blocking this account.', success: false });
+        setNotice({ text: t('Please enter a reason for blocking this account.'), success: false });
         return;
       }
       setBlockLoading(true);
@@ -608,12 +616,12 @@ const ManageUsers = () => {
           setUsers(prev => prev.map(u => (u.id === selectedUser.id ? { ...u, isActive: 0, blockReason: reason } : u)));
           setSelectedUser(prev => ({ ...prev, isActive: 0, blockReason: reason }));
           setInlineConfirm(null);
-          setNotice({ text: 'Member account has been blocked.', success: true });
+          setNotice({ text: t('Member account has been blocked.'), success: true });
         } else {
-          setNotice({ text: data?.message || 'Failed to block user', success: false });
+          setNotice({ text: data?.message || t('Failed to block user'), success: false });
         }
       } catch (err) {
-        setNotice({ text: 'Network error: Could not block user', success: false });
+        setNotice({ text: t('Network error: Could not block user'), success: false });
       } finally {
         setBlockLoading(false);
       }
@@ -634,14 +642,14 @@ const ManageUsers = () => {
       if (res.ok && data?.success) {
         setInlineConfirm(null);
         setNotice({
-          text: `Password reset to default birth year: ${data.defaultPassword || selectedUser.yearOfBirth || 'YOB'}`,
+          text: t('Password reset to default birth year: {password}', { password: data.defaultPassword || selectedUser.yearOfBirth || t('YOB') }),
           success: true,
         });
       } else {
-        setNotice({ text: data?.message || 'Failed to reset password', success: false });
+        setNotice({ text: data?.message || t('Failed to reset password'), success: false });
       }
     } catch (err) {
-      setNotice({ text: 'Network error: Could not reset password', success: false });
+      setNotice({ text: t('Network error: Could not reset password'), success: false });
     } finally {
       setResetLoading(false);
     }
@@ -739,7 +747,7 @@ const ManageUsers = () => {
   const handleCopyPhone = (e, user) => {
     e.stopPropagation();
     if (!user?.phone) return;
-    copyToClipboard(user.phone, 'phone number');
+    copyToClipboard(user.phone, t('phone number'));
     setCopiedPhoneId(user.id);
     setTimeout(() => {
       setCopiedPhoneId(prev => (prev === user.id ? null : prev));
@@ -758,7 +766,7 @@ const ManageUsers = () => {
             <input
               type="text"
               className="mu-unified-search-input"
-              placeholder="Search by name, phone or username..."
+              placeholder={t('Search by name, phone or username...')}
               value={searchQuery}
               onChange={e => {
                 setSearchQuery(e.target.value);
@@ -772,7 +780,7 @@ const ManageUsers = () => {
                   setSearchQuery('');
                   setCurrentPage(1);
                 }}
-                title="Clear search"
+                title={t('Clear search')}
               >
                 <RiCloseLine size={14} />
               </button>
@@ -789,7 +797,7 @@ const ManageUsers = () => {
               }}
             >
               <RiGroupLine size={15} />
-              <span>Total Members</span>
+              <span>{t('Total Members')}</span>
               <span className="mu-role-pill-count">{counts.all}</span>
             </button>
             <button
@@ -800,7 +808,7 @@ const ManageUsers = () => {
               }}
             >
               <RiUserLine size={15} />
-              <span>Regular Users</span>
+              <span>{t('Regular Users')}</span>
               <span className="mu-role-pill-count">{counts.user}</span>
             </button>
             <button
@@ -811,7 +819,7 @@ const ManageUsers = () => {
               }}
             >
               <RiShieldUserLine size={15} />
-              <span>Admins</span>
+              <span>{t('Admins')}</span>
               <span className="mu-role-pill-count">{counts.admin}</span>
             </button>
             <button
@@ -823,7 +831,7 @@ const ManageUsers = () => {
               style={counts.blocked > 0 ? { color: activeFilter === 'blocked' ? undefined : '#dc2626' } : undefined}
             >
               <RiBanLine size={15} />
-              <span>Blocked</span>
+              <span>{t('Blocked')}</span>
               <span className="mu-role-pill-count" style={counts.blocked > 0 ? { background: '#fee2e2', color: '#b91c1c' } : undefined}>
                 {counts.blocked}
               </span>
@@ -834,10 +842,10 @@ const ManageUsers = () => {
           <button 
             className="mu-add-user-btn"
             onClick={() => navigate('/admin/admintool/add-user')}
-            title="Go to Add Member Page"
+            title={t('Go to Add Member Page')}
           >
             <UserPlus size={16} />
-            <span>Add Member</span>
+            <span>{t('Add Member')}</span>
           </button>
         </div>
       </div>
@@ -848,52 +856,52 @@ const ManageUsers = () => {
       ) : status === 'error' ? (
         <div className="rn-empty">
           <RiAlertLine size={48} color="var(--danger)" style={{ marginBottom: 14 }} />
-          <h3>Failed to Load</h3>
-          <p>Could not fetch members from the server.</p>
+          <h3>{t('Failed to Load')}</h3>
+          <p>{t('Could not fetch members from the server.')}</p>
           <button className="reports-refresh-btn" style={{ marginTop: 14, display: 'inline-flex', margin: '14px auto 0' }} onClick={loadUsers}>
-            <RiRefreshLine size={15} /> Retry
+            <RiRefreshLine size={15} /> {t('Retry')}
           </button>
         </div>
       ) : currentUsers.length === 0 ? (
         <div className="rn-empty" style={{ minHeight: 'calc(100vh - 380px)' }}>
           <RiUserLine size={48} color="var(--subtle)" style={{ marginBottom: 12 }} />
-          <h3>No members found</h3>
-          <p>{searchQuery ? `No results match "${searchQuery}"` : 'No members registered yet.'}</p>
+          <h3>{t('No members found')}</h3>
+          <p>{searchQuery ? t('No results match "{query}"', { query: searchQuery }) : t('No members registered yet.')}</p>
         </div>
       ) : (
         <>
           <div className="mu-table-container">
             <div className="mu-table-topbar">
               <div className="mu-table-topbar-left">
-                <h3 className="mu-table-title">Subscriber Directory</h3>
+                <h3 className="mu-table-title">{t('Subscriber Directory')}</h3>
                 <span className="mu-table-count-pill">
-                  {filteredUsers.length} {filteredUsers.length === 1 ? 'Member' : 'Members'}
+                  {filteredUsers.length === 1 ? t('{count} Member', { count: filteredUsers.length }) : t('{count} Members', { count: filteredUsers.length })}
                 </span>
                 {sortConfig.key && (
                   <button
                     type="button"
                     className="mu-sort-reset-btn"
                     onClick={() => setSortConfig({ key: null, direction: 'asc' })}
-                    title="Clear table sorting"
+                    title={t('Clear table sorting')}
                   >
-                    Sorted by {sortConfig.key} ({sortConfig.direction}) <RiCloseLine size={12} />
+                    {t('Sorted by {key} ({direction})', { key: t(sortConfig.key), direction: t(sortConfig.direction) })} <RiCloseLine size={12} />
                   </button>
                 )}
               </div>
               <div className="mu-table-topbar-right">
                 {copyNotice && !selectedUser && (
                   <span className="mu-inline-copy-pill">
-                    <RiCheckLine size={12} /> Copied {copyNotice}
+                    <RiCheckLine size={12} /> {t('Copied {label}', { label: copyNotice })}
                   </span>
                 )}
                 <button
                   type="button"
                   className="mu-table-refresh-btn"
                   onClick={loadUsers}
-                  title="Refresh subscriber directory"
+                  title={t('Refresh subscriber directory')}
                 >
                   <RiRefreshLine size={14} />
-                  <span>Refresh</span>
+                  <span>{t('Refresh')}</span>
                 </button>
               </div>
             </div>
@@ -905,31 +913,31 @@ const ManageUsers = () => {
                     <th className="mu-col-index">#</th>
                     <th>
                       <button type="button" className="mu-th-sort-btn" onClick={() => handleSort('name')}>
-                        <span>Member</span>
+                        <span>{t('Member')}</span>
                         {renderSortIcon('name')}
                       </button>
                     </th>
-                    <th>Contact</th>
+                    <th>{t('Contact')}</th>
                     <th>
                       <button type="button" className="mu-th-sort-btn" onClick={() => handleSort('role')}>
-                        <span>Role</span>
+                        <span>{t('Role')}</span>
                         {renderSortIcon('role')}
                       </button>
                     </th>
                     <th>
                       <button type="button" className="mu-th-sort-btn" onClick={() => handleSort('status')}>
-                        <span>Status</span>
+                        <span>{t('Status')}</span>
                         {renderSortIcon('status')}
                       </button>
                     </th>
-                    <th>Date of Birth</th>
+                    <th>{t('Date of Birth')}</th>
                     <th>
                       <button type="button" className="mu-th-sort-btn" onClick={() => handleSort('joined')}>
-                        <span>Joined</span>
+                        <span>{t('Joined')}</span>
                         {renderSortIcon('joined')}
                       </button>
                     </th>
-                    <th className="mu-col-actions">Actions</th>
+                    <th className="mu-col-actions">{t('Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -953,10 +961,10 @@ const ManageUsers = () => {
                             <MemberAvatar user={user} size={36} />
                             <div className="mu-cell-name-info">
                               <span className={`mu-cell-name ${isBlocked ? 'blocked' : ''}`}>
-                                {user.name || 'Unnamed Member'}
+                                {user.name || t('Unnamed Member')}
                               </span>
                               <span className="mu-cell-sub">
-                                ID #{user.id}{user.nickname ? ` · @${user.nickname}` : ''}
+                                {t('ID #{id}', { id: user.id })}{user.nickname ? ` · @${user.nickname}` : ''}
                               </span>
                             </div>
                           </div>
@@ -972,7 +980,7 @@ const ManageUsers = () => {
                                 type="button"
                                 className={`mu-inline-copy-btn ${isPhoneCopied ? 'copied' : ''}`}
                                 onClick={(e) => handleCopyPhone(e, user)}
-                                title={isPhoneCopied ? 'Copied!' : 'Copy phone number'}
+                                title={isPhoneCopied ? t('Copied!') : t('Copy phone number')}
                               >
                                 {isPhoneCopied ? <RiCheckLine size={12} /> : <RiCopyLine size={12} />}
                               </button>
@@ -982,20 +990,20 @@ const ManageUsers = () => {
                         <td>
                           <span className={`mu-role-badge ${isAdmin ? 'admin' : 'user'}`}>
                             {isAdmin ? <RiShieldUserLine size={11} /> : <RiUserLine size={11} />}
-                            {isAdmin ? 'Admin' : 'Member'}
+                            {isAdmin ? t('Admin') : t('Member')}
                           </span>
                         </td>
                         <td>
                           <span
                             className={`mu-table-status ${isBlocked ? 'blocked' : 'active'}`}
-                            title={isBlocked && user.blockReason ? `Blocked: ${user.blockReason}` : (isBlocked ? 'Blocked' : 'Active account')}
+                            title={isBlocked && user.blockReason ? t('Blocked: {reason}', { reason: user.blockReason }) : (isBlocked ? t('Blocked') : t('Active account'))}
                           >
                             <span className="mu-status-dot" />
-                            {isBlocked ? 'Blocked' : 'Active'}
+                            {isBlocked ? t('Blocked') : t('Active')}
                           </span>
                         </td>
                         <td className="mu-cell-date">
-                          {formatDOB(user.dateOfBirth)}
+                          {formatDOB(user.dateOfBirth, language)}
                         </td>
                         <td className="mu-cell-date muted">
                           {user.created_at ? formatDate(user.created_at) : (user.joinedDate || '--')}
@@ -1006,7 +1014,7 @@ const ManageUsers = () => {
                               type="button"
                               className="mu-row-icon-btn"
                               onClick={() => openUser(user, 'edit')}
-                              title="Edit Member"
+                              title={t('Edit Member')}
                             >
                               <RiEditLine size={14} />
                             </button>
@@ -1014,7 +1022,7 @@ const ManageUsers = () => {
                               type="button"
                               className="mu-row-icon-btn"
                               onClick={() => openUser(user, 'password')}
-                              title="Manage Password"
+                              title={t('Manage Password')}
                             >
                               <RiKeyLine size={14} />
                             </button>
@@ -1022,9 +1030,9 @@ const ManageUsers = () => {
                               type="button"
                               className="mu-row-view-btn"
                               onClick={() => openUser(user, 'view')}
-                              title="View Full Profile"
+                              title={t('View Full Profile')}
                             >
-                              <span>Manage</span>
+                              <span>{t('Manage')}</span>
                               <RiArrowRightSLine size={14} />
                             </button>
                           </div>
@@ -1039,7 +1047,7 @@ const ManageUsers = () => {
             {/* Integrated Table Footer / Pagination */}
             <div className="mu-table-footer">
               <span className="mu-pag-text">
-                Showing <strong>{(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, filteredUsers.length)}</strong> of <strong>{filteredUsers.length}</strong> {filteredUsers.length === 1 ? 'member' : 'members'}
+                {t('Showing')} <strong>{(currentPage - 1) * itemsPerPage + 1}–{Math.min(currentPage * itemsPerPage, filteredUsers.length)}</strong> {t('of')} <strong>{filteredUsers.length}</strong> {filteredUsers.length === 1 ? t('member') : t('members')}
               </span>
 
               {totalPages > 1 && (
@@ -1049,7 +1057,7 @@ const ManageUsers = () => {
                     className="mu-pag-btn"
                     disabled={currentPage === 1}
                     onClick={() => setCurrentPage(p => p - 1)}
-                    title="Previous page"
+                    title={t('Previous page')}
                   >
                     <ChevronLeft size={15} />
                   </button>
@@ -1068,7 +1076,7 @@ const ManageUsers = () => {
                     className="mu-pag-btn"
                     disabled={currentPage === totalPages}
                     onClick={() => setCurrentPage(p => p + 1)}
-                    title="Next page"
+                    title={t('Next page')}
                   >
                     <ChevronRight size={15} />
                   </button>
@@ -1092,7 +1100,7 @@ const ManageUsers = () => {
 
         return (
           <div className="mu-panel-overlay" onClick={closePanel}>
-            <div className="mu-panel" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Member Profile Drawer">
+            <div className="mu-panel" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={t('Member Profile Drawer')}>
 
               {/* Executive Drawer Header */}
               <div className="mu-drawer-head">
@@ -1101,7 +1109,7 @@ const ManageUsers = () => {
                   <div className="mu-drawer-identity-meta">
                     <div className="mu-drawer-name-row">
                       <h3 className="mu-drawer-name">
-                        {selectedUser.name || selectedUser.nickname || 'Unnamed Member'}
+                        {selectedUser.name || selectedUser.nickname || t('Unnamed Member')}
                       </h3>
                       <span className="mu-drawer-id-chip">
                         #U-{String(selectedUser.id).padStart(4, '0')}
@@ -1111,8 +1119,8 @@ const ManageUsers = () => {
                       <button
                         type="button"
                         className="mu-drawer-phone-copy"
-                        onClick={() => copyToClipboard(selectedUser.phone, 'phone number')}
-                        title="Click to copy phone number"
+                        onClick={() => copyToClipboard(selectedUser.phone, t('phone number'))}
+                        title={t('Click to copy phone number')}
                       >
                         <RiPhoneLine size={12} />
                         <span>{selectedUser.phone || '--'}</span>
@@ -1121,16 +1129,16 @@ const ManageUsers = () => {
                       <span className="mu-drawer-sep">•</span>
                       <span className={`mu-drawer-role-pill ${isSelectedAdmin ? 'admin' : 'user'}`}>
                         {isSelectedAdmin ? <RiShieldUserLine size={11} /> : <RiUserLine size={11} />}
-                        {isSelectedAdmin ? 'Admin' : 'Member'}
+                        {isSelectedAdmin ? t('Admin') : t('Member')}
                       </span>
                       <span className={`mu-table-status compact ${isSelectedBlocked ? 'blocked' : 'active'}`}>
                         <span className="mu-status-dot" />
-                        {isSelectedBlocked ? 'Blocked' : 'Active'}
+                        {isSelectedBlocked ? t('Blocked') : t('Active')}
                       </span>
                     </div>
                   </div>
                 </div>
-                <button type="button" className="mu-drawer-close" onClick={closePanel} title="Close drawer (Esc)">
+                <button type="button" className="mu-drawer-close" onClick={closePanel} title={t('Close drawer (Esc)')}>
                   <RiCloseLine size={17} />
                 </button>
               </div>
@@ -1142,28 +1150,28 @@ const ManageUsers = () => {
                   className={`mu-drawer-tab ${viewMode === 'view' ? 'active' : ''}`}
                   onClick={() => switchDrawerTab('view')}
                 >
-                  <RiUserLine size={14} /> Profile
+                  <RiUserLine size={14} /> {t('Profile')}
                 </button>
                 <button
                   type="button"
                   className={`mu-drawer-tab ${viewMode === 'edit' ? 'active' : ''}`}
                   onClick={() => switchDrawerTab('edit')}
                 >
-                  <RiEditLine size={14} /> Edit
+                  <RiEditLine size={14} /> {t('Edit')}
                 </button>
                 <button
                   type="button"
                   className={`mu-drawer-tab ${viewMode === 'password' ? 'active' : ''}`}
                   onClick={() => switchDrawerTab('password')}
                 >
-                  <RiKeyLine size={14} /> Password
+                  <RiKeyLine size={14} /> {t('Password')}
                 </button>
                 <button
                   type="button"
                   className={`mu-drawer-tab danger ${viewMode === 'delete' ? 'active' : ''}`}
                   onClick={() => switchDrawerTab('delete')}
                 >
-                  <RiDeleteBinLine size={14} /> Delete
+                  <RiDeleteBinLine size={14} /> {t('Delete')}
                 </button>
               </div>
 
@@ -1178,7 +1186,7 @@ const ManageUsers = () => {
                         type="button"
                         className="mu-drawer-alert-close"
                         onClick={() => setNotice(null)}
-                        aria-label="Dismiss message"
+                        aria-label={t('Dismiss message')}
                       >
                         <RiCloseLine size={13} />
                       </button>
@@ -1186,7 +1194,7 @@ const ManageUsers = () => {
                   )}
                   {copyNotice && (
                     <div className="mu-copy-toast">
-                      <RiCheckLine size={14} /> Copied {copyNotice} to clipboard
+                      <RiCheckLine size={14} /> {t('Copied {label} to clipboard', { label: copyNotice })}
                     </div>
                   )}
                 </div>
@@ -1203,9 +1211,9 @@ const ManageUsers = () => {
                         <div className="mu-blocked-banner-left">
                           <ShieldAlert size={16} />
                           <div>
-                            <div className="mu-blocked-banner-title">Account Access Suspended</div>
+                            <div className="mu-blocked-banner-title">{t('Account Access Suspended')}</div>
                             <div className="mu-blocked-banner-reason">
-                              {selectedUser.blockReason || 'Administrative block applied'}
+                              {selectedUser.blockReason || t('Administrative block applied')}
                             </div>
                           </div>
                         </div>
@@ -1214,7 +1222,7 @@ const ManageUsers = () => {
                           className="mu-blocked-restore-btn"
                           onClick={() => setInlineConfirm('unblock')}
                         >
-                          Unblock
+                          {t('Unblock')}
                         </button>
                       </div>
                     )}
@@ -1222,7 +1230,7 @@ const ManageUsers = () => {
                     {/* Quick Actions Section (Restrained Neutral Styling) */}
                     <div className="mu-drawer-card">
                       <div className="mu-drawer-card-head">
-                        <span>Quick Actions</span>
+                        <span>{t('Quick Actions')}</span>
                       </div>
                       <div className="mu-action-grid">
                         <button
@@ -1234,8 +1242,8 @@ const ManageUsers = () => {
                             <RiEditLine size={15} />
                           </div>
                           <div className="mu-action-tile-text">
-                            <span className="mu-action-tile-title">Edit Profile</span>
-                            <span className="mu-action-tile-sub">Name, phone, DOB</span>
+                            <span className="mu-action-tile-title">{t('Edit Profile')}</span>
+                            <span className="mu-action-tile-sub">{t('Name, phone, DOB')}</span>
                           </div>
                         </button>
 
@@ -1248,8 +1256,8 @@ const ManageUsers = () => {
                             <RiLockLine size={15} />
                           </div>
                           <div className="mu-action-tile-text">
-                            <span className="mu-action-tile-title">Security</span>
-                            <span className="mu-action-tile-sub">Change password</span>
+                            <span className="mu-action-tile-title">{t('Security')}</span>
+                            <span className="mu-action-tile-sub">{t('Change password')}</span>
                           </div>
                         </button>
 
@@ -1265,8 +1273,8 @@ const ManageUsers = () => {
                             <RiKeyLine size={15} />
                           </div>
                           <div className="mu-action-tile-text">
-                            <span className="mu-action-tile-title">Reset to YOB</span>
-                            <span className="mu-action-tile-sub">Default: {resolvedYob}</span>
+                            <span className="mu-action-tile-title">{t('Reset to YOB')}</span>
+                            <span className="mu-action-tile-sub">{t('Default: {yob}', { yob: resolvedYob })}</span>
                           </div>
                         </button>
 
@@ -1276,7 +1284,7 @@ const ManageUsers = () => {
                           onClick={() => {
                             setNotice(null);
                             const nextState = isSelectedBlocked ? 'unblock' : 'block';
-                            setBlockReasonInput(selectedUser.blockReason || 'Administrative block');
+                            setBlockReasonInput(selectedUser.blockReason || t('Administrative block'));
                             setInlineConfirm(prev => (prev === nextState ? null : nextState));
                           }}
                         >
@@ -1285,10 +1293,10 @@ const ManageUsers = () => {
                           </div>
                           <div className="mu-action-tile-text">
                             <span className="mu-action-tile-title">
-                              {isSelectedBlocked ? 'Restore Access' : 'Block Member'}
+                              {isSelectedBlocked ? t('Restore Access') : t('Block Member')}
                             </span>
                             <span className="mu-action-tile-sub">
-                              {isSelectedBlocked ? 'Unblock login access' : 'Suspend system access'}
+                              {isSelectedBlocked ? t('Unblock login access') : t('Suspend system access')}
                             </span>
                           </div>
                         </button>
@@ -1307,8 +1315,8 @@ const ManageUsers = () => {
                             <RiMapPinLine size={15} />
                           </div>
                           <div className="mu-action-tile-text">
-                            <span className="mu-action-tile-title">Track Location</span>
-                            <span className="mu-action-tile-sub">GPS check-in status</span>
+                            <span className="mu-action-tile-title">{t('Track Location')}</span>
+                            <span className="mu-action-tile-sub">{t('GPS check-in status')}</span>
                           </div>
                         </button>
 
@@ -1324,8 +1332,8 @@ const ManageUsers = () => {
                             <RiMessageLine size={15} />
                           </div>
                           <div className="mu-action-tile-text">
-                            <span className="mu-action-tile-title">Direct Chat</span>
-                            <span className="mu-action-tile-sub">Send message or notice</span>
+                            <span className="mu-action-tile-title">{t('Direct Chat')}</span>
+                            <span className="mu-action-tile-sub">{t('Send message or notice')}</span>
                           </div>
                         </button>
                       </div>
@@ -1334,8 +1342,8 @@ const ManageUsers = () => {
                       {inlineConfirm === 'resetPassword' && (
                         <div className="mu-inline-confirm">
                           <div className="mu-inline-confirm-text">
-                            <strong>Reset password to birth year ({resolvedYob})?</strong>
-                            <span>The member will immediately use {resolvedYob} to sign in.</span>
+                            <strong>{t('Reset password to birth year ({yob})?', { yob: resolvedYob })}</strong>
+                            <span>{t('The member will immediately use {yob} to sign in.', { yob: resolvedYob })}</span>
                           </div>
                           <div className="mu-inline-confirm-actions">
                             <button
@@ -1344,7 +1352,7 @@ const ManageUsers = () => {
                               onClick={() => setInlineConfirm(null)}
                               disabled={resetLoading}
                             >
-                              Cancel
+                              {t('Cancel')}
                             </button>
                             <button
                               type="button"
@@ -1352,7 +1360,7 @@ const ManageUsers = () => {
                               onClick={executeResetPassword}
                               disabled={resetLoading}
                             >
-                              {resetLoading ? <><RiLoader4Line size={13} className="spin-anim" /> Resetting...</> : 'Confirm Reset'}
+                              {resetLoading ? <><RiLoader4Line size={13} className="spin-anim" /> {t('Resetting...')}</> : t('Confirm Reset')}
                             </button>
                           </div>
                         </div>
@@ -1361,8 +1369,8 @@ const ManageUsers = () => {
                       {inlineConfirm === 'unblock' && (
                         <div className="mu-inline-confirm">
                           <div className="mu-inline-confirm-text">
-                            <strong>Restore login access for {selectedUser.name || 'this member'}?</strong>
-                            <span>They will immediately be able to log into mobile & web portals.</span>
+                            <strong>{t('Restore login access for {name}?', { name: selectedUser.name || t('this member') })}</strong>
+                            <span>{t('They will immediately be able to log into mobile & web portals.')}</span>
                           </div>
                           <div className="mu-inline-confirm-actions">
                             <button
@@ -1371,7 +1379,7 @@ const ManageUsers = () => {
                               onClick={() => setInlineConfirm(null)}
                               disabled={blockLoading}
                             >
-                              Cancel
+                              {t('Cancel')}
                             </button>
                             <button
                               type="button"
@@ -1379,7 +1387,7 @@ const ManageUsers = () => {
                               onClick={executeToggleBlock}
                               disabled={blockLoading}
                             >
-                              {blockLoading ? <><RiLoader4Line size={13} className="spin-anim" /> Restoring...</> : 'Restore Access'}
+                              {blockLoading ? <><RiLoader4Line size={13} className="spin-anim" /> {t('Restoring...')}</> : t('Restore Access')}
                             </button>
                           </div>
                         </div>
@@ -1388,8 +1396,8 @@ const ManageUsers = () => {
                       {inlineConfirm === 'block' && (
                         <div className="mu-inline-confirm danger">
                           <div className="mu-inline-confirm-text">
-                            <strong>Suspend access for {selectedUser.name || 'this member'}</strong>
-                            <span>Provide a brief administrative reason visible in audit logs:</span>
+                            <strong>{t('Suspend access for {name}', { name: selectedUser.name || t('this member') })}</strong>
+                            <span>{t('Provide a brief administrative reason visible in audit logs:')}</span>
                           </div>
                           <input
                             type="text"
@@ -1397,7 +1405,7 @@ const ManageUsers = () => {
                             style={{ marginTop: 8, marginBottom: 10, padding: '8px 10px', fontSize: 13 }}
                             value={blockReasonInput}
                             onChange={e => setBlockReasonInput(e.target.value)}
-                            placeholder="Reason for blocking account..."
+                            placeholder={t('Reason for blocking account...')}
                             disabled={blockLoading}
                           />
                           <div className="mu-inline-confirm-actions">
@@ -1407,7 +1415,7 @@ const ManageUsers = () => {
                               onClick={() => setInlineConfirm(null)}
                               disabled={blockLoading}
                             >
-                              Cancel
+                              {t('Cancel')}
                             </button>
                             <button
                               type="button"
@@ -1415,7 +1423,7 @@ const ManageUsers = () => {
                               onClick={executeToggleBlock}
                               disabled={blockLoading}
                             >
-                              {blockLoading ? <><RiLoader4Line size={13} className="spin-anim" /> Blocking...</> : 'Confirm Block'}
+                              {blockLoading ? <><RiLoader4Line size={13} className="spin-anim" /> {t('Blocking...')}</> : t('Confirm Block')}
                             </button>
                           </div>
                         </div>
@@ -1425,21 +1433,21 @@ const ManageUsers = () => {
                     {/* Structured Member Details Card */}
                     <div className="mu-drawer-card">
                       <div className="mu-drawer-card-head">
-                        <span>Member Details</span>
-                        <span className="mu-drawer-card-tag">KYC & Profile</span>
+                        <span>{t('Member Details')}</span>
+                        <span className="mu-drawer-card-tag">{t('KYC & Profile')}</span>
                       </div>
 
                       <div className="mu-detail-grid">
                         <div className="mu-detail-cell">
-                          <span className="mu-detail-lbl">Full Name</span>
+                          <span className="mu-detail-lbl">{t('Full Name')}</span>
                           <div className="mu-detail-val-row">
                             <strong className="mu-detail-val">{selectedUser.name || '--'}</strong>
                             {selectedUser.name && (
                               <button
                                 type="button"
                                 className="mu-copy-btn"
-                                onClick={() => copyToClipboard(selectedUser.name, 'Full Name')}
-                                title="Copy full name"
+                                onClick={() => copyToClipboard(selectedUser.name, t('Full Name'))}
+                                title={t('Copy full name')}
                               >
                                 <RiCopyLine size={12} />
                               </button>
@@ -1448,15 +1456,15 @@ const ManageUsers = () => {
                         </div>
 
                         <div className="mu-detail-cell">
-                          <span className="mu-detail-lbl">Phone Number</span>
+                          <span className="mu-detail-lbl">{t('Phone Number')}</span>
                           <div className="mu-detail-val-row">
                             <strong className="mu-detail-val tabular">{selectedUser.phone || '--'}</strong>
                             {selectedUser.phone && (
                               <button
                                 type="button"
                                 className="mu-copy-btn"
-                                onClick={() => copyToClipboard(selectedUser.phone, 'Phone number')}
-                                title="Copy phone"
+                                onClick={() => copyToClipboard(selectedUser.phone, t('Phone number'))}
+                                title={t('Copy phone')}
                               >
                                 <RiCopyLine size={12} />
                               </button>
@@ -1465,15 +1473,15 @@ const ManageUsers = () => {
                         </div>
 
                         <div className="mu-detail-cell">
-                          <span className="mu-detail-lbl">Email Address</span>
+                          <span className="mu-detail-lbl">{t('Email Address')}</span>
                           <div className="mu-detail-val-row">
                             <strong className="mu-detail-val">{selectedUser.email || selectedUser.mail || '--'}</strong>
                             {(selectedUser.email || selectedUser.mail) && (
                               <button
                                 type="button"
                                 className="mu-copy-btn"
-                                onClick={() => copyToClipboard(selectedUser.email || selectedUser.mail, 'Email address')}
-                                title="Copy email"
+                                onClick={() => copyToClipboard(selectedUser.email || selectedUser.mail, t('Email address'))}
+                                title={t('Copy email')}
                               >
                                 <RiCopyLine size={12} />
                               </button>
@@ -1482,7 +1490,7 @@ const ManageUsers = () => {
                         </div>
 
                         <div className="mu-detail-cell">
-                          <span className="mu-detail-lbl">Handle / Nickname</span>
+                          <span className="mu-detail-lbl">{t('Handle / Nickname')}</span>
                           <div className="mu-detail-val-row">
                             <strong className="mu-detail-val">
                               {selectedUser.nickname ? `@${selectedUser.nickname}` : '--'}
@@ -1491,8 +1499,8 @@ const ManageUsers = () => {
                               <button
                                 type="button"
                                 className="mu-copy-btn"
-                                onClick={() => copyToClipboard(selectedUser.nickname, 'Nickname')}
-                                title="Copy nickname"
+                                onClick={() => copyToClipboard(selectedUser.nickname, t('Nickname'))}
+                                title={t('Copy nickname')}
                               >
                                 <RiCopyLine size={12} />
                               </button>
@@ -1501,24 +1509,24 @@ const ManageUsers = () => {
                         </div>
 
                         <div className="mu-detail-cell">
-                          <span className="mu-detail-lbl">Date of Birth</span>
-                          <strong className="mu-detail-val tabular">{formatDOB(selectedUser.dateOfBirth)}</strong>
+                          <span className="mu-detail-lbl">{t('Date of Birth')}</span>
+                          <strong className="mu-detail-val tabular">{formatDOB(selectedUser.dateOfBirth, language)}</strong>
                         </div>
 
                         <div className="mu-detail-cell">
-                          <span className="mu-detail-lbl">Birth Year (Default PIN)</span>
+                          <span className="mu-detail-lbl">{t('Birth Year (Default PIN)')}</span>
                           <strong className="mu-detail-val tabular">{resolvedYob}</strong>
                         </div>
 
                         <div className="mu-detail-cell">
-                          <span className="mu-detail-lbl">System ID</span>
+                          <span className="mu-detail-lbl">{t('System ID')}</span>
                           <div className="mu-detail-val-row">
                             <strong className="mu-detail-val tabular">#U-{String(selectedUser.id).padStart(4, '0')}</strong>
                             <button
                               type="button"
                               className="mu-copy-btn"
-                              onClick={() => copyToClipboard(String(selectedUser.id), 'User ID')}
-                              title="Copy ID"
+                              onClick={() => copyToClipboard(String(selectedUser.id), t('User ID'))}
+                              title={t('Copy ID')}
                             >
                               <RiCopyLine size={12} />
                             </button>
@@ -1526,7 +1534,7 @@ const ManageUsers = () => {
                         </div>
 
                         <div className="mu-detail-cell">
-                          <span className="mu-detail-lbl">Joined Date</span>
+                          <span className="mu-detail-lbl">{t('Joined Date')}</span>
                           <strong className="mu-detail-val tabular">
                             {selectedUser.created_at ? formatDate(selectedUser.created_at) : (selectedUser.joinedDate || '--')}
                           </strong>
@@ -1538,7 +1546,7 @@ const ManageUsers = () => {
                     <div className="mu-drawer-card">
                       <div className="mu-drawer-card-head">
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <RiGroupLine size={13} /> Enrolled Groups ({getRealGroupCount(selectedUser)})
+                          <RiGroupLine size={13} /> {t('Enrolled Groups ({count})', { count: getRealGroupCount(selectedUser) })}
                         </span>
                         {getRealGroupCount(selectedUser) > 0 && (
                           <button
@@ -1549,14 +1557,14 @@ const ManageUsers = () => {
                               navigate('/admin/reports');
                             }}
                           >
-                            Reports & Ledgers <RiExternalLinkLine size={12} />
+                            {t('Reports & Ledgers')} <RiExternalLinkLine size={12} />
                           </button>
                         )}
                       </div>
 
                       {groupsLoading ? (
                         <p className="mu-groups-loading">
-                          <RiLoader4Line className="spin-anim" size={14} /> Loading enrolled groups...
+                          <RiLoader4Line className="spin-anim" size={14} /> {t('Loading enrolled groups...')}
                         </p>
                       ) : (
                         <>
@@ -1570,12 +1578,12 @@ const ManageUsers = () => {
                               >
                                 <option value="">
                                   {unassignedGroups.length === 0
-                                    ? 'Enrolled in all available groups'
-                                    : 'Select chit group to enroll...'}
+                                    ? t('Enrolled in all available groups')
+                                    : t('Select chit group to enroll...')}
                                 </option>
                                 {unassignedGroups.map(ag => (
                                   <option key={ag.id} value={ag.id}>
-                                    {ag.name || ag.group_name} ({ag.duration || ag.totalMembers || 20} mo)
+                                    {ag.name || ag.group_name} ({t('{count} mo', { count: ag.duration || ag.totalMembers || 20 })})
                                   </option>
                                 ))}
                               </select>
@@ -1585,14 +1593,14 @@ const ManageUsers = () => {
                                 onClick={handleAssignUserToGroup}
                                 className="mu-assign-btn"
                               >
-                                {assigningGroup ? 'Assigning...' : '+ Assign'}
+                                {assigningGroup ? t('Assigning...') : t('+ Assign')}
                               </button>
                             </div>
                           )}
 
                           {getRealGroupCount(selectedUser) === 0 ? (
                             <div className="mu-groups-empty">
-                              Not enrolled in any chit groups yet. Use the selector above to assign a scheme.
+                              {t('Not enrolled in any chit groups yet. Use the selector above to assign a scheme.')}
                             </div>
                           ) : (
                             <div className="mu-groups-list">
@@ -1608,555 +1616,555 @@ const ManageUsers = () => {
                                         closePanel();
                                         navigate('/admin/reports', { state: { groupId: g.id, groupName: g.name || g.group_name } });
                                       }}
-                                      title="Open group reports & collections"
+                                        title={t('Open group reports & collections')}
+                                      >
+                                        <div className="mu-group-card-row">
+                                          <div className="mu-group-card-info">
+                                            <div className="mu-group-card-title-row">
+                                              <h5>{g.name || g.group_name || t('Chit Plan')}</h5>
+                                              <span
+                                                className={`mu-group-status ${String(g.status || '').toLowerCase().includes('comp') ? 'mu-status-pending' : 'mu-status-active'}`}
+                                              >
+                                                {t(String(g.status || 'Active').toUpperCase())}
+                                              </span>
+                                            </div>
+                                            <p className="mu-group-meta">
+                                              {t('₹{amount} pool · {months} months', { amount: Number(g.groupAmount || g.group_amount || 0).toLocaleString(language === 'ta' ? 'ta-IN' : 'en-IN'), months: g.duration || g.totalMembers || 20 })}
+                                            </p>
+                                          </div>
+
+                                          <div className="mu-group-card-actions" onClick={e => e.stopPropagation()}>
+                                            {isConfirmingRemove ? (
+                                              <div className="mu-group-confirm-strip">
+                                                <button
+                                                  type="button"
+                                                  className="mu-inline-btn secondary compact"
+                                                  onClick={() => setConfirmRemoveGroupId(null)}
+                                                  disabled={assigningGroup}
+                                                >
+                                                  {t('Keep')}
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  className="mu-inline-btn danger compact"
+                                                  onClick={() => handleRemoveUserFromGroup(g)}
+                                                  disabled={assigningGroup}
+                                                >
+                                                  {assigningGroup ? '...' : t('Remove')}
+                                                </button>
+                                              </div>
+                                            ) : (
+                                              <>
+                                                <button
+                                                  type="button"
+                                                  className="mu-group-remove-btn"
+                                                  onClick={() => setConfirmRemoveGroupId(g.id)}
+                                                  disabled={assigningGroup}
+                                                  title={t('Remove member from group')}
+                                                >
+                                                  <RiDeleteBinLine size={13} />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  className="mu-group-arrow-btn"
+                                                  onClick={() => {
+                                                    closePanel();
+                                                    navigate('/admin/reports', { state: { groupId: g.id, groupName: g.name || g.group_name } });
+                                                  }}
+                                                  title={t('Go to group reports & collections')}
+                                                >
+                                                  <RiArrowRightSLine size={16} />
+                                                </button>
+                                              </>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    );
+                                  })
+                                ) : (
+                                  getUserGroupsList(selectedUser.contributedGroups).map((gName, idx) => (
+                                    <div
+                                      key={idx}
+                                      className="mu-group-card clickable"
+                                      onClick={() => {
+                                        closePanel();
+                                        navigate('/admin/reports', { state: { groupName: gName } });
+                                      }}
+                                      title={t('Open group reports & collections')}
                                     >
                                       <div className="mu-group-card-row">
                                         <div className="mu-group-card-info">
                                           <div className="mu-group-card-title-row">
-                                            <h5>{g.name || g.group_name || 'Chit Plan'}</h5>
-                                            <span
-                                              className={`mu-group-status ${String(g.status || '').toLowerCase().includes('comp') ? 'mu-status-pending' : 'mu-status-active'}`}
-                                            >
-                                              {String(g.status || 'Active').toUpperCase()}
-                                            </span>
+                                            <h5>{gName}</h5>
+                                            <span className="mu-group-status mu-status-active">{t('ACTIVE')}</span>
                                           </div>
-                                          <p className="mu-group-meta">
-                                            ₹{Number(g.groupAmount || g.group_amount || 0).toLocaleString()} pool · {g.duration || g.totalMembers || 20} months
-                                          </p>
                                         </div>
-
-                                        <div className="mu-group-card-actions" onClick={e => e.stopPropagation()}>
-                                          {isConfirmingRemove ? (
-                                            <div className="mu-group-confirm-strip">
-                                              <button
-                                                type="button"
-                                                className="mu-inline-btn secondary compact"
-                                                onClick={() => setConfirmRemoveGroupId(null)}
-                                                disabled={assigningGroup}
-                                              >
-                                                Keep
-                                              </button>
-                                              <button
-                                                type="button"
-                                                className="mu-inline-btn danger compact"
-                                                onClick={() => handleRemoveUserFromGroup(g)}
-                                                disabled={assigningGroup}
-                                              >
-                                                {assigningGroup ? '...' : 'Remove'}
-                                              </button>
-                                            </div>
-                                          ) : (
-                                            <>
-                                              <button
-                                                type="button"
-                                                className="mu-group-remove-btn"
-                                                onClick={() => setConfirmRemoveGroupId(g.id)}
-                                                disabled={assigningGroup}
-                                                title="Remove member from group"
-                                              >
-                                                <RiDeleteBinLine size={13} />
-                                              </button>
-                                              <button
-                                                type="button"
-                                                className="mu-group-arrow-btn"
-                                                onClick={() => {
-                                                  closePanel();
-                                                  navigate('/admin/reports', { state: { groupId: g.id, groupName: g.name || g.group_name } });
-                                                }}
-                                                title="Go to group reports & collections"
-                                              >
-                                                <RiArrowRightSLine size={16} />
-                                              </button>
-                                            </>
-                                          )}
-                                        </div>
+                                        <button
+                                          type="button"
+                                          className="mu-group-arrow-btn"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            closePanel();
+                                            navigate('/admin/reports', { state: { groupName: gName } });
+                                          }}
+                                          title={t('Go to group reports & collections')}
+                                        >
+                                          <RiArrowRightSLine size={16} />
+                                        </button>
                                       </div>
                                     </div>
-                                  );
-                                })
-                              ) : (
-                                getUserGroupsList(selectedUser.contributedGroups).map((gName, idx) => (
-                                  <div
-                                    key={idx}
-                                    className="mu-group-card clickable"
-                                    onClick={() => {
-                                      closePanel();
-                                      navigate('/admin/reports', { state: { groupName: gName } });
-                                    }}
-                                    title="Open group reports & collections"
-                                  >
-                                    <div className="mu-group-card-row">
-                                      <div className="mu-group-card-info">
-                                        <div className="mu-group-card-title-row">
-                                          <h5>{gName}</h5>
-                                          <span className="mu-group-status mu-status-active">ACTIVE</span>
-                                        </div>
-                                      </div>
-                                      <button
-                                        type="button"
-                                        className="mu-group-arrow-btn"
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          closePanel();
-                                          navigate('/admin/reports', { state: { groupName: gName } });
-                                        }}
-                                        title="Go to group reports & collections"
-                                      >
-                                        <RiArrowRightSLine size={16} />
-                                      </button>
-                                    </div>
-                                  </div>
-                                ))
-                              )}
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-                  </>
-                )}
-
-                {viewMode === 'edit' && (
-                  <div className="mu-drawer-card">
-                    <div className="mu-drawer-card-head">
-                      <span>Edit Member Profile</span>
-                      <span className="mu-drawer-card-tag">ID #U-{String(selectedUser.id).padStart(4, '0')}</span>
-                    </div>
-
-                    <div className="mu-form-group">
-                      <label className="mu-form-label">Full Name *</label>
-                      <input
-                        className="mu-form-input"
-                        value={editName}
-                        onChange={e => setEditName(e.target.value)}
-                        placeholder="Enter full legal name"
-                      />
-                    </div>
-
-                    <div className="mu-form-row-2">
-                      <div className="mu-form-group">
-                        <label className="mu-form-label">Phone Number</label>
-                        <input
-                          className="mu-form-input"
-                          value={editPhone}
-                          onChange={e => setEditPhone(e.target.value)}
-                          placeholder="10-digit mobile"
-                          maxLength={10}
-                        />
-                      </div>
-                      <div className="mu-form-group">
-                        <label className="mu-form-label">Email Address</label>
-                        <input
-                          type="email"
-                          className="mu-form-input"
-                          value={editEmail}
-                          onChange={e => setEditEmail(e.target.value)}
-                          placeholder="member@example.com"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="mu-form-row-2">
-                      <div className="mu-form-group">
-                        <label className="mu-form-label">Nickname / Handle</label>
-                        <input
-                          className="mu-form-input"
-                          value={editNickname}
-                          onChange={e => setEditNickname(e.target.value)}
-                          placeholder="Optional handle"
-                        />
-                      </div>
-                      <div className="mu-form-group">
-                        <label className="mu-form-label">Account Role</label>
-                        <select
-                          className="mu-form-select"
-                          value={editRole}
-                          onChange={e => setEditRole(e.target.value)}
-                        >
-                          <option value="user">Member (User)</option>
-                          <option value="admin">System Admin</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div className="mu-form-row-2">
-                      <div className="mu-form-group">
-                        <label className="mu-form-label">Date of Birth</label>
-                        <input
-                          type="date"
-                          className="mu-form-input"
-                          value={editDob}
-                          onChange={e => {
-                            const val = e.target.value;
-                            setEditDob(val);
-                            if (val && val.length >= 4) {
-                              setEditYear(val.substring(0, 4));
-                            }
-                          }}
-                        />
-                      </div>
-                      <div className="mu-form-group">
-                        <label className="mu-form-label">Year of Birth (Default PIN)</label>
-                        <input
-                          className="mu-form-input"
-                          value={editYear}
-                          onChange={e => setEditYear(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                          placeholder="YYYY"
-                          maxLength={4}
-                        />
-                      </div>
-                    </div>
-
-                    <div className="mu-drawer-form-footer">
-                      <button
-                        type="button"
-                        className="mu-btn-cancel"
-                        onClick={() => switchDrawerTab('view')}
-                        disabled={editLoading}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        className="mu-btn-primary-dark"
-                        onClick={saveEdit}
-                        disabled={editLoading}
-                      >
-                        {editLoading ? (
-                          <><RiLoader4Line size={15} className="spin-anim" /> Saving Changes...</>
-                        ) : (
-                          <><RiCheckLine size={15} /> Save Changes</>
+                                  ))
+                                )}
+                              </div>
+                            )}
+                          </>
                         )}
-                      </button>
-                    </div>
-                  </div>
-                )}
+                      </div>
+                    </>
+                  )}
 
-                {viewMode === 'password' && (
-                  <>
-                    {/* Reset to Year of Birth Card */}
+                  {viewMode === 'edit' && (
                     <div className="mu-drawer-card">
                       <div className="mu-drawer-card-head">
-                        <span>Quick Reset to Birth Year</span>
-                        <span className="mu-drawer-card-tag tabular">YOB: {resolvedYob}</span>
+                        <span>{t('Edit Member Profile')}</span>
+                        <span className="mu-drawer-card-tag">{t('ID #U-{id}', { id: String(selectedUser.id).padStart(4, '0') })}</span>
                       </div>
-                      <p className="mu-drawer-helper-text">
-                        Reverts this member&apos;s login password to their 4-digit birth year (<strong>{resolvedYob}</strong>).
-                      </p>
 
-                      {inlineConfirm === 'resetPassword' ? (
-                        <div className="mu-inline-confirm" style={{ marginTop: 10 }}>
-                          <div className="mu-inline-confirm-text">
-                            <strong>Confirm password reset to {resolvedYob}?</strong>
+                      <div className="mu-form-group">
+                        <label className="mu-form-label">{t('Full Name *')}</label>
+                        <input
+                          className="mu-form-input"
+                          value={editName}
+                          onChange={e => setEditName(e.target.value)}
+                          placeholder={t('Enter full legal name')}
+                        />
+                      </div>
+
+                      <div className="mu-form-row-2">
+                        <div className="mu-form-group">
+                          <label className="mu-form-label">{t('Phone Number')}</label>
+                          <input
+                            className="mu-form-input"
+                            value={editPhone}
+                            onChange={e => setEditPhone(e.target.value)}
+                            placeholder={t('10-digit mobile')}
+                            maxLength={10}
+                          />
+                        </div>
+                        <div className="mu-form-group">
+                          <label className="mu-form-label">{t('Email Address')}</label>
+                          <input
+                            type="email"
+                            className="mu-form-input"
+                            value={editEmail}
+                            onChange={e => setEditEmail(e.target.value)}
+                            placeholder={t('member@example.com')}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mu-form-row-2">
+                        <div className="mu-form-group">
+                          <label className="mu-form-label">{t('Nickname / Handle')}</label>
+                          <input
+                            className="mu-form-input"
+                            value={editNickname}
+                            onChange={e => setEditNickname(e.target.value)}
+                            placeholder={t('Optional handle')}
+                          />
+                        </div>
+                        <div className="mu-form-group">
+                          <label className="mu-form-label">{t('Account Role')}</label>
+                          <select
+                            className="mu-form-select"
+                            value={editRole}
+                            onChange={e => setEditRole(e.target.value)}
+                          >
+                            <option value="user">{t('Member (User)')}</option>
+                            <option value="admin">{t('System Admin')}</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="mu-form-row-2">
+                        <div className="mu-form-group">
+                          <label className="mu-form-label">{t('Date of Birth')}</label>
+                          <input
+                            type="date"
+                            className="mu-form-input"
+                            value={editDob}
+                            onChange={e => {
+                              const val = e.target.value;
+                              setEditDob(val);
+                              if (val && val.length >= 4) {
+                                setEditYear(val.substring(0, 4));
+                              }
+                            }}
+                          />
+                        </div>
+                        <div className="mu-form-group">
+                          <label className="mu-form-label">{t('Year of Birth (Default PIN)')}</label>
+                          <input
+                            className="mu-form-input"
+                            value={editYear}
+                            onChange={e => setEditYear(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                            placeholder={t('YYYY')}
+                            maxLength={4}
+                          />
+                        </div>
+                      </div>
+
+                      <div className="mu-drawer-form-footer">
+                        <button
+                          type="button"
+                          className="mu-btn-cancel"
+                          onClick={() => switchDrawerTab('view')}
+                          disabled={editLoading}
+                        >
+                          {t('Cancel')}
+                        </button>
+                        <button
+                          type="button"
+                          className="mu-btn-primary-dark"
+                          onClick={saveEdit}
+                          disabled={editLoading}
+                        >
+                          {editLoading ? (
+                            <><RiLoader4Line size={15} className="spin-anim" /> {t('Saving Changes...')}</>
+                          ) : (
+                            <><RiCheckLine size={15} /> {t('Save Changes')}</>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {viewMode === 'password' && (
+                    <>
+                      {/* Reset to Year of Birth Card */}
+                      <div className="mu-drawer-card">
+                        <div className="mu-drawer-card-head">
+                          <span>{t('Quick Reset to Birth Year')}</span>
+                          <span className="mu-drawer-card-tag tabular">{t('YOB: {yob}', { yob: resolvedYob })}</span>
+                        </div>
+                        <p className="mu-drawer-helper-text">
+                          {t("Reverts this member's login password to their 4-digit birth year ({yob}).", { yob: resolvedYob })}
+                        </p>
+
+                        {inlineConfirm === 'resetPassword' ? (
+                          <div className="mu-inline-confirm" style={{ marginTop: 10 }}>
+                            <div className="mu-inline-confirm-text">
+                              <strong>{t('Confirm password reset to {yob}?', { yob: resolvedYob })}</strong>
+                            </div>
+                            <div className="mu-inline-confirm-actions">
+                              <button
+                                type="button"
+                                className="mu-inline-btn secondary"
+                                onClick={() => setInlineConfirm(null)}
+                                disabled={resetLoading}
+                              >
+                                {t('Cancel')}
+                              </button>
+                              <button
+                                type="button"
+                                className="mu-inline-btn primary"
+                                onClick={executeResetPassword}
+                                disabled={resetLoading}
+                              >
+                                {resetLoading ? <><RiLoader4Line size={13} className="spin-anim" /> {t('Resetting...')}</> : t('Confirm Reset')}
+                              </button>
+                            </div>
                           </div>
-                          <div className="mu-inline-confirm-actions">
+                        ) : (
+                          <button
+                            type="button"
+                            className="mu-btn-outline-dark"
+                            onClick={() => setInlineConfirm('resetPassword')}
+                            disabled={resetLoading}
+                          >
+                            <RiKeyLine size={14} />
+                            <span>{t('Reset Password to {yob}', { yob: resolvedYob })}</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Custom Password Form */}
+                      <div className="mu-drawer-card">
+                        <div className="mu-drawer-card-head">
+                          <span>{t('Set Custom Password')}</span>
+                          <span className="mu-drawer-card-tag">{t('Min 4 chars')}</span>
+                        </div>
+
+                        <div className="mu-form-group" style={{ marginBottom: 12 }}>
+                          <label className="mu-form-label">{t('New Password')}</label>
+                          <div style={{ position: 'relative' }}>
+                            <input
+                              type={showPasswordText ? 'text' : 'password'}
+                              className="mu-form-input"
+                              value={newPassword}
+                              onChange={e => setNewPassword(e.target.value)}
+                              placeholder={t('Enter at least 4 characters')}
+                              style={{ paddingRight: 38 }}
+                            />
                             <button
                               type="button"
-                              className="mu-inline-btn secondary"
-                              onClick={() => setInlineConfirm(null)}
-                              disabled={resetLoading}
+                              className="mu-pw-eye-btn"
+                              onClick={() => setShowPasswordText(!showPasswordText)}
+                              title={showPasswordText ? t('Hide password') : t('Show password')}
                             >
-                              Cancel
-                            </button>
-                            <button
-                              type="button"
-                              className="mu-inline-btn primary"
-                              onClick={executeResetPassword}
-                              disabled={resetLoading}
-                            >
-                              {resetLoading ? <><RiLoader4Line size={13} className="spin-anim" /> Resetting...</> : 'Confirm Reset'}
+                              {showPasswordText ? <RiEyeOffLine size={15} /> : <RiEyeLine size={15} />}
                             </button>
                           </div>
                         </div>
-                      ) : (
-                        <button
-                          type="button"
-                          className="mu-btn-outline-dark"
-                          onClick={() => setInlineConfirm('resetPassword')}
-                          disabled={resetLoading}
-                        >
-                          <RiKeyLine size={14} />
-                          <span>Reset Password to {resolvedYob}</span>
-                        </button>
-                      )}
-                    </div>
 
-                    {/* Custom Password Form */}
-                    <div className="mu-drawer-card">
-                      <div className="mu-drawer-card-head">
-                        <span>Set Custom Password</span>
-                        <span className="mu-drawer-card-tag">Min 4 chars</span>
-                      </div>
-
-                      <div className="mu-form-group" style={{ marginBottom: 12 }}>
-                        <label className="mu-form-label">New Password</label>
-                        <div style={{ position: 'relative' }}>
+                        <div className="mu-form-group" style={{ marginBottom: 14 }}>
+                          <label className="mu-form-label">{t('Confirm New Password')}</label>
                           <input
                             type={showPasswordText ? 'text' : 'password'}
                             className="mu-form-input"
-                            value={newPassword}
-                            onChange={e => setNewPassword(e.target.value)}
-                            placeholder="Enter at least 4 characters"
-                            style={{ paddingRight: 38 }}
+                            value={confirmPassword}
+                            onChange={e => setConfirmPassword(e.target.value)}
+                            placeholder={t('Re-enter new password')}
                           />
-                          <button
-                            type="button"
-                            className="mu-pw-eye-btn"
-                            onClick={() => setShowPasswordText(!showPasswordText)}
-                            title={showPasswordText ? 'Hide password' : 'Show password'}
-                          >
-                            {showPasswordText ? <RiEyeOffLine size={15} /> : <RiEyeLine size={15} />}
-                          </button>
+                          {confirmPassword && (
+                            <span className={`mu-pw-match-hint ${newPassword === confirmPassword ? 'match' : 'mismatch'}`}>
+                              {newPassword === confirmPassword ? t('Passwords match') : t('Passwords do not match')}
+                            </span>
+                          )}
                         </div>
+
+                        <button
+                          type="button"
+                          className="mu-btn-primary-dark"
+                          onClick={handleChangePassword}
+                          disabled={passwordLoading || newPassword.length < 4 || newPassword !== confirmPassword}
+                          style={{ width: '100%' }}
+                        >
+                          {passwordLoading ? (
+                            <><RiLoader4Line size={15} className="spin-anim" /> {t('Updating Password...')}</>
+                          ) : (
+                            <><RiCheckLine size={15} /> {t('Update Password')}</>
+                          )}
+                        </button>
                       </div>
+                    </>
+                  )}
 
-                      <div className="mu-form-group" style={{ marginBottom: 14 }}>
-                        <label className="mu-form-label">Confirm New Password</label>
-                        <input
-                          type={showPasswordText ? 'text' : 'password'}
-                          className="mu-form-input"
-                          value={confirmPassword}
-                          onChange={e => setConfirmPassword(e.target.value)}
-                          placeholder="Re-enter new password"
-                        />
-                        {confirmPassword && (
-                          <span className={`mu-pw-match-hint ${newPassword === confirmPassword ? 'match' : 'mismatch'}`}>
-                            {newPassword === confirmPassword ? 'Passwords match' : 'Passwords do not match'}
-                          </span>
-                        )}
+                  {viewMode === 'delete' && (
+                    <div className="mu-delete-card">
+                      <div className="mu-delete-icon-wrap">
+                        <RiAlertLine size={22} />
                       </div>
-
-                      <button
-                        type="button"
-                        className="mu-btn-primary-dark"
-                        onClick={handleChangePassword}
-                        disabled={passwordLoading || newPassword.length < 4 || newPassword !== confirmPassword}
-                        style={{ width: '100%' }}
-                      >
-                        {passwordLoading ? (
-                          <><RiLoader4Line size={15} className="spin-anim" /> Updating Password...</>
-                        ) : (
-                          <><RiCheckLine size={15} /> Update Password</>
-                        )}
-                      </button>
+                      <h3 className="mu-delete-title">{t('Delete Member Account?')}</h3>
+                      <p className="mu-delete-desc">
+                        {t('You are about to remove {name} (#U-{id}) from active member records. This action cannot be undone from the admin panel.', { name: selectedUser.name || selectedUser.nickname || t('this user'), id: String(selectedUser.id).padStart(4, '0') })}
+                      </p>
+                      <div className="mu-delete-summary">
+                        <div><span>{t('Phone')}</span><strong>{selectedUser.phone || '--'}</strong></div>
+                        <div><span>{t('Enrolled Groups')}</span><strong>{getRealGroupCount(selectedUser)}</strong></div>
+                      </div>
+                      <div className="mu-drawer-form-footer" style={{ marginTop: 18 }}>
+                        <button
+                          type="button"
+                          className="mu-btn-cancel"
+                          onClick={() => switchDrawerTab('view')}
+                          disabled={deleteLoading}
+                        >
+                          {t('Cancel')}
+                        </button>
+                        <button
+                          type="button"
+                          className="mu-btn-delete"
+                          style={{ flex: 1 }}
+                          onClick={deleteUser}
+                          disabled={deleteLoading}
+                        >
+                          {deleteLoading ? (
+                            <><RiLoader4Line size={15} className="spin-anim" /> {t('Deleting...')}</>
+                          ) : (
+                            <><RiDeleteBinLine size={15} /> {t('Confirm Delete')}</>
+                          )}
+                        </button>
+                      </div>
                     </div>
-                  </>
-                )}
+                  )}
 
-                {viewMode === 'delete' && (
-                  <div className="mu-delete-card">
-                    <div className="mu-delete-icon-wrap">
-                      <RiAlertLine size={22} />
-                    </div>
-                    <h3 className="mu-delete-title">Delete Member Account?</h3>
-                    <p className="mu-delete-desc">
-                      You are about to remove <strong>{selectedUser.name || selectedUser.nickname || 'this user'}</strong> (#U-{String(selectedUser.id).padStart(4, '0')}) from active member records. This action cannot be undone from the admin panel.
-                    </p>
-                    <div className="mu-delete-summary">
-                      <div><span>Phone</span><strong>{selectedUser.phone || '--'}</strong></div>
-                      <div><span>Enrolled Groups</span><strong>{getRealGroupCount(selectedUser)}</strong></div>
-                    </div>
-                    <div className="mu-drawer-form-footer" style={{ marginTop: 18 }}>
-                      <button
-                        type="button"
-                        className="mu-btn-cancel"
-                        onClick={() => switchDrawerTab('view')}
-                        disabled={deleteLoading}
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="button"
-                        className="mu-btn-delete"
-                        style={{ flex: 1 }}
-                        onClick={deleteUser}
-                        disabled={deleteLoading}
-                      >
-                        {deleteLoading ? (
-                          <><RiLoader4Line size={15} className="spin-anim" /> Deleting...</>
-                        ) : (
-                          <><RiDeleteBinLine size={15} /> Confirm Delete</>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-              </div>
-            </div>
-          </div>
-        );
-      })()}
-
-      {/* ── Add Member Modal ── */}
-      {showAddModal && (
-        <div className="mu-modal-backdrop" onClick={() => setShowAddModal(false)}>
-          <div className="mu-modal-box" onClick={e => e.stopPropagation()}>
-            <div className="mu-modal-header">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 10,
-                  background: 'var(--primary-light, #eff6ff)',
-                  color: 'var(--primary, #2563eb)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center'
-                }}>
-                  <UserPlus size={18} />
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0f172a' }}>Add New Member</h3>
-                  <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>Create member account & set birth details</p>
                 </div>
               </div>
-              <button 
-                className="rp-close" 
-                onClick={() => setShowAddModal(false)}
-                type="button"
-              >
-                <RiCloseLine size={16} />
-              </button>
             </div>
+          );
+        })()}
 
-            <form onSubmit={handleAddMember}>
-              <div className="mu-modal-body">
-                {addError && (
+        {/* ── Add Member Modal ── */}
+        {showAddModal && (
+          <div className="mu-modal-backdrop" onClick={() => setShowAddModal(false)}>
+            <div className="mu-modal-box" onClick={e => e.stopPropagation()}>
+              <div className="mu-modal-header">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <div style={{
-                    background: '#fee2e2',
-                    border: '1px solid #fca5a5',
-                    color: '#991b1b',
-                    borderRadius: 8,
-                    padding: '8px 12px',
-                    fontSize: 13,
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    background: 'var(--primary-light, #eff6ff)',
+                    color: 'var(--primary, #2563eb)',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: 8,
-                    marginBottom: 14
+                    justifyContent: 'center'
                   }}>
-                    <RiAlertLine size={15} />
-                    <span>{addError}</span>
+                    <UserPlus size={18} />
                   </div>
-                )}
-
-                <div className="mu-form-group" style={{ marginBottom: 12 }}>
-                  <label className="mu-form-label">Full Name *</label>
-                  <input
-                    type="text"
-                    className="mu-form-input"
-                    value={addForm.name}
-                    onChange={e => setAddForm(prev => ({ ...prev, name: e.target.value }))}
-                    placeholder="Enter member's full legal name"
-                    required
-                  />
-                </div>
-
-                <div className="mu-form-group" style={{ marginBottom: 12 }}>
-                  <label className="mu-form-label">Phone Number *</label>
-                  <input
-                    type="tel"
-                    className="mu-form-input"
-                    value={addForm.phone}
-                    onChange={e => setAddForm(prev => ({ ...prev, phone: e.target.value }))}
-                    placeholder="10-digit mobile number"
-                    maxLength={10}
-                    required
-                  />
-                </div>
-
-                <div className="mu-form-group" style={{ marginBottom: 12 }}>
-                  <label className="mu-form-label">Nickname / Handle (Optional)</label>
-                  <input
-                    type="text"
-                    className="mu-form-input"
-                    value={addForm.nickname}
-                    onChange={e => setAddForm(prev => ({ ...prev, nickname: e.target.value }))}
-                    placeholder="e.g. john_doe"
-                  />
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
-                  <div className="mu-form-group">
-                    <label className="mu-form-label">Date of Birth *</label>
-                    <input
-                      type="date"
-                      className="mu-form-input"
-                      value={addForm.dob}
-                      onChange={e => {
-                        const val = e.target.value;
-                        setAddForm(prev => ({
-                          ...prev,
-                          dob: val,
-                          yob: val && val.length >= 4 ? val.substring(0, 4) : prev.yob
-                        }));
-                      }}
-                      required
-                    />
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#0f172a' }}>{t('Add New Member')}</h3>
+                    <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>{t('Create member account & set birth details')}</p>
                   </div>
-                  <div className="mu-form-group">
-                    <label className="mu-form-label">Year of Birth (YOB) *</label>
+                </div>
+                <button 
+                  className="rp-close" 
+                  onClick={() => setShowAddModal(false)}
+                  type="button"
+                >
+                  <RiCloseLine size={16} />
+                </button>
+              </div>
+
+              <form onSubmit={handleAddMember}>
+                <div className="mu-modal-body">
+                  {addError && (
+                    <div style={{
+                      background: '#fee2e2',
+                      border: '1px solid #fca5a5',
+                      color: '#991b1b',
+                      borderRadius: 8,
+                      padding: '8px 12px',
+                      fontSize: 13,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 8,
+                      marginBottom: 14
+                    }}>
+                      <RiAlertLine size={15} />
+                      <span>{addError}</span>
+                    </div>
+                  )}
+
+                  <div className="mu-form-group" style={{ marginBottom: 12 }}>
+                    <label className="mu-form-label">{t('Full Name *')}</label>
                     <input
                       type="text"
                       className="mu-form-input"
-                      value={addForm.yob}
-                      onChange={e => setAddForm(prev => ({ ...prev, yob: e.target.value }))}
-                      placeholder="e.g. 1995"
-                      maxLength={4}
+                      value={addForm.name}
+                      onChange={e => setAddForm(prev => ({ ...prev, name: e.target.value }))}
+                      placeholder={t("Enter member's full legal name")}
                       required
                     />
                   </div>
+
+                  <div className="mu-form-group" style={{ marginBottom: 12 }}>
+                    <label className="mu-form-label">{t('Phone Number *')}</label>
+                    <input
+                      type="tel"
+                      className="mu-form-input"
+                      value={addForm.phone}
+                      onChange={e => setAddForm(prev => ({ ...prev, phone: e.target.value }))}
+                      placeholder={t('10-digit mobile number')}
+                      maxLength={10}
+                      required
+                    />
+                  </div>
+
+                  <div className="mu-form-group" style={{ marginBottom: 12 }}>
+                    <label className="mu-form-label">{t('Nickname / Handle (Optional)')}</label>
+                    <input
+                      type="text"
+                      className="mu-form-input"
+                      value={addForm.nickname}
+                      onChange={e => setAddForm(prev => ({ ...prev, nickname: e.target.value }))}
+                      placeholder={t('e.g. john_doe')}
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 12 }}>
+                    <div className="mu-form-group">
+                      <label className="mu-form-label">{t('Date of Birth *')}</label>
+                      <input
+                        type="date"
+                        className="mu-form-input"
+                        value={addForm.dob}
+                        onChange={e => {
+                          const val = e.target.value;
+                          setAddForm(prev => ({
+                            ...prev,
+                            dob: val,
+                            yob: val && val.length >= 4 ? val.substring(0, 4) : prev.yob
+                          }));
+                        }}
+                        required
+                      />
+                    </div>
+                    <div className="mu-form-group">
+                      <label className="mu-form-label">{t('Year of Birth (YOB) *')}</label>
+                      <input
+                        type="text"
+                        className="mu-form-input"
+                        value={addForm.yob}
+                        onChange={e => setAddForm(prev => ({ ...prev, yob: e.target.value }))}
+                        placeholder={t('e.g. 1995')}
+                        maxLength={4}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="mu-form-group" style={{ marginBottom: 12 }}>
+                    <label className="mu-form-label">{t('Role')}</label>
+                    <select
+                      className="mu-form-select"
+                      value={addForm.role}
+                      onChange={e => setAddForm(prev => ({ ...prev, role: e.target.value }))}
+                    >
+                      <option value="user">{t('Regular User (Member)')}</option>
+                      <option value="admin">{t('System Admin')}</option>
+                    </select>
+                  </div>
+
+                  <div style={{
+                    background: '#f1f5f9',
+                    borderRadius: 8,
+                    padding: '8px 12px',
+                    fontSize: 12,
+                    color: '#475569',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6
+                  }}>
+                    <RiKeyLine size={14} color="#64748b" />
+                    <span>{t("The user's initial login password will default to their Year of Birth.")}</span>
+                  </div>
                 </div>
 
-                <div className="mu-form-group" style={{ marginBottom: 12 }}>
-                  <label className="mu-form-label">Role</label>
-                  <select
-                    className="mu-form-select"
-                    value={addForm.role}
-                    onChange={e => setAddForm(prev => ({ ...prev, role: e.target.value }))}
+                <div className="mu-modal-footer">
+                  <button
+                    type="button"
+                    className="mu-btn-cancel"
+                    onClick={() => setShowAddModal(false)}
+                    disabled={addLoading}
                   >
-                    <option value="user">Regular User (Member)</option>
-                    <option value="admin">System Admin</option>
-                  </select>
+                    {t('Cancel')}
+                  </button>
+                  <button
+                    type="submit"
+                    className="mu-btn-edit"
+                    disabled={addLoading}
+                  >
+                    {addLoading ? (
+                      <><RiLoader4Line size={15} className="spin-anim" /> {t('Adding...')}</>
+                    ) : (
+                      <><RiCheckLine size={15} /> {t('Create Member')}</>
+                    )}
+                  </button>
                 </div>
-
-                <div style={{
-                  background: '#f1f5f9',
-                  borderRadius: 8,
-                  padding: '8px 12px',
-                  fontSize: 12,
-                  color: '#475569',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6
-                }}>
-                  <RiKeyLine size={14} color="#64748b" />
-                  <span>The user's initial login password will default to their <strong>Year of Birth</strong>.</span>
-                </div>
-              </div>
-
-              <div className="mu-modal-footer">
-                <button
-                  type="button"
-                  className="mu-btn-cancel"
-                  onClick={() => setShowAddModal(false)}
-                  disabled={addLoading}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="mu-btn-edit"
-                  disabled={addLoading}
-                >
-                  {addLoading ? (
-                    <><RiLoader4Line size={15} className="spin-anim" /> Adding...</>
-                  ) : (
-                    <><RiCheckLine size={15} /> Create Member</>
-                  )}
-                </button>
-              </div>
-            </form>
+              </form>
           </div>
         </div>
       )}

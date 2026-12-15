@@ -5,6 +5,7 @@ import {
   Percent, Save, RotateCcw, AlertCircle, Info, Zap, Loader2
 } from 'lucide-react';
 import { makeRequest, safeJson } from '../../../../api/apiClient';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import './AuctionSettingsPage.css';
 
 const DEFAULT_AUCTION_CONFIG = {
@@ -20,6 +21,7 @@ const DEFAULT_AUCTION_CONFIG = {
 
 const AuctionSettingsPage = () => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [settings, setSettings] = useState(DEFAULT_AUCTION_CONFIG);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -105,24 +107,24 @@ const AuctionSettingsPage = () => {
 
     const durationMins = settings.defaultDurationMinutes || Math.round(settings.defaultDurationSeconds / 60);
     if (durationMins < 1 || durationMins > 60) {
-      alert('Auction duration must be between 1 minute and 60 minutes.');
+      alert(t('Auction duration must be between 1 minute and 60 minutes.'));
       return;
     }
     const extMins = settings.extendMinutes || Math.max(1, Math.round((settings.extendSeconds || 60) / 60));
     if (settings.autoExtendOnLastSeconds && (extMins < 1 || extMins > 10)) {
-      alert('Dynamic clock extension must be between 1 minute and 10 minutes.');
+      alert(t('Dynamic clock extension must be between 1 minute and 10 minutes.'));
       return;
     }
     if (settings.minBidStep < 100) {
-      alert('Minimum bid decrement step cannot be less than ₹100.');
+      alert(t('Minimum bid decrement step cannot be less than ₹100.'));
       return;
     }
     if (settings.foremanCommissionPercent < 1 || settings.foremanCommissionPercent > 10) {
-      alert('Statutory Foreman Commission must be between 1% and 10%.');
+      alert(t('Statutory Foreman Commission must be between 1% and 10%.'));
       return;
     }
     if (settings.maxDiscountPercent < 5 || settings.maxDiscountPercent > 40) {
-      alert('Maximum permissible discount cap must be between 5% and 40%.');
+      alert(t('Maximum permissible discount cap must be between 5% and 40%.'));
       return;
     }
 
@@ -143,7 +145,7 @@ const AuctionSettingsPage = () => {
       });
       const data = await safeJson(res);
       if (!data.success) {
-        throw new Error(data.message || 'Database save failed');
+        throw new Error(data.message || t('Database save failed'));
       }
 
       // 2. Update local storage cache
@@ -157,7 +159,7 @@ const AuctionSettingsPage = () => {
       console.error('Failed to save to database:', err);
       // Fallback: save to localStorage if offline/network error
       localStorage.setItem('admin_auction_settings', JSON.stringify(payload));
-      alert('Saved locally. (Note: Database sync error: ' + (err.message || 'Network error') + ')');
+      alert(t('Saved locally. (Note: Database sync error: {error})', { error: err.message || t('Network error') }));
       setSavedMsg(true);
       setTimeout(() => setSavedMsg(false), 2500);
     } finally {
@@ -166,7 +168,7 @@ const AuctionSettingsPage = () => {
   };
 
   const handleReset = async () => {
-    if (window.confirm('Reset auction parameters to factory defaults?')) {
+    if (window.confirm(t('Reset auction parameters to factory defaults?'))) {
       setSettings(DEFAULT_AUCTION_CONFIG);
       try {
         await makeRequest('/admin/settings/auction', {
@@ -190,13 +192,13 @@ const AuctionSettingsPage = () => {
             type="button"
             className="asp-back-btn"
             onClick={() => navigate('/admin/admintool')}
-            title="Back to Admin Tools"
+            title={t('Back to Admin Tools')}
           >
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="asp-title">Reverse Auction Engine Configuration</h1>
-            <p className="asp-subtitle">Set global bidding parameters, time extensions, foreman commission rate, and dividend limits</p>
+            <h1 className="asp-title">{t('Reverse Auction Engine Configuration')}</h1>
+            <p className="asp-subtitle">{t('Set global bidding parameters, time extensions, foreman commission rate, and dividend limits')}</p>
           </div>
         </div>
 
@@ -207,7 +209,7 @@ const AuctionSettingsPage = () => {
             onClick={handleReset}
           >
             <RotateCcw size={15} />
-            <span>Reset Defaults</span>
+            <span>{t('Reset Defaults')}</span>
           </button>
 
           <button
@@ -217,7 +219,7 @@ const AuctionSettingsPage = () => {
             disabled={saving}
           >
             {saving ? <Loader2 size={16} className="asp-spin" /> : savedMsg ? <Check size={16} /> : <Save size={16} />}
-            <span>{saving ? 'Saving to Database...' : savedMsg ? 'Saved to Database!' : 'Save Configuration'}</span>
+            <span>{saving ? t('Saving to Database...') : savedMsg ? t('Saved to Database!') : t('Save Configuration')}</span>
           </button>
         </div>
       </div>
@@ -225,7 +227,7 @@ const AuctionSettingsPage = () => {
       {savedMsg && (
         <div className="asp-success-banner">
           <Check size={18} />
-          <span>Auction engine parameters updated and synced to database!</span>
+          <span>{t('Auction engine parameters updated and synced to database!')}</span>
         </div>
       )}
 
@@ -238,16 +240,16 @@ const AuctionSettingsPage = () => {
               <Timer size={20} />
             </div>
             <div>
-              <h2 className="asp-card-title">Timing & Extension Engine</h2>
-              <p className="asp-card-desc">Duration and anti-sniping dynamic clock extensions</p>
+              <h2 className="asp-card-title">{t('Timing & Extension Engine')}</h2>
+              <p className="asp-card-desc">{t('Duration and anti-sniping dynamic clock extensions')}</p>
             </div>
           </div>
 
           <div className="asp-form-body">
             <div className="asp-field">
               <label className="asp-label">
-                Default Auction Duration (Minutes)
-                <span className="asp-hint">{(settings.defaultDurationMinutes || 5) * 60} seconds total</span>
+                {t('Default Auction Duration (Minutes)')}
+                <span className="asp-hint">{t('{seconds} seconds total', { seconds: (settings.defaultDurationMinutes || 5) * 60 })}</span>
               </label>
               <div className="asp-input-wrapper">
                 <input
@@ -259,7 +261,7 @@ const AuctionSettingsPage = () => {
                   value={settings.defaultDurationMinutes || 5}
                   onChange={e => handleDurationMinutesChange(Number(e.target.value))}
                 />
-                <span className="asp-unit-tag">min</span>
+                <span className="asp-unit-tag">{t('min')}</span>
               </div>
               <div className="asp-preset-pills">
                 {[3, 5, 10, 15, 20, 30].map(mins => (
@@ -269,7 +271,7 @@ const AuctionSettingsPage = () => {
                     className={`asp-pill ${(settings.defaultDurationMinutes || 5) === mins ? 'active' : ''}`}
                     onClick={() => handleDurationMinutesChange(mins)}
                   >
-                    {mins} mins {mins === 5 ? '(Standard)' : ''}
+                    {mins === 5 ? t('{mins} mins (Standard)', { mins }) : t('{mins} mins', { mins })}
                   </button>
                 ))}
               </div>
@@ -283,8 +285,8 @@ const AuctionSettingsPage = () => {
                   onChange={e => handleChange('autoExtendOnLastSeconds', e.target.checked)}
                 />
                 <div>
-                  <strong>Enable Dynamic Clock Extension (Anti-Sniping)</strong>
-                  <p>Extends remaining timer by {settings.extendMinutes || 1} min ({((settings.extendMinutes || 1) * 60)}s) if a bid is placed in closing minutes</p>
+                  <strong>{t('Enable Dynamic Clock Extension (Anti-Sniping)')}</strong>
+                  <p>{t('Extends remaining timer by {mins} min ({secs}s) if a bid is placed in closing minutes', { mins: settings.extendMinutes || 1, secs: (settings.extendMinutes || 1) * 60 })}</p>
                 </div>
               </label>
             </div>
@@ -292,8 +294,8 @@ const AuctionSettingsPage = () => {
             {settings.autoExtendOnLastSeconds && (
               <div className="asp-field">
                 <label className="asp-label">
-                  Extension Duration (Minutes)
-                  <span className="asp-hint">+{(settings.extendMinutes || 1) * 60} seconds per late bid</span>
+                  {t('Extension Duration (Minutes)')}
+                  <span className="asp-hint">{t('+{seconds} seconds per late bid', { seconds: (settings.extendMinutes || 1) * 60 })}</span>
                 </label>
                 <div className="asp-input-wrapper">
                   <input
@@ -305,7 +307,7 @@ const AuctionSettingsPage = () => {
                     value={settings.extendMinutes || 1}
                     onChange={e => handleExtendMinutesChange(Number(e.target.value))}
                   />
-                  <span className="asp-unit-tag">min</span>
+                  <span className="asp-unit-tag">{t('min')}</span>
                 </div>
                 <div className="asp-preset-pills">
                   {[1, 2, 3, 5].map(mins => (
@@ -315,7 +317,7 @@ const AuctionSettingsPage = () => {
                       className={`asp-pill ${(settings.extendMinutes || 1) === mins ? 'active' : ''}`}
                       onClick={() => handleExtendMinutesChange(mins)}
                     >
-                      +{mins} min{mins > 1 ? 's' : ''} {mins === 1 ? '(Standard)' : ''}
+                      {mins === 1 ? t('+1 min (Standard)') : t('+{mins} mins', { mins })}
                     </button>
                   ))}
                 </div>
@@ -331,8 +333,8 @@ const AuctionSettingsPage = () => {
               <Percent size={20} />
             </div>
             <div>
-              <h2 className="asp-card-title">Financial & Commission Rules</h2>
-              <p className="asp-card-desc">Statutory Foreman commission and minimum bid decrements</p>
+              <h2 className="asp-card-title">{t('Financial & Commission Rules')}</h2>
+              <p className="asp-card-desc">{t('Statutory Foreman commission and minimum bid decrements')}</p>
             </div>
           </div>
 
@@ -340,8 +342,8 @@ const AuctionSettingsPage = () => {
             {/* Minimum Bid Step */}
             <div className="asp-field">
               <label className="asp-label">
-                Minimum Bid Decrement Step (₹)
-                <span className="asp-hint">Smallest reduction permitted per bid</span>
+                {t('Minimum Bid Decrement Step (₹)')}
+                <span className="asp-hint">{t('Smallest reduction permitted per bid')}</span>
               </label>
               <div className="asp-input-wrapper">
                 <input
@@ -362,7 +364,7 @@ const AuctionSettingsPage = () => {
                     className={`asp-pill ${settings.minBidStep === step ? 'active' : ''}`}
                     onClick={() => handleChange('minBidStep', step)}
                   >
-                    ₹{step.toLocaleString('en-IN')} {step === 1000 ? '(Standard)' : ''}
+                    {step === 1000 ? t('₹{amount} (Standard)', { amount: step.toLocaleString('en-IN') }) : `₹${step.toLocaleString('en-IN')}`}
                   </button>
                 ))}
               </div>
@@ -371,8 +373,8 @@ const AuctionSettingsPage = () => {
             {/* Foreman Commission */}
             <div className="asp-field">
               <label className="asp-label">
-                Statutory Foreman Commission (%)
-                <span className="asp-hint">Under Chit Funds Act 1982 (Standard: 5%)</span>
+                {t('Statutory Foreman Commission (%)')}
+                <span className="asp-hint">{t('Under Chit Funds Act 1982 (Standard: 5%)')}</span>
               </label>
               <div className="asp-input-wrapper">
                 <input
@@ -394,7 +396,7 @@ const AuctionSettingsPage = () => {
                     className={`asp-pill ${settings.foremanCommissionPercent === pct ? 'active' : ''}`}
                     onClick={() => handleChange('foremanCommissionPercent', pct)}
                   >
-                    {pct}% {pct === 5 ? '(Statutory Std)' : ''}
+                    {pct === 5 ? t('{pct}% (Statutory Std)', { pct }) : `${pct}%`}
                   </button>
                 ))}
               </div>
@@ -403,8 +405,8 @@ const AuctionSettingsPage = () => {
             {/* Maximum Bid Discount */}
             <div className="asp-field">
               <label className="asp-label">
-                Maximum Bid Discount Ceiling (%)
-                <span className="asp-hint">Maximum allowable discount bid ({settings.maxDiscountPercent}%)</span>
+                {t('Maximum Bid Discount Ceiling (%)')}
+                <span className="asp-hint">{t('Maximum allowable discount bid ({percent}%)', { percent: settings.maxDiscountPercent })}</span>
               </label>
               <div className="asp-input-wrapper">
                 <input
@@ -426,7 +428,7 @@ const AuctionSettingsPage = () => {
                     className={`asp-pill ${settings.maxDiscountPercent === pct ? 'active' : ''}`}
                     onClick={() => handleChange('maxDiscountPercent', pct)}
                   >
-                    {pct}% {pct === 30 ? '(Standard)' : pct === 40 ? '(Statutory Max)' : ''}
+                    {pct === 30 ? t('{pct}% (Standard)', { pct }) : pct === 40 ? t('{pct}% (Statutory Max)', { pct }) : `${pct}%`}
                   </button>
                 ))}
               </div>
@@ -434,19 +436,19 @@ const AuctionSettingsPage = () => {
               {/* Live Calculation Preview */}
               <div className="asp-calc-preview">
                 <div className="asp-calc-title">
-                  <span>💡 Live Calculation Preview (Example on ₹1,00,000 Scheme)</span>
+                  <span>💡 {t('Live Calculation Preview (Example on ₹1,00,000 Scheme)')}</span>
                 </div>
                 <div className="asp-calc-grid">
                   <div className="asp-calc-item">
-                    <span className="asp-calc-label">Max Bid Discount</span>
+                    <span className="asp-calc-label">{t('Max Bid Discount')}</span>
                     <span className="asp-calc-value">₹{Math.round((100000 * (settings.maxDiscountPercent || 30)) / 100).toLocaleString('en-IN')}</span>
                   </div>
                   <div className="asp-calc-item">
-                    <span className="asp-calc-label">Min Prize Money</span>
+                    <span className="asp-calc-label">{t('Min Prize Money')}</span>
                     <span className="asp-calc-value highlight">₹{Math.round(100000 - (100000 * (settings.maxDiscountPercent || 30)) / 100).toLocaleString('en-IN')}</span>
                   </div>
                   <div className="asp-calc-item">
-                    <span className="asp-calc-label">Est. Dividend Pool</span>
+                    <span className="asp-calc-label">{t('Est. Dividend Pool')}</span>
                     <span className="asp-calc-value">₹{Math.round(Math.max(0, (100000 * (settings.maxDiscountPercent || 30)) / 100 - (100000 * (settings.foremanCommissionPercent || 5)) / 100)).toLocaleString('en-IN')}</span>
                   </div>
                 </div>

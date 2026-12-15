@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { makeRequest, safeJson, resolveMediaUrl } from '../../../../api/apiClient.js';
 import { formatCurrency } from '../../../../utils/formatters.js';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 
 const getGroupMemberInitials = (name) => {
   const raw = String(name || '?').trim();
@@ -50,6 +51,7 @@ const GroupMemberAvatar = ({ member }) => {
 const MAX_MEMBERS = 20;
 
 const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = false }) => {
+  const { t } = useLanguage();
   const [allUsers, setAllUsers] = useState([]);
   const [allUsersLoading, setAllUsersLoading] = useState(true);
   const [allUsersError, setAllUsersError] = useState('');
@@ -72,9 +74,9 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
   const fetchAvailableUsers = useCallback(async () => {
     const res = await makeRequest('/admin/users/getAllUsers');
     const data = await safeJson(res);
-    if (!res.ok || !data?.success) throw new Error(data?.message || 'Unable to load available users.');
+    if (!res.ok || !data?.success) throw new Error(data?.message || t('Unable to load available users.'));
     return Array.isArray(data.data) ? data.data : [];
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let isCurrent = true;
@@ -87,13 +89,13 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
       })
       .catch(err => {
         console.error('Failed to load users', err);
-        if (isCurrent) setAllUsersError(err.message || 'Unable to load available users.');
+        if (isCurrent) setAllUsersError(err.message || t('Unable to load available users.'));
       })
       .finally(() => {
         if (isCurrent) setAllUsersLoading(false);
       });
     return () => { isCurrent = false; };
-  }, [fetchAvailableUsers]);
+  }, [fetchAvailableUsers, t]);
 
   const retryAvailableUsers = async () => {
     setAllUsersLoading(true);
@@ -102,7 +104,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
       setAllUsers(await fetchAvailableUsers());
     } catch (err) {
       console.error('Failed to load users', err);
-      setAllUsersError(err.message || 'Unable to load available users.');
+      setAllUsersError(err.message || t('Unable to load available users.'));
     } finally {
       setAllUsersLoading(false);
     }
@@ -114,15 +116,15 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
     if (!groupId) return [];
     const res = await makeRequest(`/admin/groups/getMembers?groupId=${groupId}`);
     const data = await safeJson(res);
-    if (!res.ok || !data?.success) throw new Error(data?.message || "Unable to load this group's members.");
+    if (!res.ok || !data?.success) throw new Error(data?.message || t("Unable to load this group's members."));
     const records = data.members || data.data || [];
     return records.map(member => ({
       ...member,
-      name: member.name || member.nickname || member.nick_name || member.user_name || 'Unnamed',
+      name: member.name || member.nickname || member.nick_name || member.user_name || '',
       hasWonAuction: Boolean(member.hasWonAuction || member.has_taken_auction_amount),
       amountTaken: member.amountTaken ?? member.amount_taken ?? member.auction_amount_taken ?? null,
     }));
-  }, [groupId]);
+  }, [groupId, t]);
 
   const applyLoadedMembers = useCallback((members) => {
     setGroupMembers(members);
@@ -143,14 +145,14 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
         console.error('Failed to load group members', err);
         if (isCurrent) {
           setGroupMembers([]);
-          setMembersError(err.message || "Unable to load this group's members.");
+          setMembersError(err.message || t("Unable to load this group's members."));
         }
       })
       .finally(() => {
         if (isCurrent) setMembersLoading(false);
       });
     return () => { isCurrent = false; };
-  }, [isOpen, groupId, fetchGroupMembers, applyLoadedMembers]);
+  }, [isOpen, groupId, fetchGroupMembers, applyLoadedMembers, t]);
 
   const retryGroupMembers = async () => {
     setMembersLoading(true);
@@ -159,7 +161,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
       applyLoadedMembers(await fetchGroupMembers());
     } catch (err) {
       console.error('Failed to load group members', err);
-      setMembersError(err.message || "Unable to load this group's members.");
+      setMembersError(err.message || t("Unable to load this group's members."));
     } finally {
       setMembersLoading(false);
     }
@@ -169,7 +171,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
   const confirmAddMembers = async () => {
     if (isAddingMembers) return;
     if (selectedMembers.length === 0) {
-      alert('Please select at least one member to add.');
+      alert(t('Please select at least one member to add.'));
       return;
     }
     setIsAddingMembers(true);
@@ -180,11 +182,11 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
         body: JSON.stringify({ groupId: group.id, members: selectedMembers.map(m => m.id) }),
       });
       const data = await safeJson(res);
-      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to add members');
+      if (!res.ok || !data?.success) throw new Error(data?.message || t('Failed to add members'));
 
       const newMembers = selectedMembers.map(u => ({
         userId: u.id,
-        name: u.name || u.nickname || 'Unnamed',
+        name: u.name || u.nickname || '',
         phone: u.phone || '--',
         nickname: u.nickname,
       }));
@@ -198,9 +200,9 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
 
       setShowMemberPicker(false);
       setSelectedMembers([]);
-      setNotice({ text: 'Members added successfully', success: true });
+      setNotice({ text: t('Members added successfully'), success: true });
     } catch (err) {
-      setNotice({ text: err?.message || 'Failed to add members', success: false });
+      setNotice({ text: err?.message || t('Failed to add members'), success: false });
     } finally {
       setIsAddingMembers(false);
     }
@@ -208,7 +210,8 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
 
   // Handle member removal
   const removeMember = async (member) => {
-    if (!window.confirm(`Remove ${member.name || member.nickname || 'Unnamed'} from this group?`)) return;
+    const memberLabel = member.name || member.nickname || t('Unnamed');
+    if (!window.confirm(t('Remove {name} from this group?', { name: memberLabel }))) return;
     try {
       setNotice(null);
       const res = await makeRequest('/admin/groups/removeMembers', {
@@ -216,7 +219,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
         body: JSON.stringify({ groupId: group.id, members: [member.userId || member.id] }),
       });
       const data = await safeJson(res);
-      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to remove');
+      if (!res.ok || !data?.success) throw new Error(data?.message || t('Failed to remove'));
       
       const memberId = String(member.userId || member.id);
       const updatedMembers = groupMembers.filter(m => String(m.userId || m.id) !== memberId);
@@ -226,9 +229,9 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
         onMembersUpdate(group.id, updatedMembers.length, updatedMembers);
       }
 
-      setNotice({ text: `${member.name || member.nickname || 'Unnamed'} removed from group`, success: true });
+      setNotice({ text: t('{name} removed from group', { name: memberLabel }), success: true });
     } catch (err) {
-      setNotice({ text: err?.message || 'Failed to remove', success: false });
+      setNotice({ text: err?.message || t('Failed to remove'), success: false });
     }
   };
 
@@ -237,16 +240,17 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
     const isCurrentlyWon = Boolean(member.hasWonAuction);
     const targetState = !isCurrentlyWon;
     let prizeAmount = member.amountTaken || group?.groupAmount || 100000;
+    const memberLabel = member.name || t('this member');
 
     if (targetState) {
       const promptVal = window.prompt(
-        `Enter the auction amount received by ${member.name || 'this member'} (₹):`,
+        t('Enter the auction amount received by {name} (₹):', { name: memberLabel }),
         String(prizeAmount)
       );
       if (promptVal === null) return; // Cancelled
       prizeAmount = Number(promptVal) || prizeAmount;
     } else {
-      if (!window.confirm(`Are you sure you want to remove the Auction Prize Taken flag for ${member.name || 'this member'}?`)) {
+      if (!window.confirm(t('Are you sure you want to remove the Auction Prize Taken flag for {name}?', { name: memberLabel }))) {
         return;
       }
     }
@@ -265,7 +269,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
       });
       const data = await safeJson(res);
       if (!res.ok || !data?.success) {
-        throw new Error(data?.message || 'Failed to update auction prize status');
+        throw new Error(data?.message || t('Failed to update auction prize status'));
       }
 
       const updated = groupMembers.map(m => {
@@ -283,9 +287,9 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
         onMembersUpdate(group.id, updated.length, updated);
       }
 
-      setNotice({ text: data.message || 'Auction prize status updated successfully', success: true });
+      setNotice({ text: data.message || t('Auction prize status updated successfully'), success: true });
     } catch (err) {
-      setNotice({ text: err.message || 'Error updating auction prize status', success: false });
+      setNotice({ text: err.message || t('Error updating auction prize status'), success: false });
     } finally {
       setUpdatingPrizeUserId(null);
     }
@@ -325,14 +329,14 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
             <RiGroupLine size={17} color="#15803d" />
             <span className="mg2-stat-count">{groupMembers.length}</span>
           </div>
-          <span className="mg2-stat-label">Total Members</span>
+          <span className="mg2-stat-label">{t('Total Members')}</span>
         </div>
         <div className="mg2-stat-card available-slots">
           <div className="mg2-stat-content">
             <RiUserAddLine size={17} color="#1B3322" />
             <span className="mg2-stat-count">{Math.max(0, memberLimit - groupMembers.length)}</span>
           </div>
-          <span className="mg2-stat-label">Available Slots</span>
+          <span className="mg2-stat-label">{t('Available Slots')}</span>
         </div>
       </div>
 
@@ -347,12 +351,12 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
             <div className="mg2-inline-error" role="alert">
               <RiAlertLine size={18} />
               <span>{membersError}</span>
-              <button type="button" onClick={retryGroupMembers}>Retry</button>
+              <button type="button" onClick={retryGroupMembers}>{t('Retry')}</button>
             </div>
           ) : (
           <div style={{ textAlign: 'center', padding: '32px 0', color: '#64748b' }}>
             <RiGroupLine size={40} color="#cbd5e1" style={{ marginBottom: 12 }} />
-            <p style={{ margin: 0, fontSize: 14 }}>No members registered in this group yet.</p>
+            <p style={{ margin: 0, fontSize: 14 }}>{t('No members registered in this group yet.')}</p>
           </div>
           )
         ) : (
@@ -361,14 +365,14 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
               <GroupMemberAvatar member={m} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <p className="mg2-mem-name" style={{ margin: 0 }}>{m.name || m.nickname || 'Unnamed'}</p>
+                  <p className="mg2-mem-name" style={{ margin: 0 }}>{m.name || m.nickname || t('Unnamed')}</p>
                   {m.hasWonAuction ? (
                     <span className="mg2-prize-badge claimed">
-                      <RiTrophyLine size={11} /> Prize Received: {formatCurrency(m.amountTaken || group?.groupAmount || 0)}
+                      <RiTrophyLine size={11} /> {t('Prize Received: {amount}', { amount: formatCurrency(m.amountTaken || group?.groupAmount || 0) })}
                     </span>
                   ) : (
                     <span className="mg2-prize-badge eligible">
-                      Eligible for Auction
+                      {t('Eligible for Auction')}
                     </span>
                   )}
                 </div>
@@ -376,7 +380,11 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
                   <RiPhoneLine size={11} /> {m.phone || '--'}
                 </p>
                 {Array.isArray(m.wonCycleNumbers) && m.wonCycleNumbers.length > 0 && (
-                  <p className="mg2-mem-cycle-meta">Auction prize recorded in cycle{m.wonCycleNumbers.length === 1 ? '' : 's'}: {m.wonCycleNumbers.join(', ')}</p>
+                  <p className="mg2-mem-cycle-meta">
+                    {m.wonCycleNumbers.length === 1
+                      ? t('Auction prize recorded in cycle: {cycles}', { cycles: m.wonCycleNumbers.join(', ') })
+                      : t('Auction prize recorded in cycles: {cycles}', { cycles: m.wonCycleNumbers.join(', ') })}
+                  </p>
                 )}
               </div>
               
@@ -386,23 +394,23 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
                   onClick={() => handleToggleAuctionPrize(m)}
                   disabled={updatingPrizeUserId === (m.userId || m.id)}
                   className={`mg2-prize-toggle-btn ${m.hasWonAuction ? 'claimed' : ''}`}
-                  title={m.hasWonAuction ? 'Click to revoke prize flag' : 'Mark that this user received auction prize'}
+                  title={m.hasWonAuction ? t('Click to revoke prize flag') : t('Mark that this user received auction prize')}
                 >
                   {updatingPrizeUserId === (m.userId || m.id) ? (
                     <RiLoader4Line size={12} className="spin-anim" />
                   ) : m.hasWonAuction ? (
                     <>
                       <RiCheckCircleLine size={12} color="#15803d" />
-                      <span>Prize Claimed</span>
+                      <span>{t('Prize Claimed')}</span>
                     </>
                   ) : (
                     <>
                       <RiTrophyLine size={12} color="#475569" />
-                      <span>Set Prize Taken</span>
+                      <span>{t('Set Prize Taken')}</span>
                     </>
                   )}
                 </button>
-                <button className="mg2-rem-btn" onClick={() => removeMember(m)} title="Remove Member">
+                <button className="mg2-rem-btn" onClick={() => removeMember(m)} title={t('Remove Member')}>
                   <RiDeleteBinLine size={14} />
                 </button>
               </div>
@@ -423,18 +431,18 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
           }}
         >
           <RiUserAddLine size={16} />
-          <span>Add Members</span>
+          <span>{t('Add Members')}</span>
         </button>
         
         {groupMembers.length >= memberLimit && (
           <p className="mg2-limit-reached-txt">
-            This group has reached its capacity of {memberLimit} members.
+            {t('This group has reached its capacity of {limit} members.', { limit: memberLimit })}
           </p>
         )}
 
         {!inline && (
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 6 }}>
-            <button type="button" className="mg2-modal-cancel-btn" onClick={onClose} style={{ maxWidth: 100 }}>Close</button>
+            <button type="button" className="mg2-modal-cancel-btn" onClick={onClose} style={{ maxWidth: 100 }}>{t('Close')}</button>
           </div>
         )}
       </div>
@@ -445,7 +453,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
           <div className="rn-modal mg2-picker-modal" onClick={e => e.stopPropagation()}>
             <div className="mg2-picker-head">
               <div className="mg2-picker-title-row">
-                <h3 className="mg2-picker-title">Select Members</h3>
+                <h3 className="mg2-picker-title">{t('Select Members')}</h3>
                 {selectedMembers.length > 0 && (
                   <span className="mg2-picker-badge">{selectedMembers.length}</span>
                 )}
@@ -453,10 +461,10 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
               <div className="mg2-picker-actions-right">
                 {selectedMembers.length > 0 && (
                   <button className="mg2-picker-clear-btn" onClick={() => setSelectedMembers([])}>
-                    Clear
+                    {t('Clear')}
                   </button>
                 )}
-                <button className="mg2-picker-close-btn" onClick={() => setShowMemberPicker(false)} title="Close">
+                <button className="mg2-picker-close-btn" onClick={() => setShowMemberPicker(false)} title={t('Close')}>
                   <RiCloseLine size={20} />
                 </button>
               </div>
@@ -468,13 +476,13 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
               <input
                 type="text"
                 className="mg2-picker-search-input"
-                placeholder="Search by name or phone..."
+                placeholder={t('Search by name or phone...')}
                 value={searchMembers}
                 onChange={e => setSearchMembers(e.target.value)}
                 autoFocus
               />
               {searchMembers && (
-                <button className="mg2-picker-search-clear" onClick={() => setSearchMembers('')} title="Clear search">
+                <button className="mg2-picker-search-clear" onClick={() => setSearchMembers('')} title={t('Clear search')}>
                   <RiCloseLine size={14} />
                 </button>
               )}
@@ -489,14 +497,14 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
                     const currentCount = groupMembers.length;
                     const slots = memberLimit - currentCount;
                     if (filteredAvailableUsers.length > slots) {
-                      alert(`Limit Reached: You can only add ${slots} more member(s). Only the first ${slots} members will be selected.`);
+                      alert(t('Limit Reached: You can only add {slots} more member(s). Only the first {slots} members will be selected.', { slots }));
                       setSelectedMembers(filteredAvailableUsers.slice(0, slots));
                     } else {
                       setSelectedMembers(filteredAvailableUsers);
                     }
                   }}
                 >
-                  <RiCheckLine size={14} style={{ marginRight: 4 }} /> Select All
+                  <RiCheckLine size={14} style={{ marginRight: 4 }} /> {t('Select All')}
                 </button>
               </div>
             )}
@@ -504,17 +512,17 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
             {/* Scrollable list of available users */}
             <div className="mg2-picker-list">
               {allUsersLoading ? (
-                <div className="mg2-picker-empty"><RiLoader4Line size={24} className="spin-anim" /><p>Loading available users...</p></div>
+                <div className="mg2-picker-empty"><RiLoader4Line size={24} className="spin-anim" /><p>{t('Loading available users...')}</p></div>
               ) : allUsersError ? (
                 <div className="mg2-picker-empty mg2-picker-error" role="alert">
                   <RiAlertLine size={24} />
                   <p>{allUsersError}</p>
-                  <button type="button" onClick={retryAvailableUsers}>Retry loading users</button>
+                  <button type="button" onClick={retryAvailableUsers}>{t('Retry loading users')}</button>
                 </div>
               ) : filteredAvailableUsers.length === 0 ? (
                 <div className="mg2-picker-empty">
                   <RiGroupLine size={32} color="#cbd5e1" style={{ marginBottom: 8 }} />
-                  <p style={{ margin: 0 }}>{searchMembers ? 'No members match search' : 'No available members to add'}</p>
+                  <p style={{ margin: 0 }}>{searchMembers ? t('No members match search') : t('No available members to add')}</p>
                 </div>
               ) : (
                 filteredAvailableUsers.map(u => {
@@ -530,7 +538,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
                           const currentCount = groupMembers.length;
                           const totalAfterAdd = currentCount + selectedMembers.length + 1;
                           if (totalAfterAdd > memberLimit) {
-                            alert(`Limit Reached: You can only add ${memberLimit - currentCount} more member(s).`);
+                            alert(t('Limit Reached: You can only add {slots} more member(s).', { slots: memberLimit - currentCount }));
                             return;
                           }
                           setSelectedMembers(prev => [...prev, u]);
@@ -541,7 +549,7 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
                         {isSelected && <RiCheckLine size={14} color="#ffffff" />}
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <p className="mg2-mem-name">{u.name || u.nickname || 'Unnamed'}</p>
+                        <p className="mg2-mem-name">{u.name || u.nickname || t('Unnamed')}</p>
                         <p className="mg2-mem-phone" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                           <RiPhoneLine size={11} /> {u.phone || '--'}
                         </p>
@@ -559,7 +567,13 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
                 disabled={selectedMembers.length === 0 || isAddingMembers}
                 onClick={confirmAddMembers}
               >
-                {isAddingMembers ? 'Adding members…' : `Add ${selectedMembers.length > 0 ? `${selectedMembers.length} ` : ''} Member${selectedMembers.length !== 1 ? 's' : ''}`}
+                {isAddingMembers
+                  ? t('Adding members…')
+                  : selectedMembers.length === 0
+                    ? t('Add Member')
+                    : selectedMembers.length === 1
+                      ? t('Add {count} Member', { count: 1 })
+                      : t('Add {count} Members', { count: selectedMembers.length })}
               </button>
             </div>
           </div>
@@ -582,10 +596,10 @@ const MemberRegistration = ({ isOpen, onClose, group, onMembersUpdate, inline = 
         {/* Modal Header */}
         <div className="mg2-modal-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16, borderBottom: '1px solid #e2e8f0', paddingBottom: 12 }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0f172a' }}>Group Members</h3>
-            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#64748b' }}>{group?.groupName || group?.name || 'Group Name'}</p>
+            <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: '#0f172a' }}>{t('Group Members')}</h3>
+            <p style={{ margin: '2px 0 0', fontSize: 13, color: '#64748b' }}>{group?.groupName || group?.name || t('Group Name')}</p>
           </div>
-          <button className="rp-close" onClick={onClose} style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}>
+          <button className="rp-close" onClick={onClose} aria-label={t('Close')} style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}>
             <RiCloseLine size={18} />
           </button>
         </div>

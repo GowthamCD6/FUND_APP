@@ -7,9 +7,11 @@ import {
   Calendar
 } from 'lucide-react';
 import './OtpRequestsPage.css';
+import { useLanguage } from '../../../../context/LanguageContext.jsx';
 
 const OtpRequestsPage = () => {
   const navigate = useNavigate();
+  const { t, language } = useLanguage();
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -67,13 +69,13 @@ const OtpRequestsPage = () => {
             type="button"
             className="orp-back-btn"
             onClick={() => navigate('/admin/admintool')}
-            title="Back to Admin Tools"
+            title={t('Back to Admin Tools')}
           >
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="orp-title">Subscriber Authorization OTP Stream</h1>
-            <p className="orp-subtitle">Live audit log for 2FA one-time passwords, login tokens, and withdrawal verification codes</p>
+            <h1 className="orp-title">{t('Subscriber Authorization OTP Stream')}</h1>
+            <p className="orp-subtitle">{t('Live audit log for 2FA one-time passwords, login tokens, and withdrawal verification codes')}</p>
           </div>
         </div>
 
@@ -84,7 +86,7 @@ const OtpRequestsPage = () => {
           disabled={loading}
         >
           <RefreshCw size={15} className={loading ? 'spin-anim' : ''} />
-          <span>Refresh Codes</span>
+          <span>{t('Refresh Codes')}</span>
         </button>
       </div>
 
@@ -94,7 +96,7 @@ const OtpRequestsPage = () => {
           <Search size={15} color="#94a3b8" />
           <input
             type="text"
-            placeholder="Search phone number, subscriber name, or purpose..."
+            placeholder={t('Search phone number, subscriber name, or purpose...')}
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="orp-search-input"
@@ -103,17 +105,17 @@ const OtpRequestsPage = () => {
 
         <div className="orp-tabs">
           {[
-            { key: 'all', label: `All Requests (${requests.length})` },
-            { key: 'active', label: 'Active Codes' },
-            { key: 'expired', label: 'Expired / Verified' }
-          ].map(t => (
+            { key: 'all', label: t('All Requests ({count})', { count: requests.length }) },
+            { key: 'active', label: t('Active Codes') },
+            { key: 'expired', label: t('Expired / Verified') }
+          ].map(tab => (
             <button
-              key={t.key}
+              key={tab.key}
               type="button"
-              className={`orp-tab-btn ${filterType === t.key ? 'active' : ''}`}
-              onClick={() => setFilterType(t.key)}
+              className={`orp-tab-btn ${filterType === tab.key ? 'active' : ''}`}
+              onClick={() => setFilterType(tab.key)}
             >
-              {t.label}
+              {tab.label}
             </button>
           ))}
         </div>
@@ -124,20 +126,20 @@ const OtpRequestsPage = () => {
         {loading ? (
           <div style={{ padding: 60, textAlign: 'center', color: '#64748b' }}>
             <RefreshCw size={32} color="#4f46e5" className="spin-anim" style={{ margin: '0 auto 12px' }} />
-            <p style={{ margin: 0, fontWeight: 600 }}>Syncing live verification requests...</p>
+            <p style={{ margin: 0, fontWeight: 600 }}>{t('Syncing live verification requests...')}</p>
           </div>
         ) : filteredRequests.length === 0 ? (
           <div style={{ padding: 60, textAlign: 'center', color: '#94a3b8' }}>
             <Inbox size={44} style={{ margin: '0 auto 14px', strokeWidth: 1.5 }} />
-            <h3 style={{ margin: '0 0 6px', fontSize: 16, color: '#1e293b' }}>No OTP verification requests detected</h3>
-            <p style={{ margin: 0, fontSize: 13 }}>New subscriber verification attempts and withdrawal requests will appear here automatically.</p>
+            <h3 style={{ margin: '0 0 6px', fontSize: 16, color: '#1e293b' }}>{t('No OTP verification requests detected')}</h3>
+            <p style={{ margin: 0, fontSize: 13 }}>{t('New subscriber verification attempts and withdrawal requests will appear here automatically.')}</p>
           </div>
         ) : (
           <div className="orp-list">
             {filteredRequests.map((req, idx) => {
               const code = req.otp || req.code || '------';
-              const phone = req.phone || req.phoneNumber || 'Unknown';
-              const name = req.name || req.userName || 'Subscriber';
+              const phone = req.phone || req.phoneNumber || t('Unknown');
+              const name = req.name || req.userName || t('Subscriber');
               const time = req.createdAt || req.requestedAt || new Date().toISOString();
               const isExpired = req.isExpired || (req.expiresAt && new Date(req.expiresAt) < new Date());
               const isCopied = copiedId === (req.id || req.phone);
@@ -154,21 +156,21 @@ const OtpRequestsPage = () => {
                         <strong className="orp-phone">{phone}</strong>
                         <span className="orp-name">({name})</span>
                         <span className={`orp-badge ${isExpired ? 'expired' : 'valid'}`}>
-                          {isExpired ? 'Expired / Used' : 'Active (Valid)'}
+                          {isExpired ? t('Expired / Used') : t('Active (Valid)')}
                         </span>
                       </div>
 
                       <div className="orp-item-meta">
-                        <span><Calendar size={12} /> {new Date(time).toLocaleDateString()}</span>
-                        <span><Clock size={12} /> {new Date(time).toLocaleTimeString()}</span>
-                        <span>Purpose: <strong>{req.purpose || req.type || 'Account Login'}</strong></span>
+                        <span><Calendar size={12} /> {new Date(time).toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN')}</span>
+                        <span><Clock size={12} /> {new Date(time).toLocaleTimeString(language === 'ta' ? 'ta-IN' : 'en-IN')}</span>
+                        <span>{t('Purpose:')} <strong>{t(req.purpose || req.type || 'Account Login')}</strong></span>
                       </div>
                     </div>
                   </div>
 
                   <div className="orp-item-right">
                     <div className="orp-code-display">
-                      <span className="orp-code-label">OTP PIN</span>
+                      <span className="orp-code-label">{t('OTP PIN')}</span>
                       <strong className="orp-code-text">{code}</strong>
                     </div>
 
@@ -176,17 +178,17 @@ const OtpRequestsPage = () => {
                       type="button"
                       className={`orp-copy-btn ${isCopied ? 'copied' : ''}`}
                       onClick={() => handleCopy(req)}
-                      title="Copy OTP to Clipboard"
+                      title={t('Copy OTP to Clipboard')}
                     >
                       {isCopied ? (
                         <>
                           <Check size={14} />
-                          <span>Copied</span>
+                          <span>{t('Copied')}</span>
                         </>
                       ) : (
                         <>
                           <Copy size={14} />
-                          <span>Copy</span>
+                          <span>{t('Copy')}</span>
                         </>
                       )}
                     </button>
