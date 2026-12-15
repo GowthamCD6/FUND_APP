@@ -140,7 +140,7 @@ html[lang="ta"] .pm-badge,
 html[lang="ta"] .pm-label,
 html[lang="ta"] .sidebar-nav-item,
 html[lang="ta"] button {
-  letter-spacing: 0.01em;
+  letter-spacing: 0;
 }
 
 a {

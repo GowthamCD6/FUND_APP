@@ -1025,3 +1025,31 @@
     padding: 12px 10px;
   }
 }
+
+/* ─── TAMIL TEXT SIZING ONLY (PRESERVING EXACT SIDEBAR/HEADER GEOMETRY) ─── */
+html[lang="ta"] .sidebar-group-title {
+  font-size: 10px;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+html[lang="ta"] .sidebar-nav-item {
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+html[lang="ta"] .sidebar-badge {
+  font-size: 10px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+html[lang="ta"] .admin-page-heading {
+  font-size: 20px;
+  letter-spacing: 0;
+  line-height: 1.25;
+}
+
+html[lang="ta"] .admin-page-heading.subpage {
+  font-size: 17.5px;
+}

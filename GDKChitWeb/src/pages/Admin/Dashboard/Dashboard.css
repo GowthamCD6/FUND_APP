@@ -1171,3 +1171,64 @@
   opacity: 0.65;
   cursor: not-allowed;
 }
+
+/* ─── TAMIL TEXT SIZING ONLY (PRESERVING EXACT CARD & GRID LAYOUT) ─── */
+html[lang="ta"] .treasury-kpi-label,
+html[lang="ta"] .dash-kpi-title {
+  font-size: 10px;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+html[lang="ta"] .treasury-pool-meta,
+html[lang="ta"] .treasury-collection-numbers {
+  font-size: 11.5px;
+}
+
+html[lang="ta"] .treasury-collection-pct,
+html[lang="ta"] .dash-action-hub-pill,
+html[lang="ta"] .dash-panel-pending-pill,
+html[lang="ta"] .chit-radar-tag,
+html[lang="ta"] .dash-status-pill {
+  font-size: 10px;
+  letter-spacing: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+html[lang="ta"] .dash-action-hub-title,
+html[lang="ta"] .dash-panel-title,
+html[lang="ta"] .dash-action-item-heading {
+  font-size: 12.5px;
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+
+html[lang="ta"] .dash-action-item-desc {
+  font-size: 11px;
+  line-height: 1.38;
+}
+
+html[lang="ta"] .dash-shortcut-title {
+  font-size: 11.5px;
+  line-height: 1.3;
+}
+
+html[lang="ta"] .dash-shortcut-sub {
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+html[lang="ta"] .dash-action-btn-mini,
+html[lang="ta"] .treasury-risk-btn,
+html[lang="ta"] .treasury-sync-btn,
+html[lang="ta"] .dash-panel-action-link {
+  font-size: 11px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+html[lang="ta"] .dash-payments-table th {
+  font-size: 10.5px;
+  letter-spacing: 0;
+}

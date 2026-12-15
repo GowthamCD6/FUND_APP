@@ -193,3 +193,8 @@
   color: #2E7D32;
   transform: translateX(3px);
 }
+
+html[lang="ta"] .at-item-title {
+  font-size: 13px;
+  letter-spacing: 0;
+}
