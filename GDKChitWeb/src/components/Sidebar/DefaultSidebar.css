@@ -917,43 +917,55 @@
   }
 
   .admin-topbar {
-    height: 62px;
-    min-height: 62px;
-    padding: 0 14px;
+    height: 58px;
+    min-height: 58px;
+    padding: 0 12px;
+    gap: 8px;
   }
 
   .admin-topbar-left {
     min-width: 0;
     flex: 1;
-    gap: 10px;
+    gap: 8px;
+    overflow: hidden;
   }
 
-  .admin-topbar-crumb {
+  .admin-topbar-crumb,
+  .admin-subpage-crumb {
     display: none;
   }
 
   .admin-topbar-heading,
   .admin-page-heading {
-    font-size: 18px;
+    font-size: 17px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    max-width: 210px;
+    max-width: 100%;
   }
 
   .admin-page-heading.subpage {
-    font-size: 16.5px;
+    font-size: 16px;
   }
 
   .admin-topbar-right {
-    gap: 8px;
+    gap: 6px;
     flex-shrink: 0;
   }
 
   .admin-mobile-menu-btn {
     display: inline-flex;
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+
+  .admin-notif-btn.admin-lang-btn {
+    width: auto !important;
+    padding: 0 10px;
+    gap: 5px;
+    height: 36px;
+    white-space: nowrap;
     flex-shrink: 0;
   }
 
@@ -979,20 +991,35 @@
 }
 
 @media (max-width: 480px) {
-  .admin-topbar {
-    height: 58px;
-    min-height: 58px;
-    padding: 0 10px;
-  }
-
-  .admin-topbar-heading,
   .admin-page-heading {
-    font-size: 16px;
-    max-width: 155px;
+    font-size: 13px;
+    max-width: 100%;
+    letter-spacing: -0.025em;
   }
 
   .admin-page-heading.subpage {
-    font-size: 15px;
+    font-size: 12.5px;
+  }
+
+  .admin-topbar {
+    height: 50px;
+    min-height: 50px;
+    padding: 0 8px;
+    gap: 5px;
+  }
+
+  .admin-topbar-left {
+    gap: 6px;
+  }
+
+  .admin-mobile-menu-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .admin-topbar-right {
+    gap: 4px;
   }
 
   .admin-topbar-user-name {
@@ -1001,8 +1028,17 @@
 
   .admin-topbar-profile {
     padding: 0;
+    height: 30px;
+    width: 30px;
+    justify-content: center;
     border: none;
     background: transparent;
+  }
+
+  .admin-topbar-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 11px;
   }
 
   .admin-topbar-profile:hover {
@@ -1010,15 +1046,27 @@
   }
 
   .admin-notif-btn {
-    width: 36px;
-    height: 36px;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
   }
 
-  .admin-lang-btn {
-    height: 34px;
-    padding: 0 8px;
-    font-size: 12px;
-    gap: 4px;
+  .admin-notif-btn.admin-lang-btn {
+    width: auto !important;
+    min-width: 0;
+    height: 30px;
+    padding: 0 6px;
+    font-size: 11px;
+    gap: 3px;
+    white-space: nowrap;
+  }
+
+  .admin-lang-tamil {
+    font-size: 12.5px;
+  }
+
+  .admin-lang-eng {
+    font-size: 11px;
   }
 
   .admin-page-scroll {
@@ -1061,12 +1109,31 @@ html[lang="ta"] .admin-page-heading.subpage {
 
 @media (max-width: 768px) {
   .user-portal-layout {
+    width: 100%;
+    max-width: 100vw;
     height: 100vh;
     height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  .user-portal-layout .admin-viewport {
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
   }
 
   .user-portal-layout .admin-page-scroll {
-    padding: 14px 12px calc(84px + env(safe-area-inset-bottom));
+    padding: 12px 12px calc(82px + env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .user-portal-layout .admin-page-scroll::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    background: transparent;
+    display: none !important;
   }
 
   .user-mobile-bottom-nav {
@@ -1132,6 +1199,6 @@ html[lang="ta"] .admin-page-heading.subpage {
 
 @media (max-width: 480px) {
   .user-portal-layout .admin-page-scroll {
-    padding: 12px 10px calc(80px + env(safe-area-inset-bottom));
+    padding: 12px 11px calc(78px + env(safe-area-inset-bottom));
   }
 }

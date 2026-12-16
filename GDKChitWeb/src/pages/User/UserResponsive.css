@@ -34,6 +34,10 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  .user-portal-layout * {
+    box-sizing: border-box;
+  }
+
   .user-portal-layout .admin-page-scroll {
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
@@ -46,26 +50,51 @@
     font-size: 16px;
   }
 
-  /* ── Home Dashboard (uh-*) ── */
+  /* ── Home Dashboard (uh-*) — App-Grade Alignment & Sizing ── */
   .user-portal-layout .uh-page {
-    gap: 18px;
+    gap: 16px;
     padding-top: 0;
+    padding-bottom: 4px;
   }
 
   .user-portal-layout .uh-header {
-    padding: 18px 16px;
+    padding: 16px 15px;
     border-radius: 16px;
-    gap: 14px;
+    gap: 12px;
     flex-direction: column;
     align-items: stretch;
   }
 
+  .user-portal-layout .uh-header-left {
+    max-width: 100% !important;
+    width: 100%;
+    gap: 6px;
+  }
+
+  /* Keep org badge a clean sleek pill/tag instead of wrapping into an oval circle */
+  .user-portal-layout .uh-welcome-pill {
+    width: fit-content;
+    max-width: 100%;
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: 0.03em;
+    text-align: left;
+  }
+
   .user-portal-layout .uh-name {
-    font-size: 22px;
+    font-size: 21px;
+    line-height: 1.22;
+    letter-spacing: -0.02em;
+    word-break: break-word;
   }
 
   .user-portal-layout .uh-subtitle {
-    font-size: 12.5px;
+    font-size: 12px;
+    line-height: 1.45;
+    margin-top: 1px;
   }
 
   .user-portal-layout .uh-header-actions {
@@ -77,51 +106,145 @@
     width: 100%;
     min-width: 0;
     justify-content: space-between;
-    padding: 10px 14px;
+    padding: 11px 14px;
     border-radius: 12px;
+    gap: 10px;
   }
 
+  .user-portal-layout .uh-portfolio-pill-label {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+
+  .user-portal-layout .uh-portfolio-pill-value {
+    font-size: 17px;
+  }
+
+  /* KPI Metrics: crisp balanced 2x2 grid */
   .user-portal-layout .uh-metrics-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 10px;
   }
 
   .user-portal-layout .uh-metric-card {
-    min-height: 118px;
-    padding: 14px;
+    min-height: 104px;
+    height: 100%;
+    padding: 12px;
     border-radius: 14px;
+    gap: 5px;
   }
 
+  .user-portal-layout .uh-metric-head {
+    margin-bottom: 2px;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .user-portal-layout .uh-metric-label {
+    font-size: 10px;
+    line-height: 1.25;
+    letter-spacing: 0.03em;
+    min-width: 0;
+  }
+
+  .user-portal-layout .uh-metric-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+
+  .user-portal-layout .uh-metric-icon svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .user-portal-layout .uh-metric-value {
+    font-size: 16.5px !important;
+    line-height: 1.2;
+    margin-bottom: 2px;
+    word-break: break-word;
+  }
+
+  .user-portal-layout .uh-metric-subtext {
+    font-size: 11px;
+    line-height: 1.3;
+    gap: 4px;
+    align-items: flex-start;
+  }
+
+  .user-portal-layout .uh-metric-subtext svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .user-portal-layout .uh-section-title {
+    font-size: 16.5px;
+    margin-bottom: 10px;
+    gap: 8px;
+  }
+
+  /* Core Operations: 2-column compact fintech app tiles */
   .user-portal-layout .uh-actions-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 10px;
   }
 
   .user-portal-layout .uh-action-card {
-    padding: 14px;
+    padding: 13px 12px;
     border-radius: 14px;
-    gap: 10px;
+    gap: 9px;
+  }
+
+  .user-portal-layout .uh-action-card-top {
+    gap: 8px;
   }
 
   .user-portal-layout .uh-action-icon {
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+  }
+
+  .user-portal-layout .uh-action-icon svg {
+    width: 17px;
+    height: 17px;
   }
 
   .user-portal-layout .uh-action-title {
-    font-size: 14px;
-    margin-bottom: 4px;
+    font-size: 13.5px;
+    line-height: 1.3;
+    margin-bottom: 3px;
+    word-break: break-word;
   }
 
   .user-portal-layout .uh-action-desc {
-    font-size: 12px;
-    line-height: 1.4;
+    font-size: 11.5px;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .user-portal-layout .uh-action-footer {
+    font-size: 11.5px;
+    padding-top: 8px;
+    gap: 4px;
+  }
+
+  .user-portal-layout .uh-schemes-section {
+    gap: 12px;
+  }
+
+  .user-portal-layout .uh-schemes-header-row {
+    gap: 10px;
   }
 
   .user-portal-layout .uh-schemes-tabs {
     width: 100%;
     max-width: 100%;
+    padding: 3px;
+    gap: 3px;
     overflow-x: auto;
     flex-wrap: nowrap;
     -webkit-overflow-scrolling: touch;
@@ -132,93 +255,566 @@
     display: none;
   }
 
+  .user-portal-layout .uh-schemes-tab-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+    flex: 1 0 auto;
+    text-align: center;
+  }
+
+  /* Native horizontal swipe & snap deck on mobile instead of auto-sliding clipped marquee */
+  .user-portal-layout .uh-schemes-carousel {
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+    scrollbar-width: none;
+    padding: 2px 0 6px;
+  }
+
+  .user-portal-layout .uh-schemes-carousel::-webkit-scrollbar {
+    display: none;
+  }
+
+  .user-portal-layout .uh-schemes-track {
+    animation: none !important;
+    transform: none !important;
+    width: max-content;
+  }
+
+  .user-portal-layout .uh-schemes-track-group[aria-hidden="true"] {
+    display: none !important;
+  }
+
+  .user-portal-layout .uh-schemes-track-group {
+    gap: 10px;
+    padding-right: 4px;
+  }
+
+  .user-portal-layout .uh-scheme-card {
+    flex: 0 0 84vw !important;
+    max-width: 305px;
+    min-height: auto;
+    scroll-snap-align: start;
+    padding: 15px 14px;
+    border-radius: 16px;
+    gap: 11px;
+  }
+
+  .user-portal-layout .uh-scheme-animation {
+    width: 64px;
+    height: 64px;
+    top: 10px;
+    right: 10px;
+    opacity: 0.92;
+  }
+
+  .user-portal-layout .uh-scheme-name {
+    max-width: 76%;
+    font-size: 16px;
+    margin-top: 8px;
+  }
+
+  .user-portal-layout .uh-scheme-desc {
+    max-width: 100%;
+    font-size: 12px;
+    line-height: 1.4;
+    min-height: 36px;
+    margin-bottom: 10px;
+  }
+
+  .user-portal-layout .uh-scheme-financials {
+    padding: 10px 11px;
+    gap: 10px 8px;
+    min-height: auto;
+    border-radius: 11px;
+  }
+
+  .user-portal-layout .uh-scheme-fin-lbl {
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
+  }
+
+  .user-portal-layout .uh-scheme-fin-val {
+    font-size: 14px;
+  }
+
+  .user-portal-layout .uh-scheme-actions {
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  .user-portal-layout .uh-scheme-btn-details,
+  .user-portal-layout .uh-scheme-btn-join {
+    min-height: 38px;
+    padding: 8px 9px;
+    font-size: 11.5px;
+    border-radius: 9px;
+    white-space: nowrap;
+  }
+
+  /* Explore DK ChitFunds Portal: balanced 2x2 aligned cards */
+  .user-portal-layout .uh-explore-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+
+  .user-portal-layout .uh-explore-card {
+    position: relative;
+    padding: 13px 12px 46px;
+    min-height: 152px;
+    border-radius: 14px;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .user-portal-layout .uh-explore-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .user-portal-layout .uh-explore-title {
+    font-size: 13.5px;
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+
+  .user-portal-layout .uh-explore-sub {
+    font-size: 11.5px;
+    margin-bottom: 0;
+    line-height: 1.35;
+  }
+
+  .user-portal-layout .uh-explore-action {
+    position: absolute;
+    left: 12px;
+    bottom: 13px;
+    font-size: 11.5px;
+  }
+
+  .user-portal-layout .uh-explore-art {
+    position: absolute;
+    right: 10px;
+    bottom: 8px;
+    width: 34px;
+    height: 34px;
+    transform: none;
+  }
+
+  .user-portal-layout .uh-milestones-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+
+  .user-portal-layout .uh-milestone-card {
+    padding: 13px 12px;
+    border-radius: 14px;
+  }
+
+  .user-portal-layout .uh-milestone-val {
+    font-size: 19px;
+  }
+
+  .user-portal-layout .uh-community-grid {
+    gap: 12px;
+  }
+
   .user-portal-layout .uh-comm-card {
     flex-direction: column;
-    padding: 18px 16px;
-    border-radius: 16px;
-    gap: 14px;
+    padding: 15px 14px;
+    border-radius: 15px;
+    gap: 10px;
+  }
+
+  .user-portal-layout .uh-comm-pill {
+    font-size: 10px;
+    padding: 3px 9px;
+    margin-bottom: 8px;
+  }
+
+  .user-portal-layout .uh-comm-title {
+    font-size: 16px;
+    margin-bottom: 6px;
+  }
+
+  .user-portal-layout .uh-comm-desc {
+    font-size: 12px;
+    line-height: 1.45;
+    margin-bottom: 12px;
   }
 
   .user-portal-layout .uh-comm-btn {
     width: 100%;
     justify-content: center;
+    min-height: 40px;
+    padding: 9px 14px;
+    font-size: 12.5px;
+    border-radius: 10px;
   }
 
   .user-portal-layout .uh-insurance-banner {
-    padding: 20px 16px;
+    padding: 16px 14px;
     border-radius: 16px;
-    gap: 16px;
+    gap: 12px;
+  }
+
+  .user-portal-layout .uh-ins-badge {
+    font-size: 10px;
+    padding: 3px 9px;
+    margin-bottom: 8px;
+  }
+
+  .user-portal-layout .uh-ins-title {
+    font-size: 17.5px;
+    line-height: 1.25;
+    margin-bottom: 6px;
+  }
+
+  .user-portal-layout .uh-ins-desc {
+    font-size: 12px;
+    line-height: 1.48;
+    margin-bottom: 12px;
+  }
+
+  .user-portal-layout .uh-ins-badges-row {
+    gap: 7px;
+  }
+
+  .user-portal-layout .uh-ins-item {
+    font-size: 12px;
+    gap: 6px;
   }
 
   .user-portal-layout .uh-ins-actions {
     width: 100%;
     justify-content: space-between;
+    gap: 10px;
   }
 
   .user-portal-layout .uh-ins-img {
-    width: 68px;
-    height: 68px;
+    width: 48px;
+    height: 48px;
   }
 
   .user-portal-layout .uh-ins-btn {
     flex: 1;
-    min-height: 44px;
+    min-height: 40px;
+    padding: 9px 14px;
+    font-size: 12.5px;
+    border-radius: 10px;
     text-align: center;
   }
 
   /* ── Group Card & Portfolio (gc-*, pf-*, gdi-*) ── */
-  .user-portal-layout .gc-toolbar-row,
+  .user-portal-layout .gc-container,
+  .user-portal-layout .pf-container {
+    gap: 9px;
+  }
+
+  .user-portal-layout .gc-header-banner {
+    padding: 12px 13px;
+    border-radius: 12px;
+    gap: 8px;
+  }
+
+  .user-portal-layout .gc-kpi-grid,
+  .user-portal-layout .gc-kpi-grid.compact,
+  .user-portal-layout .pf-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px;
+  }
+
+  .user-portal-layout .gc-kpi-card,
+  .user-portal-layout .gc-kpi-card.compact,
+  .user-portal-layout .pf-kpi-card {
+    padding: 8px 10px;
+    min-height: 0 !important;
+    border-radius: 11px;
+    gap: 2px;
+    justify-content: flex-start;
+    overflow: hidden;
+  }
+
+  .user-portal-layout .gc-kpi-top,
+  .user-portal-layout .pf-kpi-top {
+    margin-bottom: 2px;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .user-portal-layout .gc-kpi-label,
+  .user-portal-layout .pf-kpi-label {
+    font-size: 9px;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+    word-break: break-word;
+  }
+
+  .user-portal-layout .gc-kpi-icon-wrap,
+  .user-portal-layout .pf-kpi-icon-wrap {
+    width: 20px;
+    height: 20px;
+    border-radius: 6px;
+  }
+
+  .user-portal-layout .gc-kpi-icon-wrap svg,
+  .user-portal-layout .pf-kpi-icon-wrap svg {
+    width: 11px;
+    height: 11px;
+  }
+
+  .user-portal-layout .gc-kpi-value,
+  .user-portal-layout .pf-kpi-value {
+    font-size: 14.5px !important;
+    line-height: 1.15;
+    margin-bottom: 3px;
+    word-break: break-word;
+  }
+
+  .user-portal-layout .gc-kpi-meta,
+  .user-portal-layout .pf-kpi-meta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed #E6ECE7;
+  }
+
+  .user-portal-layout .gc-kpi-tag,
+  .user-portal-layout .pf-kpi-tag {
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    line-height: 1.3;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-portal-layout .gc-kpi-subtext,
+  .user-portal-layout .pf-kpi-subtext {
+    font-size: 9.5px;
+    line-height: 1.25;
+    word-break: break-word;
+  }
+
+  /* Quick-Inspect Plan Strip (compact & clean scrollbar-free scroll) */
+  .user-portal-layout .gc-plan-selector-strip,
+  .user-portal-layout .pf-selector-strip {
+    padding: 8px 10px;
+    border-radius: 11px;
+    gap: 5px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .user-portal-layout .gc-plan-strip-label,
+  .user-portal-layout .pf-strip-label {
+    font-size: 10.5px;
+    gap: 5px;
+    width: 100%;
+  }
+
+  .user-portal-layout .gc-plan-chips-scroll,
+  .user-portal-layout .pf-chips-scroll {
+    width: 100%;
+    padding: 1px 2px;
+    gap: 5px;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none;
+  }
+
+  .user-portal-layout .gc-plan-chips-scroll::-webkit-scrollbar,
+  .user-portal-layout .pf-chips-scroll::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+  }
+
+  .user-portal-layout .gc-plan-chip,
+  .user-portal-layout .pf-plan-chip {
+    padding: 4px 8px;
+    font-size: 11px;
+    border-radius: 7px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .user-portal-layout .gc-plan-chip-pool,
+  .user-portal-layout .pf-plan-chip-pool {
+    font-size: 10px;
+  }
+
+  /* Tabs & Toolbar Row */
+  .user-portal-layout .gc-tabs-row,
   .user-portal-layout .pf-toolbar-row,
   .user-portal-layout .notif-toolbar {
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 6px;
   }
 
-  .user-portal-layout .gc-filter-pills,
+  .user-portal-layout .gc-tabs-group,
   .user-portal-layout .pf-filter-pills,
-  .user-portal-layout .gc-inspect-bar,
-  .user-portal-layout .pf-inspect-bar,
   .user-portal-layout .notif-filter-tabs,
   .user-portal-layout .jg-dir-filter-pills {
+    display: flex;
     width: 100%;
+    max-width: 100%;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 9px;
     overflow-x: auto;
     flex-wrap: nowrap;
     -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    scrollbar-width: none !important;
   }
 
-  .user-portal-layout .gc-filter-pills::-webkit-scrollbar,
+  .user-portal-layout .gc-tabs-group::-webkit-scrollbar,
   .user-portal-layout .pf-filter-pills::-webkit-scrollbar,
-  .user-portal-layout .gc-inspect-bar::-webkit-scrollbar,
-  .user-portal-layout .pf-inspect-bar::-webkit-scrollbar,
   .user-portal-layout .notif-filter-tabs::-webkit-scrollbar,
   .user-portal-layout .jg-dir-filter-pills::-webkit-scrollbar {
-    display: none;
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
   }
 
-  .user-portal-layout .gc-toolbar-actions,
-  .user-portal-layout .pf-toolbar-actions {
+  .user-portal-layout .gc-tab-pill,
+  .user-portal-layout .pf-filter-pill {
+    flex: 1;
+    text-align: center;
+    padding: 5px 4px;
+    font-size: 10.5px;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-portal-layout .gc-tabs-right {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     width: 100%;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .user-portal-layout .gc-filter-hint {
+    font-size: 11px;
+    line-height: 1.3;
+    flex: 1;
     min-width: 0;
   }
 
-  .user-portal-layout .gc-search-wrap,
+  .user-portal-layout .gc-btn-refresh,
+  .user-portal-layout .pf-btn-refresh {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .user-portal-layout .pf-toolbar-actions {
+    width: 100%;
+    min-width: 0;
+    gap: 8px;
+  }
+
   .user-portal-layout .pf-search-wrap {
     max-width: none;
     flex: 1;
   }
 
+  /* Group Cards & Portfolio Scheme Cards */
   .user-portal-layout .gc-cards-grid,
   .user-portal-layout .pf-cards-grid {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 11px;
   }
 
-  .user-portal-layout .gc-kpi-grid,
-  .user-portal-layout .pf-kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+  .user-portal-layout .gc-card.mg-enhanced-card,
+  .user-portal-layout .pf-scheme-card {
+    padding: 14px 13px;
+    border-radius: 14px;
+    gap: 11px;
+  }
+
+  .user-portal-layout .gc-card-header,
+  .user-portal-layout .pf-card-header {
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .user-portal-layout .gc-card-header-left,
+  .user-portal-layout .pf-card-header-left {
+    gap: 6px;
+    flex: 1;
+  }
+
+  .user-portal-layout .gc-card-title,
+  .user-portal-layout .pf-card-title {
+    font-size: 15.5px;
+  }
+
+  .user-portal-layout .gc-card-badges-row,
+  .user-portal-layout .pf-card-badges-row {
+    gap: 5px;
+  }
+
+  .user-portal-layout .gc-badge-status,
+  .user-portal-layout .gc-badge-cycle,
+  .user-portal-layout .pf-status-pill,
+  .user-portal-layout .pf-cycle-pill {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+
+  .user-portal-layout .gc-card-arrow-btn,
+  .user-portal-layout .pf-card-arrow-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .user-portal-layout .gc-card-metrics-grid,
+  .user-portal-layout .pf-card-metrics-grid {
+    padding: 10px 11px;
+    gap: 9px 10px;
+    border-radius: 10px;
+  }
+
+  .user-portal-layout .gc-metric-label {
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
+    white-space: normal;
+  }
+
+  .user-portal-layout .gc-metric-val {
+    font-size: 13.5px;
+  }
+
+  .user-portal-layout .gc-progress-header {
+    font-size: 11.5px;
+  }
+
+  .user-portal-layout .gc-card-footer {
+    padding-top: 10px;
+    font-size: 11.5px;
+    gap: 6px;
   }
 
   .user-portal-layout .gc-statement-table-wrap {
@@ -238,36 +834,91 @@
   }
 
   /* ── Join Chit Group (jg-*) ── */
+  .user-portal-layout .jg-container {
+    gap: 14px;
+  }
+
   .user-portal-layout .jg-portal-card,
-  .user-portal-layout .jg-directory-card {
-    padding: 16px;
-    border-radius: 14px;
+  .user-portal-layout .jg-directory-card,
+  .user-portal-layout .jg-scheme-card {
+    padding: 15px 14px;
+    border-radius: 15px;
   }
 
   .user-portal-layout .jg-hero-lottie {
-    height: 148px;
+    height: 140px;
+  }
+
+  .user-portal-layout .jg-scheme-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+    padding: 10px 11px;
   }
 
   .user-portal-layout .jg-submit-btn,
   .user-portal-layout .jg-modal-btn {
-    min-height: 46px;
+    min-height: 44px;
   }
 
   /* ── Live Auction (ua-*) ── */
+  .user-portal-layout .ua-container {
+    gap: 14px;
+  }
+
+  .user-portal-layout .ua-scheme-card {
+    padding: 15px 14px;
+    border-radius: 15px;
+  }
+
   .user-portal-layout .ua-card-metrics,
   .user-portal-layout .ua-quick-bid-grid {
     gap: 8px;
   }
 
+  .user-portal-layout .ua-room-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 13px 14px;
+    border-radius: 14px;
+  }
+
+  .user-portal-layout .ua-timer-banner,
+  .user-portal-layout .ua-bidding-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .user-portal-layout .ua-quick-bid-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
   .user-portal-layout .ua-bid-submit-btn,
   .user-portal-layout .ua-join-btn {
-    min-height: 46px;
+    min-height: 44px;
   }
 
   /* ── Smart Finance (fin-*) ── */
+  .user-portal-layout .fin-page {
+    gap: 16px;
+  }
+
+  .user-portal-layout .fin-hero {
+    padding: 18px 15px;
+    border-radius: 16px;
+  }
+
+  .user-portal-layout .fin-hero-title {
+    font-size: 21px;
+    line-height: 1.25;
+  }
+
   .user-portal-layout .fin-hero-actions {
     flex-direction: column;
     align-items: stretch;
+    gap: 8px;
   }
 
   .user-portal-layout .fin-hero-btn,
@@ -277,20 +928,27 @@
     justify-content: center;
   }
 
+  .user-portal-layout .fin-calc-card,
+  .user-portal-layout .fin-result-card {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+
   .user-portal-layout .fin-sched-card {
     padding: 14px;
     gap: 12px;
   }
 
   .user-portal-layout .fin-sched-art {
-    width: 52px;
-    height: 52px;
+    width: 50px;
+    height: 50px;
   }
 
   .user-portal-layout .fin-footer-bar {
     flex-direction: column;
     align-items: stretch;
-    padding: 16px;
+    padding: 15px 14px;
+    border-radius: 15px;
   }
 
   .user-portal-layout .fin-footer-actions {
@@ -299,10 +957,16 @@
     gap: 8px;
   }
 
+  /* ── Notifications (notif-*) ── */
+  .user-portal-layout .notif-row {
+    padding: 12px 13px;
+    gap: 10px;
+  }
+
   /* ── Messaging / Chat (chat-*) ── */
   .user-portal-layout .chat-container {
-    height: calc(100dvh - 148px - env(safe-area-inset-bottom));
-    min-height: 420px;
+    height: calc(100dvh - 140px - env(safe-area-inset-bottom));
+    min-height: 400px;
     border-radius: 14px;
   }
 
@@ -319,8 +983,34 @@
 
   /* ── Profile & Subpages (prof-*, pm-*) ── */
   .user-portal-layout .prof-hero-card {
-    padding: 18px 16px;
+    padding: 18px 14px;
     border-radius: 16px;
+    gap: 12px;
+  }
+
+  .user-portal-layout .prof-avatar {
+    width: 72px;
+    height: 72px;
+  }
+
+  .user-portal-layout .prof-hero-name {
+    font-size: 19px;
+  }
+
+  .user-portal-layout .prof-hero-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .user-portal-layout .prof-hero-chip {
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .user-portal-layout .prof-section-card {
+    border-radius: 15px;
   }
 
   .user-portal-layout .prof-menu-item {
@@ -364,37 +1054,95 @@
 }
 
 @media (max-width: 480px) {
-  .user-portal-layout .uh-actions-grid {
-    grid-template-columns: 1fr;
+  .user-portal-layout .uh-header {
+    padding: 15px 14px;
+    gap: 11px;
+  }
+
+  .user-portal-layout .uh-welcome-pill {
+    font-size: 9px;
+    padding: 4px 9px;
+  }
+
+  .user-portal-layout .uh-name {
+    font-size: 19.5px;
+  }
+
+  .user-portal-layout .uh-subtitle {
+    font-size: 11.5px;
   }
 
   .user-portal-layout .uh-metrics-grid,
   .user-portal-layout .gc-kpi-grid,
   .user-portal-layout .pf-kpi-grid,
-  .user-portal-layout .fin-hero-highlights {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .user-portal-layout .fin-hero-highlights,
+  .user-portal-layout .uh-actions-grid,
+  .user-portal-layout .uh-explore-grid,
+  .user-portal-layout .uh-milestones-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 8px;
   }
 
-  .user-portal-layout .uh-metric-card,
-  .user-portal-layout .gc-kpi-card,
-  .user-portal-layout .pf-kpi-card {
-    padding: 12px;
-    min-height: 102px;
+  .user-portal-layout .uh-metric-card {
+    padding: 10px 10px;
+    min-height: 88px;
   }
 
   .user-portal-layout .uh-metric-value {
-    font-size: 18.5px;
+    font-size: 15.5px !important;
+  }
+
+  .user-portal-layout .uh-action-card {
+    padding: 12px 10px;
+    gap: 8px;
+  }
+
+  .user-portal-layout .uh-action-title {
+    font-size: 13px;
+  }
+
+  .user-portal-layout .uh-action-desc {
+    font-size: 11px;
   }
 
   .user-portal-layout .gc-card-metrics-grid,
   .user-portal-layout .pf-card-metrics-grid,
   .user-portal-layout .ua-card-metrics {
-    gap: 10px;
-    padding: 11px 12px;
+    gap: 8px;
+    padding: 10px 11px;
   }
 
   .user-portal-layout .fin-footer-actions {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 360px) {
+  .user-portal-layout .admin-page-heading {
+    font-size: 13.5px;
+  }
+
+  .user-portal-layout .uh-actions-grid,
+  .user-portal-layout .uh-explore-grid,
+  .user-portal-layout .uh-metrics-grid,
+  .user-portal-layout .uh-milestones-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px;
+  }
+
+  .user-portal-layout .uh-action-card,
+  .user-portal-layout .uh-metric-card,
+  .user-portal-layout .uh-explore-card {
+    padding: 10px 9px;
+  }
+
+  .user-portal-layout .uh-action-title,
+  .user-portal-layout .uh-explore-title {
+    font-size: 12px;
+  }
+
+  .user-portal-layout .uh-action-desc,
+  .user-portal-layout .uh-explore-sub {
+    font-size: 10.5px;
   }
 }
