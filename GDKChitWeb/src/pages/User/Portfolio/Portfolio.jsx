@@ -29,28 +29,53 @@ const Portfolio = () => {
   const [error, setError] = useState(null);
   const [detailGroup, setDetailGroup] = useState(null);
 
+  const fetchPortfolio = useCallback(async () => {
+    const res = await makeRequest('/user/portfolio');
+    const data = await safeJson(res);
+    if (!res.ok || !data?.success) throw new Error(data?.message || t('Failed to load portfolio'));
+    if (!Array.isArray(data.data)) throw new Error(t('Failed to load portfolio'));
+    return data.data;
+  }, [t]);
+
+  const updateGroups = useCallback((groupList) => {
+    setGroups(groupList);
+    if (groupList.length > 0) {
+      setSelectedGroupId((prev) => (prev && groupList.some((g) => g.id === prev) ? prev : groupList[0].id));
+    } else {
+      setSelectedGroupId(null);
+    }
+  }, []);
+
   const load = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const res = await makeRequest('/user/portfolio');
-      const data = await safeJson(res);
-      if (!res.ok || !data?.success) throw new Error(data?.message || t('Failed to load portfolio'));
-      const groupList = data.data || [];
-      setGroups(groupList);
-      if (groupList.length > 0) {
-        setSelectedGroupId((prev) => (prev && groupList.some((g) => g.id === prev) ? prev : groupList[0].id));
-      }
+      updateGroups(await fetchPortfolio());
     } catch (e) {
       setError(e.message);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [fetchPortfolio, updateGroups]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let active = true;
+    const loadInitialPortfolio = async () => {
+      try {
+        const groupList = await fetchPortfolio();
+        if (active) updateGroups(groupList);
+      } catch (e) {
+        if (active) setError(e.message);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadInitialPortfolio();
+    return () => {
+      active = false;
+    };
+  }, [fetchPortfolio, updateGroups]);
 
   const totalInvested = useMemo(() => {
     return groups.reduce((s, g) => s + (Number(g.totalPaid) || 0), 0);

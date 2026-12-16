@@ -108,6 +108,10 @@ exports.revokeDeviceBinding = async (req, res) => {
     );
 
     // 3. Clear all active sessions / refresh tokens & push notification registrations
+    await db.promise().query(
+      `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'DEVICE_REVOKED' WHERE user_id = ? AND is_revoked = 0`,
+      [userId]
+    ).catch(() => {});
     await db.promise().query(`DELETE FROM refresh_tokens WHERE user_id = ?`, [userId]);
     try {
       await db.promise().query(`DELETE FROM user_fcm_tokens WHERE user_id = ?`, [userId]);

@@ -236,45 +236,76 @@ const login = async (phone, password) => {
     throw error;
   }
 
-  tokenStore.setTokens(data.data.accessToken, data.data.refreshToken);
+  tokenStore.setTokens(data.data.accessToken, data.data.refreshToken, data.data.sessionId);
   localStorage.setItem('userRole', data.data.user?.role || '');
   localStorage.setItem('userName', data.data.user?.username || '');
   localStorage.setItem('userPhone', data.data.user?.phone || '');
   localStorage.setItem('userId', data.data.user?.id || '');
 
-  return data.data.user;
+  return {
+    ...data.data.user,
+    sessionId: data.data.sessionId || tokenStore.getSessionId() || '',
+  };
 };
 
 const logout = async () => {
   const refreshToken = tokenStore.getRefreshToken();
+  const sessionId = tokenStore.getSessionId();
   try {
-    if (refreshToken) {
+    if (refreshToken || sessionId) {
       await makeRequest('/auth/logout', {
         method: 'POST',
-        body: JSON.stringify({ refreshToken }),
+        skipAuthRefresh: true,
+        body: JSON.stringify({ refreshToken, sessionId }),
       });
     }
   } finally {
     tokenStore.clearTokens();
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('userName');
-    localStorage.removeItem('userPhone');
-    localStorage.removeItem('userId');
   }
+};
+
+const verifySession = async () => {
+  const response = await makeRequest('/auth/verify-session');
+  const data = await safeJson(response);
+  if (!response.ok || !data?.success) {
+    const err = new Error(data?.message || 'Session verification failed');
+    err.code = data?.code;
+    throw err;
+  }
+  return {
+    ...data.data.user,
+    sessionId: data.data.sessionId || tokenStore.getSessionId() || '',
+  };
 };
 
 const getProfile = async () => {
   const response = await makeRequest('/auth/profile');
   const data = await safeJson(response);
   if (!response.ok || !data?.success) {
-    throw new Error(data?.message || 'Profile failed');
+    const err = new Error(data?.message || 'Profile failed');
+    err.code = data?.code;
+    throw err;
   }
-  return data.data.user;
+  return {
+    ...data.data.user,
+    sessionId: data.data.sessionId || tokenStore.getSessionId() || '',
+  };
 };
 
 const getStoredRole = () => localStorage.getItem('userRole') || '';
 const getStoredName = () => localStorage.getItem('userName') || '';
 const getStoredPhone = () => localStorage.getItem('userPhone') || '';
 const getStoredId = () => localStorage.getItem('userId') || '';
+const getStoredSessionId = () => localStorage.getItem('sessionId') || '';
 
-export { login, logout, getProfile, getStoredRole, getStoredName, getStoredPhone, getStoredId };
+export {
+  login,
+  logout,
+  verifySession,
+  getProfile,
+  getStoredRole,
+  getStoredName,
+  getStoredPhone,
+  getStoredId,
+  getStoredSessionId,
+};

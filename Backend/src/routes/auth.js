@@ -11,6 +11,7 @@ router.post('/refresh-token', authController.refreshToken);
 router.post('/logout', authController.logout);
 
 // Protected routes
+router.get('/verify-session', authenticateToken, authController.verifySession);
 router.get('/profile', authenticateToken, authController.getProfile);
 router.patch('/profile', authenticateToken, authController.updateProfile);
 router.get('/nominee', authenticateToken, authController.getNomineeDetails);

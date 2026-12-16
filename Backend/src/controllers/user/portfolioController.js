@@ -2,7 +2,7 @@ const db = require('../../config/db');
 
 const toSafeNumber = (val, fallback = 0) => {
   const num = Number(val);
-  return Number.isNaN(num) ? fallback : num;
+  return Number.isFinite(num) ? num : fallback;
 };
 
 const formatDateLocal = (dateStr) => {
@@ -36,9 +36,11 @@ const getElapsedMonths = (startDateStr) => {
 };
 
 exports.getPortfolio = async (req, res) => {
-  const userId = req.user ? (req.user.userId || req.user.id) : null;
+  res.set('Cache-Control', 'private, no-store, max-age=0');
+  res.set('Pragma', 'no-cache');
 
-  if (!userId) {
+  const userId = Number(req.user && (req.user.userId || req.user.id));
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
     return res.status(401).json({ success: false, message: 'Unauthorized: Invalid or missing user credentials' });
   }
 

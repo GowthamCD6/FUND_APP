@@ -2878,7 +2878,10 @@ const ta = {
   "PAUSED": "இடைநிறுத்தப்பட்டது",
   "Excel": "Excel",
   "CSV": "CSV",
-  "PDF": "PDF"
+  "PDF": "PDF",
+  "Mobile Navigation": "கைபேசி வழிசெலுத்தல்",
+  "Chit Card": "சீட்டு அட்டை",
+  "Portfolio": "போர்ட்ஃபோலியோ"
 };
 
 export default ta;

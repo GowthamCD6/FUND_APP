@@ -1,0 +1,400 @@
+/* ═══════════════════════════════════════════════════════════════════════════════
+   USER WEB PANEL — MOBILE & TABLET APP EXPERIENCE (@media ONLY)
+   Strict boundary: ZERO rules outside @media (max-width: 900px) so desktop UI
+   (> 900px) remains 100% untouched.
+   ═══════════════════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 900px) {
+  .user-portal-layout .jg-main-grid,
+  .user-portal-layout .fin-calc-grid,
+  .user-portal-layout .ua-betting-grid,
+  .user-portal-layout .ua-random-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .user-portal-layout .fin-hero {
+    grid-template-columns: 1fr;
+    padding: 22px 18px;
+    gap: 16px;
+  }
+
+  .user-portal-layout .fin-hero-visual {
+    display: none;
+  }
+
+  .user-portal-layout .fin-hero-highlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  .user-portal-layout {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .user-portal-layout .admin-page-scroll {
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Prevent mobile browser auto-zoom when focusing form fields */
+  .user-portal-layout input,
+  .user-portal-layout select,
+  .user-portal-layout textarea {
+    font-size: 16px;
+  }
+
+  /* ── Home Dashboard (uh-*) ── */
+  .user-portal-layout .uh-page {
+    gap: 18px;
+    padding-top: 0;
+  }
+
+  .user-portal-layout .uh-header {
+    padding: 18px 16px;
+    border-radius: 16px;
+    gap: 14px;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .user-portal-layout .uh-name {
+    font-size: 22px;
+  }
+
+  .user-portal-layout .uh-subtitle {
+    font-size: 12.5px;
+  }
+
+  .user-portal-layout .uh-header-actions {
+    width: 100%;
+    align-self: stretch;
+  }
+
+  .user-portal-layout .uh-portfolio-pill {
+    width: 100%;
+    min-width: 0;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-radius: 12px;
+  }
+
+  .user-portal-layout .uh-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .user-portal-layout .uh-metric-card {
+    min-height: 118px;
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .user-portal-layout .uh-actions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .user-portal-layout .uh-action-card {
+    padding: 14px;
+    border-radius: 14px;
+    gap: 10px;
+  }
+
+  .user-portal-layout .uh-action-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .user-portal-layout .uh-action-title {
+    font-size: 14px;
+    margin-bottom: 4px;
+  }
+
+  .user-portal-layout .uh-action-desc {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .user-portal-layout .uh-schemes-tabs {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .user-portal-layout .uh-schemes-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .user-portal-layout .uh-comm-card {
+    flex-direction: column;
+    padding: 18px 16px;
+    border-radius: 16px;
+    gap: 14px;
+  }
+
+  .user-portal-layout .uh-comm-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .user-portal-layout .uh-insurance-banner {
+    padding: 20px 16px;
+    border-radius: 16px;
+    gap: 16px;
+  }
+
+  .user-portal-layout .uh-ins-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .user-portal-layout .uh-ins-img {
+    width: 68px;
+    height: 68px;
+  }
+
+  .user-portal-layout .uh-ins-btn {
+    flex: 1;
+    min-height: 44px;
+    text-align: center;
+  }
+
+  /* ── Group Card & Portfolio (gc-*, pf-*, gdi-*) ── */
+  .user-portal-layout .gc-toolbar-row,
+  .user-portal-layout .pf-toolbar-row,
+  .user-portal-layout .notif-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .user-portal-layout .gc-filter-pills,
+  .user-portal-layout .pf-filter-pills,
+  .user-portal-layout .gc-inspect-bar,
+  .user-portal-layout .pf-inspect-bar,
+  .user-portal-layout .notif-filter-tabs,
+  .user-portal-layout .jg-dir-filter-pills {
+    width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .user-portal-layout .gc-filter-pills::-webkit-scrollbar,
+  .user-portal-layout .pf-filter-pills::-webkit-scrollbar,
+  .user-portal-layout .gc-inspect-bar::-webkit-scrollbar,
+  .user-portal-layout .pf-inspect-bar::-webkit-scrollbar,
+  .user-portal-layout .notif-filter-tabs::-webkit-scrollbar,
+  .user-portal-layout .jg-dir-filter-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .user-portal-layout .gc-toolbar-actions,
+  .user-portal-layout .pf-toolbar-actions {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .user-portal-layout .gc-search-wrap,
+  .user-portal-layout .pf-search-wrap {
+    max-width: none;
+    flex: 1;
+  }
+
+  .user-portal-layout .gc-cards-grid,
+  .user-portal-layout .pf-cards-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .user-portal-layout .gc-kpi-grid,
+  .user-portal-layout .pf-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .user-portal-layout .gc-statement-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .user-portal-layout .gc-statement-table th,
+  .user-portal-layout .gc-statement-table td {
+    padding: 10px 12px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .user-portal-layout .gc-btn-back {
+    min-height: 42px;
+  }
+
+  /* ── Join Chit Group (jg-*) ── */
+  .user-portal-layout .jg-portal-card,
+  .user-portal-layout .jg-directory-card {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .user-portal-layout .jg-hero-lottie {
+    height: 148px;
+  }
+
+  .user-portal-layout .jg-submit-btn,
+  .user-portal-layout .jg-modal-btn {
+    min-height: 46px;
+  }
+
+  /* ── Live Auction (ua-*) ── */
+  .user-portal-layout .ua-card-metrics,
+  .user-portal-layout .ua-quick-bid-grid {
+    gap: 8px;
+  }
+
+  .user-portal-layout .ua-bid-submit-btn,
+  .user-portal-layout .ua-join-btn {
+    min-height: 46px;
+  }
+
+  /* ── Smart Finance (fin-*) ── */
+  .user-portal-layout .fin-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .user-portal-layout .fin-hero-btn,
+  .user-portal-layout .fin-btn-calc-apply,
+  .user-portal-layout .fin-footer-btn {
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .user-portal-layout .fin-sched-card {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .user-portal-layout .fin-sched-art {
+    width: 52px;
+    height: 52px;
+  }
+
+  .user-portal-layout .fin-footer-bar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+  }
+
+  .user-portal-layout .fin-footer-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  /* ── Messaging / Chat (chat-*) ── */
+  .user-portal-layout .chat-container {
+    height: calc(100dvh - 148px - env(safe-area-inset-bottom));
+    min-height: 420px;
+    border-radius: 14px;
+  }
+
+  .user-portal-layout .chat-message-bubble {
+    max-width: 85%;
+  }
+
+  .user-portal-layout .chat-send-btn,
+  .user-portal-layout .chat-attach-btn,
+  .user-portal-layout .chat-mobile-back-btn {
+    min-width: 42px;
+    min-height: 42px;
+  }
+
+  /* ── Profile & Subpages (prof-*, pm-*) ── */
+  .user-portal-layout .prof-hero-card {
+    padding: 18px 16px;
+    border-radius: 16px;
+  }
+
+  .user-portal-layout .prof-menu-item {
+    min-height: 52px;
+    padding: 12px 14px;
+  }
+
+  /* ── Bottom-Sheet App Modals on Mobile ── */
+  .user-portal-layout .uh-modal-backdrop,
+  .user-portal-layout .fin-modal-overlay,
+  .user-portal-layout .pm-overlay,
+  .user-portal-layout .gc-receipt-backdrop,
+  .user-portal-layout .gdi-backdrop,
+  .user-portal-layout .jg-modal-overlay,
+  .user-portal-layout .notif-modal-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .user-portal-layout .uh-modal-sheet,
+  .user-portal-layout .fin-modal-box,
+  .user-portal-layout .pm-modal,
+  .user-portal-layout .gc-receipt-modal,
+  .user-portal-layout .gdi-panel,
+  .user-portal-layout .jg-modal-box,
+  .user-portal-layout .notif-modal {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    border-radius: 20px 20px 0 0;
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .user-portal-layout .pm-grid-2,
+  .user-portal-layout .rn-form-row,
+  .user-portal-layout .gc-receipt-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .user-portal-layout .uh-actions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .user-portal-layout .uh-metrics-grid,
+  .user-portal-layout .gc-kpi-grid,
+  .user-portal-layout .pf-kpi-grid,
+  .user-portal-layout .fin-hero-highlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .user-portal-layout .uh-metric-card,
+  .user-portal-layout .gc-kpi-card,
+  .user-portal-layout .pf-kpi-card {
+    padding: 12px;
+    min-height: 102px;
+  }
+
+  .user-portal-layout .uh-metric-value {
+    font-size: 18.5px;
+  }
+
+  .user-portal-layout .gc-card-metrics-grid,
+  .user-portal-layout .pf-card-metrics-grid,
+  .user-portal-layout .ua-card-metrics {
+    gap: 10px;
+    padding: 11px 12px;
+  }
+
+  .user-portal-layout .fin-footer-actions {
+    grid-template-columns: 1fr;
+  }
+}

@@ -5,6 +5,7 @@ import { useLanguage } from '../../context/LanguageContext.jsx';
 import { makeRequest, safeJson, resolveMediaUrl } from '../../api/apiClient.js';
 import BrandLogo from '../BrandLogo/BrandLogo.jsx';
 import './DefaultSidebar.css';
+import '../../pages/User/UserResponsive.css';
 import {
   LayoutDashboard, BarChart3, Zap, AlertTriangle,
   MessageSquare, Menu, LogOut, User as UserIcon, X, Loader2, Gavel,
@@ -539,7 +540,7 @@ const DefaultSidebar = () => {
   }
 
   return (
-    <div className="admin-sidebar-layout">
+    <div className={`admin-sidebar-layout ${isAdmin ? 'admin-portal-layout' : 'user-portal-layout'}`}>
       {/* MOBILE BACKDROP */}
       {isMobileMenuOpen && (
         <div
@@ -730,6 +731,36 @@ const DefaultSidebar = () => {
             <Outlet />
           )}
         </div>
+
+        {/* MOBILE APP BOTTOM TAB BAR (USER WEB PANEL <= 768px ONLY) */}
+        {!isAdmin && (
+          <nav className="user-mobile-bottom-nav" aria-label={t('Mobile Navigation')}>
+            {[
+              { id: 'home', to: '/user/home', label: t('Home'), Icon: LayoutDashboard, end: true },
+              { id: 'card', to: '/user/group-card', label: t('Chit Card'), Icon: Landmark },
+              { id: 'auction', to: '/user/auction', label: t('Auction'), Icon: Gavel },
+              { id: 'portfolio', to: '/user/portfolio', label: t('Portfolio'), Icon: BarChart3 },
+              { id: 'profile', to: '/user/profile', label: t('Profile'), Icon: UserIcon },
+            ].map((tab) => {
+              const TabIcon = tab.Icon;
+              return (
+                <NavLink
+                  key={tab.id}
+                  to={tab.to}
+                  end={tab.end}
+                  className={({ isActive }) =>
+                    `user-mobile-tab-item ${isActive ? 'active' : ''}`
+                  }
+                >
+                  <span className="user-mobile-tab-icon">
+                    <TabIcon size={20} strokeWidth={2} />
+                  </span>
+                  <span className="user-mobile-tab-label">{tab.label}</span>
+                </NavLink>
+              );
+            })}
+          </nav>
+        )}
       </main>
     </div>
   );

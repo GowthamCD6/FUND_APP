@@ -1,7 +1,16 @@
 const bcrypt = require('bcryptjs');
 const { passwordEncryptAES } = require('../../utils/decryptAES');
 const db = require('../../config/db');
-const { generateToken, generateRefreshToken, verifyRefreshToken } = require('../../middleware/auth');
+const {
+  generateToken,
+  generateRefreshToken,
+  verifyRefreshToken,
+  createSessionId,
+  hashToken,
+  tokenHashesMatch,
+  JWT_SECRET
+} = require('../../middleware/auth');
+const jwt = require('jsonwebtoken');
 const fs = require('fs');
 const path = require('path');
 const { addUserToGlobalCommunity } = require('../../utils/communityHelper');
@@ -30,20 +39,28 @@ exports.register = async (req, res) => {
     const [result] = await db.promise().query(insertUserSql, [name, phone, hashedPassword]);
     
     const userId = result.insertId;
-    const tokenPayload = { userId, username: name, phone };
+    const sessionId = createSessionId();
+    const tokenPayload = { userId, username: name, phone, role: 'User', sessionId };
     const accessToken = generateToken(tokenPayload);
-    const refreshToken = generateRefreshToken({ userId });
+    const refreshToken = generateRefreshToken({ userId, role: 'User', sessionId });
     
-    const storeTokenSql = 'INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 7 DAY))';
-    await db.promise().query(storeTokenSql, [userId, refreshToken]);
+    const storeTokenSql = 'INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 365 DAY))';
+    await db.promise().query(storeTokenSql, [userId, hashToken(refreshToken)]);
+
+    await db.promise().query(
+      `INSERT INTO user_sessions (session_id, user_id, role, device_id, user_agent, ip_address, refresh_token_hash, expires_at)
+       VALUES (?, ?, 'User', NULL, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 365 DAY))`,
+      [sessionId, userId, req.headers['user-agent'] || null, req.ip || null, hashToken(refreshToken)]
+    );
 
     // Auto-add new user to Global Community chat room
     await addUserToGlobalCommunity(userId, 'Member');
 
+    res.set('X-Session-Id', sessionId);
     return res.status(201).json({
       success: true,
       message: 'User registered successfully',
-      data: { user: { id: userId, username: name, phone }, accessToken, refreshToken }
+      data: { user: { id: userId, username: name, phone, role: 'User' }, accessToken, refreshToken, sessionId }
     });
   } catch (error) {
     console.error('Registration error:', error);
@@ -168,20 +185,37 @@ exports.login = async (req, res) => {
       );
     }
 
-    // Generate JWT tokens
+    // Generate Session ID & JWT tokens
+    const sessionId = createSessionId();
     const tokenPayload = { 
       userId: user.id, 
       username: user.username, 
       phone: user.phone, 
-      role: user.role 
+      role: user.role,
+      sessionId
     };
     
-    const accessToken = generateToken(tokenPayload, '365d');
-    const refreshToken = generateRefreshToken({ userId: user.id });
+    const accessToken = generateToken(tokenPayload);
+    const refreshToken = generateRefreshToken({ userId: user.id, role: user.role, sessionId });
 
     const storeTokenSql = 'INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 365 DAY))';
-    await db.promise().query(storeTokenSql, [user.id, refreshToken]);
+    await db.promise().query(storeTokenSql, [user.id, hashToken(refreshToken)]);
 
+    await db.promise().query(
+      `INSERT INTO user_sessions (session_id, user_id, role, device_id, user_agent, ip_address, refresh_token_hash, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 365 DAY))`,
+      [
+        sessionId,
+        user.id,
+        user.role,
+        deviceId ? String(deviceId).trim() : null,
+        req.headers['user-agent'] ? String(req.headers['user-agent']).slice(0, 500) : null,
+        req.ip || null,
+        hashToken(refreshToken)
+      ]
+    );
+
+    res.set('X-Session-Id', sessionId);
     return res.json({
       success: true,
       message: 'Login successful',
@@ -194,6 +228,7 @@ exports.login = async (req, res) => {
         },
         accessToken,
         refreshToken,
+        sessionId,
       },
     });
   } catch (error) {
@@ -216,31 +251,59 @@ exports.refreshToken = async (req, res) => {
 
     // Verify refresh token
     const decoded = verifyRefreshToken(refreshToken);
-    if (!decoded) {
-      return res.status(403).json({
+    if (!decoded || !decoded.sessionId) {
+      return res.status(401).json({
         success: false,
-        message: 'Invalid refresh token'
+        code: 'SESSION_INVALID',
+        message: 'Invalid refresh token or session'
+      });
+    }
+
+    // Check active server-side session + refresh token store
+    const [sessionRows] = await db.promise().query(
+      `SELECT * FROM user_sessions
+       WHERE session_id = ? AND user_id = ? AND is_revoked = 0 AND expires_at > NOW()
+       LIMIT 1`,
+      [decoded.sessionId, decoded.userId]
+    );
+
+    if (!sessionRows || sessionRows.length === 0) {
+      return res.status(401).json({
+        success: false,
+        code: 'SESSION_INVALID',
+        message: 'Session expired or revoked'
+      });
+    }
+
+    const activeSession = sessionRows[0];
+    if (!tokenHashesMatch(activeSession.refresh_token_hash, hashToken(refreshToken))) {
+      return res.status(401).json({
+        success: false,
+        code: 'SESSION_INVALID',
+        message: 'Refresh token does not match active session'
       });
     }
 
     // Check if refresh token exists in database
     const checkTokenSql = 'SELECT * FROM refresh_tokens WHERE token_hash = ? AND user_id = ? AND expires_at > NOW()';
-    const [results] = await db.promise().query(checkTokenSql, [refreshToken, decoded.userId]);
+    const [results] = await db.promise().query(checkTokenSql, [hashToken(refreshToken), decoded.userId]);
 
     if (!results || results.length === 0) {
-      return res.status(403).json({
+      return res.status(401).json({
         success: false,
+        code: 'SESSION_INVALID',
         message: 'Invalid or expired refresh token'
       });
     }
 
-    // Get user details
-    const getUserSql = 'SELECT * FROM users WHERE id = ?';
+    // Get authoritative user details
+    const getUserSql = 'SELECT * FROM users WHERE id = ? AND deleted_at IS NULL';
     const [userResults] = await db.promise().query(getUserSql, [decoded.userId]);
 
     if (!userResults || userResults.length === 0) {
-      return res.status(500).json({
+      return res.status(401).json({
         success: false,
+        code: 'SESSION_INVALID',
         message: 'User not found'
       });
     }
@@ -248,27 +311,58 @@ exports.refreshToken = async (req, res) => {
     const user = userResults[0];
 
     if (user.is_active === 0) {
+      await db.promise().query(
+        `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'ACCOUNT_BLOCKED' WHERE session_id = ?`,
+        [decoded.sessionId]
+      );
       return res.status(403).json({
         success: false,
+        code: 'ACCOUNT_INACTIVE',
         message: 'Your account has been blocked by an administrator. Please contact the admin.'
       });
     }
 
-    // Generate new access token
+    if (String(activeSession.role || '').toLowerCase() !== String(user.role || '').toLowerCase()) {
+      await db.promise().query(
+        `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'ROLE_MISMATCH' WHERE session_id = ?`,
+        [decoded.sessionId]
+      );
+      return res.status(403).json({
+        success: false,
+        code: 'SESSION_ROLE_MISMATCH',
+        message: 'Session role mismatch. Please log in again.'
+      });
+    }
+
+    await db.promise().query(
+      'UPDATE user_sessions SET last_activity_at = NOW() WHERE session_id = ?',
+      [decoded.sessionId]
+    );
+
+    // Generate new access token bound to the same validated sessionId
     const tokenPayload = {
       userId: user.id,
       username: user.name,
-      email: user.email,
-      fullName: user.full_name,
-      role: user.role
+      phone: user.phone,
+      email: user.mail,
+      role: user.role,
+      sessionId: decoded.sessionId
     };
 
     const accessToken = generateToken(tokenPayload);
 
+    res.set('X-Session-Id', decoded.sessionId);
     res.json({
       success: true,
       data: {
-        accessToken: accessToken
+        accessToken: accessToken,
+        sessionId: decoded.sessionId,
+        user: {
+          id: user.id,
+          username: user.name,
+          phone: user.phone,
+          role: user.role
+        }
       }
     });
 
@@ -290,16 +384,31 @@ exports.refreshToken = async (req, res) => {
 // Logout
 exports.logout = async (req, res) => {
   try {
-    const { refreshToken } = req.body;
+    const { refreshToken, sessionId: bodySessionId } = req.body || {};
+
+    let sessionIdToRevoke = bodySessionId ? String(bodySessionId).trim() : null;
+    const authHeader = req.headers.authorization;
+    const bearerMatch = typeof authHeader === 'string' ? authHeader.match(/^Bearer\s+(\S+)$/i) : null;
+    if (bearerMatch && bearerMatch[1] && JWT_SECRET) {
+      try {
+        const decoded = jwt.verify(bearerMatch[1], JWT_SECRET, { algorithms: ['HS256'] });
+        if (decoded?.sessionId) sessionIdToRevoke = decoded.sessionId;
+      } catch (_) {}
+    }
+
+    if (sessionIdToRevoke) {
+      await db.promise().query(
+        `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'USER_LOGOUT' WHERE session_id = ?`,
+        [sessionIdToRevoke]
+      );
+    }
 
     if (refreshToken) {
-      // Remove refresh token from database
-      const deleteTokenSql = 'DELETE FROM refresh_tokens WHERE token_hash = ?';
-      db.query(deleteTokenSql, [refreshToken], (err) => {
-        if (err) {
-          console.error('Error deleting refresh token:', err);
-        }
-      });
+      await db.promise().query(
+        `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'USER_LOGOUT' WHERE refresh_token_hash = ?`,
+        [hashToken(refreshToken)]
+      );
+      await db.promise().query('DELETE FROM refresh_tokens WHERE token_hash = ?', [hashToken(refreshToken)]);
     }
 
     res.json({
@@ -314,6 +423,23 @@ exports.logout = async (req, res) => {
       message: 'Server error'
     });
   }
+};
+
+// Verify active session & authoritative role
+exports.verifySession = async (req, res) => {
+  return res.json({
+    success: true,
+    data: {
+      authenticated: true,
+      sessionId: req.user.sessionId,
+      user: {
+        id: req.user.id,
+        username: req.user.username,
+        phone: req.user.phone,
+        role: req.user.role,
+      }
+    }
+  });
 };
 
 // Get User Profile
@@ -367,6 +493,7 @@ exports.getProfile = async (req, res) => {
     return res.json({
       success: true,
       data: {
+        sessionId: req.user?.sessionId || null,
         user: {
           id: user.id,
           name: user.name,

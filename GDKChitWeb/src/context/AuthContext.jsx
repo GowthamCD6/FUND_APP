@@ -1,33 +1,36 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { getProfile, getStoredName, getStoredPhone, getStoredRole, getStoredId, login as apiLogin, logout as apiLogout } from '../api/authApi.js';
+import {
+  getProfile,
+  getStoredName,
+  getStoredPhone,
+  getStoredId,
+  getStoredSessionId,
+  login as apiLogin,
+  logout as apiLogout,
+} from '../api/authApi.js';
 import { tokenStore } from '../api/apiClient.js';
 
 const AuthContext = createContext(null);
 
-const isAdminRole = (role) => String(role || '').toLowerCase().includes('admin');
+const isAdminRole = (role) => String(role || '').trim().toLowerCase() === 'admin';
 
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => {
-    const accessToken = tokenStore.getAccessToken();
-    if (accessToken) {
-      return {
-        id: getStoredId() ? Number(getStoredId()) : null,
-        name: getStoredName(),
-        phone: getStoredPhone(),
-        role: getStoredRole(),
-      };
-    }
-    return null;
-  });
+  const [user, setUser] = useState(null);
 
+  // Start in 'loading' when tokens exist so Admin/User shells never render before server verification
   const [status, setStatus] = useState(() => {
     const accessToken = tokenStore.getAccessToken();
-    return accessToken ? 'authed' : 'guest';
+    const sessionId = tokenStore.getSessionId();
+    return accessToken && sessionId ? 'loading' : 'guest';
   });
 
   const loadSession = useCallback(async () => {
     const accessToken = tokenStore.getAccessToken();
-    if (!accessToken) {
+    const sessionId = tokenStore.getSessionId();
+    if (!accessToken || !sessionId) {
+      if (accessToken || sessionId) {
+        tokenStore.clearTokens();
+      }
       setStatus('guest');
       setUser(null);
       return;
@@ -35,15 +38,32 @@ export const AuthProvider = ({ children }) => {
 
     try {
       const profile = await getProfile();
-      const role = getStoredRole();
+      const verifiedRole = profile?.role || '';
+      const verifiedSessionId = profile?.sessionId || sessionId;
+
+      if (!verifiedRole || !verifiedSessionId) {
+        tokenStore.clearTokens();
+        setStatus('guest');
+        setUser(null);
+        return;
+      }
+
+      // Synchronize local display metadata strictly from server-verified profile
+      localStorage.setItem('userRole', verifiedRole);
+      if (profile?.username) localStorage.setItem('userName', profile.username);
+      if (profile?.phone) localStorage.setItem('userPhone', profile.phone);
+      if (profile?.id) localStorage.setItem('userId', String(profile.id));
+
       setUser({
         id: profile?.id || (getStoredId() ? Number(getStoredId()) : null),
         name: profile?.username || getStoredName(),
-        phone: getStoredPhone(),
-        role,
+        phone: profile?.phone || getStoredPhone(),
+        role: verifiedRole,
+        sessionId: verifiedSessionId,
       });
       setStatus('authed');
-    } catch (error) {
+    } catch {
+      tokenStore.clearTokens();
       setStatus('guest');
       setUser(null);
     }
@@ -53,16 +73,41 @@ export const AuthProvider = ({ children }) => {
     loadSession();
   }, [loadSession]);
 
+  // Listen for session invalidation or cross-tab localStorage tampering/logout
+  useEffect(() => {
+    const handleInvalidated = () => {
+      setUser(null);
+      setStatus('guest');
+    };
+
+    const handleStorage = (e) => {
+      if (['accessToken', 'refreshToken', 'sessionId', 'userRole', 'userId'].includes(e.key)) {
+        loadSession();
+      }
+    };
+
+    window.addEventListener('dk-auth-invalidated', handleInvalidated);
+    window.addEventListener('storage', handleStorage);
+    return () => {
+      window.removeEventListener('dk-auth-invalidated', handleInvalidated);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [loadSession]);
+
   const login = async (phone, password) => {
     const apiUser = await apiLogin(phone, password);
-    const role = getStoredRole();
-    setUser({
+    const verifiedRole = apiUser?.role || '';
+    const verifiedSessionId = apiUser?.sessionId || getStoredSessionId();
+    const loggedInUser = {
       id: apiUser?.id || (getStoredId() ? Number(getStoredId()) : null),
       name: apiUser?.username || getStoredName(),
       phone: apiUser?.phone || getStoredPhone(),
-      role,
-    });
+      role: verifiedRole,
+      sessionId: verifiedSessionId,
+    };
+    setUser(loggedInUser);
     setStatus('authed');
+    return loggedInUser;
   };
 
   const logout = async () => {

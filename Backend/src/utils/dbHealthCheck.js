@@ -108,6 +108,28 @@ async function checkAndInitializeDatabase() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 
+    // Ensure user_sessions table exists for strict Session ID tracking
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS user_sessions (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        session_id VARCHAR(128) NOT NULL UNIQUE,
+        user_id BIGINT UNSIGNED NOT NULL,
+        role VARCHAR(32) NOT NULL DEFAULT 'User',
+        device_id VARCHAR(255) NULL,
+        user_agent VARCHAR(512) NULL,
+        ip_address VARCHAR(64) NULL,
+        refresh_token_hash VARCHAR(128) NULL,
+        is_revoked TINYINT(1) NOT NULL DEFAULT 0,
+        revoked_reason VARCHAR(255) NULL,
+        last_activity_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        expires_at DATETIME NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_user_sessions_active (user_id, is_revoked, expires_at),
+        INDEX idx_user_sessions_sid (session_id, is_revoked),
+        CONSTRAINT fk_user_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
     // Check for required tables
     const [tables] = await connection.query(
       `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ?`,
@@ -133,6 +155,7 @@ async function checkAndInitializeDatabase() {
       'otp_requests',
       'system_settings',
       'device_revocation_logs',
+      'user_sessions',
     ];
 
     const existingTables = new Set(tables.map(t => t.TABLE_NAME));

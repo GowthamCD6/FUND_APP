@@ -83,13 +83,23 @@ wss.on('connection', (ws, req) => {
 
       const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
       const finalUserId = Number(decoded && (decoded.userId || decoded.id));
-      if (!Number.isSafeInteger(finalUserId) || finalUserId <= 0) {
+      const sessionId = typeof decoded?.sessionId === 'string' ? decoded.sessionId.trim() : '';
+      if (!Number.isSafeInteger(finalUserId) || finalUserId <= 0 || !sessionId || sessionId.length < 16) {
         throw new Error('Invalid credentials');
       }
 
       const [users] = await db.promise().query(
-        'SELECT id, name, role FROM users WHERE id = ? AND is_active = 1 AND deleted_at IS NULL LIMIT 1',
-        [finalUserId]
+        `SELECT u.id, u.name, u.role
+         FROM user_sessions s
+         INNER JOIN users u ON u.id = s.user_id
+         WHERE s.session_id = ?
+           AND s.user_id = ?
+           AND s.is_revoked = 0
+           AND s.expires_at > NOW()
+           AND u.is_active = 1
+           AND u.deleted_at IS NULL
+         LIMIT 1`,
+        [sessionId, finalUserId]
       );
       if (users.length === 0) {
         throw new Error('Invalid credentials');
@@ -328,27 +338,65 @@ wss.on('connection', (ws, req) => {
 // Chat WebSocket Connection Handler
 const chatClients = new Map(); // Store chat clients
 
-chatWss.on('connection', (ws, req) => {
+chatWss.on('connection', async (ws, req) => {
+  const earlyQueue = [];
+  let closedEarly = false;
+  const onEarlyMessage = (msg) => { if (earlyQueue.length < 25) earlyQueue.push(msg); };
+  const onEarlyClose = () => { closedEarly = true; };
+  ws.on('message', onEarlyMessage);
+  ws.on('close', onEarlyClose);
+
   try {
     const url = new URL(req.url, `http://${req.headers.host}`);
     const token = url.searchParams.get('token');
-    const userId = url.searchParams.get('userId');
-    const userType = url.searchParams.get('userType') || 'User'; // Admin or User
 
-    if (!token || !userId) {
+    if (!token || !process.env.JWT_SECRET) {
       ws.close(1008, 'Missing authentication');
       return;
     }
 
-    // Verify JWT token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    // Verify JWT token & server-side session
+    const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+    const tokenUserId = Number(decoded && (decoded.userId || decoded.id));
+    const sessionId = typeof decoded?.sessionId === 'string' ? decoded.sessionId.trim() : '';
+    if (!Number.isSafeInteger(tokenUserId) || tokenUserId <= 0 || !sessionId || sessionId.length < 16) {
+      ws.close(1008, 'Invalid session');
+      return;
+    }
+
+    const [sessionUsers] = await db.promise().query(
+      `SELECT u.id, u.name, u.role
+       FROM user_sessions s
+       INNER JOIN users u ON u.id = s.user_id
+       WHERE s.session_id = ?
+         AND s.user_id = ?
+         AND s.is_revoked = 0
+         AND s.expires_at > NOW()
+         AND u.is_active = 1
+         AND u.deleted_at IS NULL
+       LIMIT 1`,
+      [sessionId, tokenUserId]
+    );
+
+    if (!sessionUsers || sessionUsers.length === 0 || closedEarly || ws.readyState !== WebSocket.OPEN) {
+      try { ws.close(1008, 'Session expired or revoked'); } catch (_) {}
+      return;
+    }
+
+    const activeUser = sessionUsers[0];
+    const userId = String(activeUser.id);
+    const userType = String(activeUser.role || '').trim().toLowerCase() === 'admin' ? 'Admin' : 'User';
+
+    ws.off('message', onEarlyMessage);
+    ws.off('close', onEarlyClose);
     
     // Store chat client session
-    const clientId = `${userId}-${Date.now()}`;
+    const clientId = `${userId}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
     chatClients.set(clientId, {
       ws,
       userId: Number(userId),
       userType,
+      sessionId,
       rooms: new Set() // Store active rooms they are looking at
     });
     realtimeBroadcastService.registerChatClient(clientId, chatClients.get(clientId));
@@ -394,7 +442,7 @@ chatWss.on('connection', (ws, req) => {
       })();
     } catch (presErr) { console.error('Error setting user online:', presErr); }
 
-    ws.on('message', async (message) => {
+    const handleChatMessage = async (message) => {
       try {
         const payload = JSON.parse(message);
         
@@ -682,7 +730,11 @@ chatWss.on('connection', (ws, req) => {
       } catch (err) {
         console.error('Error handling chat WS message', err);
       }
-    });
+    };
+    ws.on('message', handleChatMessage);
+    for (const queued of earlyQueue) {
+      handleChatMessage(queued);
+    }
 
     ws.on('close', async () => {
       chatClients.delete(clientId);

@@ -285,7 +285,7 @@ const UserHome = () => {
 
   // Compute metrics
   const totalPaid = portfolio.reduce(
-    (acc, g) => acc + (Number(g.totalPaid) || Number(g.groupCollectedAmount) || 0),
+    (acc, g) => acc + (Number(g.totalPaid) || 0),
     0
   );
   const activeCount = portfolio.filter((g) => g.paymentStatus !== 'completed').length;

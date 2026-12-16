@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import './Login.css';
 import BrandLogo from '../../components/BrandLogo/BrandLogo.jsx';
@@ -12,12 +12,18 @@ import {
 
 const Login = () => {
   const navigate = useNavigate();
-  const { login, isAdminRole } = useAuth();
+  const { login, status, user, isAdminRole } = useAuth();
   const [formState, setFormState] = useState({ phone: '', password: '' });
   const [error, setError] = useState('');
   const [errorType, setErrorType] = useState('error'); // 'warning' | 'error'
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    if (status === 'authed' && user?.sessionId) {
+      navigate(isAdminRole(user?.role) ? '/admin/dashboard' : '/user/home', { replace: true });
+    }
+  }, [status, user, isAdminRole, navigate]);
 
   const handleChange = (event) => {
     setFormState((prev) => ({ ...prev, [event.target.name]: event.target.value }));
@@ -29,12 +35,11 @@ const Login = () => {
     setErrorType('error');
     setLoading(true);
     try {
-      const apiUser = await login(formState.phone.trim(), formState.password);
-      const role = localStorage.getItem('userRole') || apiUser?.role;
-      if (isAdminRole(role)) {
-        navigate('/admin/dashboard');
+      const authedUser = await login(formState.phone.trim(), formState.password);
+      if (isAdminRole(authedUser?.role)) {
+        navigate('/admin/dashboard', { replace: true });
       } else {
-        navigate('/user/home');
+        navigate('/user/home', { replace: true });
       }
     } catch (err) {
       if (err?.code === 'DEVICE_BOUND_MISMATCH') {
