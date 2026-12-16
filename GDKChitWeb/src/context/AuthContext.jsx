@@ -20,15 +20,14 @@ export const AuthProvider = ({ children }) => {
   // Start in 'loading' when tokens exist so Admin/User shells never render before server verification
   const [status, setStatus] = useState(() => {
     const accessToken = tokenStore.getAccessToken();
-    const sessionId = tokenStore.getSessionId();
-    return accessToken && sessionId ? 'loading' : 'guest';
+    return accessToken ? 'loading' : 'guest';
   });
 
   const loadSession = useCallback(async () => {
     const accessToken = tokenStore.getAccessToken();
     const sessionId = tokenStore.getSessionId();
-    if (!accessToken || !sessionId) {
-      if (accessToken || sessionId) {
+    if (!accessToken) {
+      if (sessionId) {
         tokenStore.clearTokens();
       }
       setStatus('guest');
@@ -39,13 +38,17 @@ export const AuthProvider = ({ children }) => {
     try {
       const profile = await getProfile();
       const verifiedRole = profile?.role || '';
-      const verifiedSessionId = profile?.sessionId || sessionId;
+      const verifiedSessionId = profile?.sessionId || sessionId || '';
 
-      if (!verifiedRole || !verifiedSessionId) {
+      if (!verifiedRole) {
         tokenStore.clearTokens();
         setStatus('guest');
         setUser(null);
         return;
+      }
+
+      if (verifiedSessionId && verifiedSessionId !== sessionId) {
+        localStorage.setItem('sessionId', verifiedSessionId);
       }
 
       // Synchronize local display metadata strictly from server-verified profile
@@ -70,7 +73,10 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   useEffect(() => {
-    loadSession();
+    const timer = setTimeout(() => {
+      void loadSession();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [loadSession]);
 
   // Listen for session invalidation or cross-tab localStorage tampering/logout
@@ -121,6 +127,7 @@ export const AuthProvider = ({ children }) => {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider');

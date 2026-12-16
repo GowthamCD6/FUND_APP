@@ -15,6 +15,31 @@ const fs = require('fs');
 const path = require('path');
 const { addUserToGlobalCommunity } = require('../../utils/communityHelper');
 const cloudinaryService = require('../../services/cloudinaryService');
+const { ensureUserSessionsTable } = require('../../utils/dbHealthCheck');
+
+const insertUserSession = async ({ sessionId, userId, role, deviceId, req, refreshTokenHash }) => {
+  const params = [
+    sessionId,
+    userId,
+    role || 'User',
+    deviceId ? String(deviceId).trim().slice(0, 255) : null,
+    req.headers['user-agent'] ? String(req.headers['user-agent']).slice(0, 500) : null,
+    req.ip ? String(req.ip).slice(0, 64) : null,
+    refreshTokenHash
+  ];
+  const sql = `INSERT INTO user_sessions (session_id, user_id, role, device_id, user_agent, ip_address, refresh_token_hash, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 365 DAY))`;
+  try {
+    await db.promise().query(sql, params);
+  } catch (err) {
+    if (err && err.code === 'ER_NO_SUCH_TABLE') {
+      await ensureUserSessionsTable(db.promise());
+      await db.promise().query(sql, params);
+      return;
+    }
+    throw err;
+  }
+};
 
 // User Registration
 exports.register = async (req, res) => {
@@ -47,11 +72,14 @@ exports.register = async (req, res) => {
     const storeTokenSql = 'INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 365 DAY))';
     await db.promise().query(storeTokenSql, [userId, hashToken(refreshToken)]);
 
-    await db.promise().query(
-      `INSERT INTO user_sessions (session_id, user_id, role, device_id, user_agent, ip_address, refresh_token_hash, expires_at)
-       VALUES (?, ?, 'User', NULL, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 365 DAY))`,
-      [sessionId, userId, req.headers['user-agent'] || null, req.ip || null, hashToken(refreshToken)]
-    );
+    await insertUserSession({
+      sessionId,
+      userId,
+      role: 'User',
+      deviceId: null,
+      req,
+      refreshTokenHash: hashToken(refreshToken)
+    });
 
     // Auto-add new user to Global Community chat room
     await addUserToGlobalCommunity(userId, 'Member');
@@ -72,8 +100,9 @@ exports.register = async (req, res) => {
 exports.login = async (req, res) => {
   try {
     const { phone, password, deviceId, deviceName, devicePlatform, deviceModel } = req.body;
+    const cleanPhone = typeof phone === 'string' ? phone.trim() : '';
 
-    if (!phone || !password) {
+    if (!cleanPhone || !password) {
       return res.status(400).json({ success: false, message: 'Phone and password are required' });
     }
 
@@ -83,7 +112,7 @@ exports.login = async (req, res) => {
       FROM users 
       WHERE phone = ? AND deleted_at IS NULL
     `;
-    const [results] = await db.promise().query(findUserSql, [phone]);
+    const [results] = await db.promise().query(findUserSql, [cleanPhone]);
 
     if (results.length === 0) {
       return res.status(401).json({ success: false, message: 'Invalid phone or password' });
@@ -201,19 +230,14 @@ exports.login = async (req, res) => {
     const storeTokenSql = 'INSERT INTO refresh_tokens (user_id, token_hash, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 365 DAY))';
     await db.promise().query(storeTokenSql, [user.id, hashToken(refreshToken)]);
 
-    await db.promise().query(
-      `INSERT INTO user_sessions (session_id, user_id, role, device_id, user_agent, ip_address, refresh_token_hash, expires_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL 365 DAY))`,
-      [
-        sessionId,
-        user.id,
-        user.role,
-        deviceId ? String(deviceId).trim() : null,
-        req.headers['user-agent'] ? String(req.headers['user-agent']).slice(0, 500) : null,
-        req.ip || null,
-        hashToken(refreshToken)
-      ]
-    );
+    await insertUserSession({
+      sessionId,
+      userId: user.id,
+      role: user.role,
+      deviceId,
+      req,
+      refreshTokenHash: hashToken(refreshToken)
+    });
 
     res.set('X-Session-Id', sessionId);
     return res.json({
@@ -400,14 +424,14 @@ exports.logout = async (req, res) => {
       await db.promise().query(
         `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'USER_LOGOUT' WHERE session_id = ?`,
         [sessionIdToRevoke]
-      );
+      ).catch(() => {});
     }
 
     if (refreshToken) {
       await db.promise().query(
         `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'USER_LOGOUT' WHERE refresh_token_hash = ?`,
         [hashToken(refreshToken)]
-      );
+      ).catch(() => {});
       await db.promise().query('DELETE FROM refresh_tokens WHERE token_hash = ?', [hashToken(refreshToken)]);
     }
 

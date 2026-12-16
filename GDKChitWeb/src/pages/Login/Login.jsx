@@ -20,7 +20,7 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    if (status === 'authed' && user?.sessionId) {
+    if (status === 'authed' && user?.role) {
       navigate(isAdminRole(user?.role) ? '/admin/dashboard' : '/user/home', { replace: true });
     }
   }, [status, user, isAdminRole, navigate]);

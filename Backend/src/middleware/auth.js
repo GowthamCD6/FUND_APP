@@ -4,10 +4,20 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const db = require('../config/db');
 
 const createSessionId = () => crypto.randomBytes(24).toString('hex');
-const hasStrongJwtSecret = () => typeof JWT_SECRET === 'string' && Buffer.byteLength(JWT_SECRET, 'utf8') >= 32;
+let warnedShortJwtSecret = false;
+const hasConfiguredJwtSecret = () => {
+  if (typeof JWT_SECRET !== 'string' || JWT_SECRET.trim().length === 0) {
+    return false;
+  }
+  if (!warnedShortJwtSecret && Buffer.byteLength(JWT_SECRET, 'utf8') < 32) {
+    warnedShortJwtSecret = true;
+    console.warn('⚠️ Security Notice: JWT_SECRET is shorter than 32 bytes. Consider rotating to a 32+ byte secret.');
+  }
+  return true;
+};
 const requireJwtSecret = () => {
-  if (!hasStrongJwtSecret()) {
-    throw new Error('JWT_SECRET must be configured with at least 32 bytes.');
+  if (!hasConfiguredJwtSecret()) {
+    throw new Error('JWT_SECRET must be configured.');
   }
 };
 const hashToken = (token) => {
@@ -50,7 +60,7 @@ const authenticateToken = (req, res, next) => {
     });
   }
 
-  if (!hasStrongJwtSecret()) {
+  if (!hasConfiguredJwtSecret()) {
     return res.status(503).json({
       success: false,
       message: 'Authentication is temporarily unavailable.'
@@ -103,8 +113,7 @@ const authenticateToken = (req, res, next) => {
     }
 
     try {
-      const [rows] = await db.promise().query(
-        `SELECT u.id, u.name, u.phone, u.role, u.is_active,
+      const sessionQuery = `SELECT u.id, u.name, u.phone, u.role, u.is_active,
                 s.session_id, s.role AS session_role, s.is_revoked, s.expires_at
          FROM user_sessions s
          INNER JOIN users u ON u.id = s.user_id
@@ -113,9 +122,19 @@ const authenticateToken = (req, res, next) => {
            AND s.is_revoked = 0
            AND s.expires_at > NOW()
            AND u.deleted_at IS NULL
-         LIMIT 1`,
-        [sessionId, userId]
-      );
+         LIMIT 1`;
+      let rows;
+      try {
+        [rows] = await db.promise().query(sessionQuery, [sessionId, userId]);
+      } catch (qErr) {
+        if (qErr && qErr.code === 'ER_NO_SUCH_TABLE') {
+          const { ensureUserSessionsTable } = require('../utils/dbHealthCheck');
+          await ensureUserSessionsTable(db.promise());
+          [rows] = await db.promise().query(sessionQuery, [sessionId, userId]);
+        } else {
+          throw qErr;
+        }
+      }
 
       if (rows.length === 0) {
         return res.status(401).json({
@@ -202,7 +221,7 @@ const authenticateOptional = (req, res, next) => {
     return next();
   }
 
-  if (!hasStrongJwtSecret()) {
+  if (!hasConfiguredJwtSecret()) {
     req.user = null;
     return next();
   }
@@ -235,7 +254,7 @@ const generateRefreshToken = (payload) => {
 
 const verifyRefreshToken = (token) => {
   try {
-    if (!hasStrongJwtSecret() || typeof token !== 'string' || token.length === 0) {
+    if (!hasConfiguredJwtSecret() || typeof token !== 'string' || token.length === 0) {
       return null;
     }
     const decoded = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] });

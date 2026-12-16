@@ -236,7 +236,12 @@ const login = async (phone, password) => {
     throw error;
   }
 
-  tokenStore.setTokens(data.data.accessToken, data.data.refreshToken, data.data.sessionId);
+  const serverSessionId = data?.data?.sessionId || response.headers?.get('x-session-id') || '';
+  if (!serverSessionId) {
+    localStorage.removeItem('sessionId');
+  }
+
+  tokenStore.setTokens(data.data.accessToken, data.data.refreshToken, serverSessionId || undefined);
   localStorage.setItem('userRole', data.data.user?.role || '');
   localStorage.setItem('userName', data.data.user?.username || '');
   localStorage.setItem('userPhone', data.data.user?.phone || '');
@@ -244,7 +249,7 @@ const login = async (phone, password) => {
 
   return {
     ...data.data.user,
-    sessionId: data.data.sessionId || tokenStore.getSessionId() || '',
+    sessionId: serverSessionId || tokenStore.getSessionId() || '',
   };
 };
 

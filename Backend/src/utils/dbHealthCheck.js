@@ -16,6 +16,80 @@ const DB_CONFIG = {
 };
 
 /**
+ * Ensure user_sessions table exists with a column type matching users.id
+ * and gracefully fall back if an external DB rejects the FK constraint.
+ */
+async function ensureUserSessionsTable(queryable) {
+  let executor = queryable;
+  let shouldClose = false;
+
+  if (!executor) {
+    executor = await mysql.createConnection({
+      host: DB_CONFIG.host,
+      user: DB_CONFIG.user,
+      password: DB_CONFIG.password,
+      database: DB_CONFIG.database,
+      port: DB_CONFIG.port,
+      ssl: DB_CONFIG.host && DB_CONFIG.host.includes('tidbcloud.com') ? {
+        minVersion: 'TLSv1.2',
+        rejectUnauthorized: true
+      } : undefined,
+    });
+    shouldClose = true;
+  }
+
+  try {
+    let userIdColType = 'BIGINT UNSIGNED';
+    try {
+      const [colRows] = await executor.query(
+        `SELECT COLUMN_TYPE FROM INFORMATION_SCHEMA.COLUMNS
+         WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'users' AND COLUMN_NAME = 'id'
+         LIMIT 1`,
+        [DB_CONFIG.database]
+      );
+      if (colRows && colRows.length > 0 && colRows[0].COLUMN_TYPE) {
+        userIdColType = colRows[0].COLUMN_TYPE;
+      }
+    } catch (_) {
+      // Fallback to BIGINT UNSIGNED
+    }
+
+    const buildCreateSql = (includeFk) => `
+      CREATE TABLE IF NOT EXISTS user_sessions (
+        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        session_id VARCHAR(128) NOT NULL UNIQUE,
+        user_id ${userIdColType} NOT NULL,
+        role VARCHAR(32) NOT NULL DEFAULT 'User',
+        device_id VARCHAR(255) NULL,
+        user_agent VARCHAR(512) NULL,
+        ip_address VARCHAR(64) NULL,
+        refresh_token_hash VARCHAR(128) NULL,
+        is_revoked TINYINT(1) NOT NULL DEFAULT 0,
+        revoked_reason VARCHAR(255) NULL,
+        last_activity_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        expires_at DATETIME NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        INDEX idx_user_sessions_active (user_id, is_revoked, expires_at),
+        INDEX idx_user_sessions_sid (session_id, is_revoked)${
+          includeFk ? ',\n        CONSTRAINT fk_user_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE' : ''
+        }
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `;
+
+    try {
+      await executor.query(buildCreateSql(true));
+    } catch (fkErr) {
+      console.warn('⚠️ Creating user_sessions without FK constraint due to schema compatibility:', fkErr.code || fkErr.message);
+      await executor.query(buildCreateSql(false));
+    }
+  } finally {
+    if (shouldClose && executor && typeof executor.end === 'function') {
+      await executor.end().catch(() => {});
+    }
+  }
+}
+
+/**
  * Check if database exists and has all required tables
  */
 async function checkAndInitializeDatabase() {
@@ -109,26 +183,7 @@ async function checkAndInitializeDatabase() {
     `);
 
     // Ensure user_sessions table exists for strict Session ID tracking
-    await connection.query(`
-      CREATE TABLE IF NOT EXISTS user_sessions (
-        id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-        session_id VARCHAR(128) NOT NULL UNIQUE,
-        user_id BIGINT UNSIGNED NOT NULL,
-        role VARCHAR(32) NOT NULL DEFAULT 'User',
-        device_id VARCHAR(255) NULL,
-        user_agent VARCHAR(512) NULL,
-        ip_address VARCHAR(64) NULL,
-        refresh_token_hash VARCHAR(128) NULL,
-        is_revoked TINYINT(1) NOT NULL DEFAULT 0,
-        revoked_reason VARCHAR(255) NULL,
-        last_activity_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        expires_at DATETIME NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        INDEX idx_user_sessions_active (user_id, is_revoked, expires_at),
-        INDEX idx_user_sessions_sid (session_id, is_revoked),
-        CONSTRAINT fk_user_sessions_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-    `);
+    await ensureUserSessionsTable(connection);
 
     // Check for required tables
     const [tables] = await connection.query(
@@ -332,4 +387,5 @@ async function checkAndInitializeDatabase() {
   }
 }
 
+checkAndInitializeDatabase.ensureUserSessionsTable = ensureUserSessionsTable;
 module.exports = checkAndInitializeDatabase;

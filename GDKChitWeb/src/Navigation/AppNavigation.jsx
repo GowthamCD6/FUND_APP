@@ -70,7 +70,7 @@ const LoadingScreen = () => (
 const AdminRoute = ({ children }) => {
   const { status, user, isAdminRole } = useAuth();
   if (status === 'loading') return <LoadingScreen />;
-  if (status !== 'authed' || !user?.sessionId) return <Navigate to="/login" replace />;
+  if (status !== 'authed' || !user) return <Navigate to="/login" replace />;
   if (!isAdminRole(user?.role)) return <Navigate to="/unauthorized" replace />;
   return children;
 };
@@ -79,7 +79,7 @@ const AdminRoute = ({ children }) => {
 const UserRoute = ({ children }) => {
   const { status, user } = useAuth();
   if (status === 'loading') return <LoadingScreen />;
-  if (status !== 'authed' || !user?.sessionId) return <Navigate to="/login" replace />;
+  if (status !== 'authed' || !user) return <Navigate to="/login" replace />;
   return children;
 };
 

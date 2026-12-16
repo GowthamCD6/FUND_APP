@@ -18,7 +18,9 @@ app.use(
 );
 
 // 2. CORS configuration
-app.use(cors());
+app.use(cors({
+  exposedHeaders: ['X-Session-Id'],
+}));
 
 // 3. Request parsing with body size limits
 app.use(express.json({ limit: '10mb' }));
