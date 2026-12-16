@@ -992,13 +992,13 @@
 
 @media (max-width: 480px) {
   .admin-page-heading {
-    font-size: 13px;
+    font-size: 12.5px;
     max-width: 100%;
     letter-spacing: -0.025em;
   }
 
   .admin-page-heading.subpage {
-    font-size: 12.5px;
+    font-size: 12px;
   }
 
   .admin-topbar {

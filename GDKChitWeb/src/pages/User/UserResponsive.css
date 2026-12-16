@@ -862,12 +862,146 @@
 
   /* ── Live Auction (ua-*) ── */
   .user-portal-layout .ua-container {
-    gap: 14px;
+    gap: 10px;
+  }
+
+  .user-portal-layout .ua-toolbar-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 7px;
+  }
+
+  .user-portal-layout .ua-filter-pills {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 9px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none;
+  }
+
+  .user-portal-layout .ua-filter-pills::-webkit-scrollbar {
+    width: 0 !important;
+    height: 0 !important;
+    display: none !important;
+  }
+
+  .user-portal-layout .ua-filter-pill {
+    flex: 1;
+    text-align: center;
+    padding: 5px 4px;
+    font-size: 11px;
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .user-portal-layout .ua-toolbar-actions {
+    width: 100%;
+    min-width: 0;
+    gap: 6px;
+    justify-content: space-between;
+  }
+
+  .user-portal-layout .ua-search-wrap {
+    max-width: none;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .user-portal-layout .ua-search-input {
+    height: 36px;
+    padding: 0 28px 0 30px;
+    border-radius: 9px;
+  }
+
+  .user-portal-layout .ua-search-input::placeholder {
+    font-size: 12px;
+  }
+
+  .user-portal-layout .ua-refresh-btn {
+    height: 36px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    flex-shrink: 0;
+    border-radius: 9px;
+  }
+
+  .user-portal-layout .ua-schemes-grid,
+  .user-portal-layout .ua-skeleton-list {
+    gap: 11px;
   }
 
   .user-portal-layout .ua-scheme-card {
-    padding: 15px 14px;
-    border-radius: 15px;
+    padding: 14px 13px;
+    border-radius: 14px;
+    gap: 11px;
+  }
+
+  .user-portal-layout .ua-card-header {
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  .user-portal-layout .ua-card-header-left {
+    gap: 6px;
+    flex: 1;
+  }
+
+  .user-portal-layout .ua-card-title {
+    font-size: 15.5px;
+  }
+
+  .user-portal-layout .ua-card-badges-row {
+    gap: 5px;
+  }
+
+  .user-portal-layout .ua-status-pill,
+  .user-portal-layout .ua-cycle-pill {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 10.5px;
+  }
+
+  .user-portal-layout .ua-card-arrow-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .user-portal-layout .ua-metrics-box {
+    padding: 10px 11px;
+    gap: 9px 10px;
+    border-radius: 10px;
+  }
+
+  .user-portal-layout .ua-metric-lbl {
+    font-size: 9.5px;
+    letter-spacing: 0.02em;
+    white-space: normal;
+  }
+
+  .user-portal-layout .ua-metric-val {
+    font-size: 13.5px;
+  }
+
+  .user-portal-layout .ua-progress-header {
+    font-size: 11.5px;
+  }
+
+  .user-portal-layout .ua-card-footer {
+    padding-top: 10px;
+    gap: 6px;
+  }
+
+  .user-portal-layout .ua-due-info,
+  .user-portal-layout .ua-enter-cta {
+    font-size: 11.5px;
   }
 
   .user-portal-layout .ua-card-metrics,
