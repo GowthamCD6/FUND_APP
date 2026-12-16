@@ -18,6 +18,7 @@ class AuctionWebSocketService {
     this._token = null;
     this._userId = null;
     this._userType = null;
+    this._authenticated = false;
   }
 
   /**
@@ -31,42 +32,47 @@ class AuctionWebSocketService {
 
     return new Promise((resolve, reject) => {
       try {
-        if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+        if (this.ws && this.ws.readyState === WebSocket.OPEN && this._authenticated) {
           resolve();
           return;
         }
 
-        if (this.ws && this.ws.readyState === WebSocket.CONNECTING) {
-          const checkOpen = setInterval(() => {
-            if (this.ws?.readyState === WebSocket.OPEN) {
-              clearInterval(checkOpen);
+        if (this.ws && (this.ws.readyState === WebSocket.CONNECTING || this.ws.readyState === WebSocket.OPEN)) {
+          const existingSocket = this.ws;
+          const checkAuthenticated = setInterval(() => {
+            if (this.ws !== existingSocket || existingSocket.readyState > WebSocket.OPEN) {
+              clearInterval(checkAuthenticated);
+              reject(new Error('WebSocket connection closed before authentication'));
+            } else if (this._authenticated) {
+              clearInterval(checkAuthenticated);
               resolve();
-            } else if (!this.ws || this.ws.readyState > WebSocket.OPEN) {
-              clearInterval(checkOpen);
             }
           }, 100);
           return;
         }
 
-        const wsUrl = `${this.url}?token=${encodeURIComponent(token)}&userId=${encodeURIComponent(userId)}&userType=${encodeURIComponent(this._userType)}`;
-        this.ws = new WebSocket(wsUrl);
+        this._authenticated = false;
+        this.ws = new WebSocket(this.url);
         let settled = false;
 
         this.ws.onopen = () => {
           console.log(`✅ [Web] WebSocket connected for auction (${this._userType})`);
-          this.reconnectAttempts = 0;
-          this.startHeartbeat();
-          this.emitEvent('connected', {});
-          if (!settled) {
-            settled = true;
-            resolve();
-          }
+          this.ws.send(JSON.stringify({ type: 'auth', data: { token } }));
         };
 
         this.ws.onmessage = (event) => {
           try {
             const message = JSON.parse(event.data);
             if (message.type === 'pong') return;
+            if (message.type === 'connected') {
+              this._authenticated = true;
+              this.reconnectAttempts = 0;
+              this.startHeartbeat();
+              if (!settled) {
+                settled = true;
+                resolve();
+              }
+            }
             this.emitEvent(message.type, message.data);
           } catch (error) {
             console.error('Error parsing WebSocket message:', error);
@@ -84,6 +90,11 @@ class AuctionWebSocketService {
 
         this.ws.onclose = (event) => {
           console.log('🔌 [Web] WebSocket disconnected:', event.code, event.reason);
+          if (!settled) {
+            settled = true;
+            reject(new Error(event.reason || 'WebSocket connection closed before authentication'));
+          }
+          this._authenticated = false;
           this.stopHeartbeat();
           this.emitEvent('disconnected', { code: event.code });
           if (!this.isManuallyClosed && event.code !== 1008) {
@@ -161,18 +172,14 @@ class AuctionWebSocketService {
    * Place a bid (supports both user and admin calls)
    */
   placeBid(groupId, amount, userIdOrKey = null, userName = null) {
+    const idempotencyKey = typeof userIdOrKey === 'string' && !userName
+      ? userIdOrKey
+      : `${this._userId || 'u'}-${groupId}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
     const payload = {
       groupId,
       amount: Number(amount),
-      timestamp: Date.now(),
+      idempotencyKey,
     };
-    if (typeof userIdOrKey === 'string' && !userName && userIdOrKey.includes('-')) {
-      payload.idempotencyKey = userIdOrKey;
-    } else {
-      payload.userId = userIdOrKey || this._userId;
-      payload.userName = userName;
-      payload.idempotencyKey = `${this._userId || 'u'}-${groupId}-${Date.now()}-${Math.random().toString(36).substring(2, 8)}`;
-    }
     this.send('place_bid', payload);
   }
 
@@ -298,6 +305,7 @@ class AuctionWebSocketService {
    */
   disconnect() {
     this.isManuallyClosed = true;
+    this._authenticated = false;
     this.stopHeartbeat();
     this.reconnectAttempts = this.maxReconnectAttempts;
     if (this.ws) {

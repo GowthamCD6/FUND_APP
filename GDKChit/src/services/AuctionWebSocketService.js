@@ -55,39 +55,17 @@ class AuctionWebSocketService {
     this.cleanupSocket();
 
     return new Promise((resolve, reject) => {
+      let resolved = false;
       try {
         this.setConnectionState(this.reconnectAttempts > 0 ? 'reconnecting' : 'connecting', {
           attempt: this.reconnectAttempts,
         });
 
-        // Pass auth in query parameters for production proxy/server compatibility
-        const wsUrl = `${this.url}?token=${encodeURIComponent(token)}&userId=${encodeURIComponent(userId)}&userType=${encodeURIComponent(userType)}`;
-        this.ws = new WebSocket(wsUrl);
-        let resolved = false;
+        this.ws = new WebSocket(this.url);
 
         this.ws.onopen = () => {
           console.log('✅ [AuctionWS] WebSocket opened for auction');
-          
-          // Send first-frame auth for servers expecting message-based auth
-          try {
-            this.ws.send(JSON.stringify({
-              type: 'auth',
-              data: {
-                token,
-                userId: String(userId),
-                userType: String(userType).toLowerCase(),
-              }
-            }));
-          } catch (_) {}
-
-          this.reconnectAttempts = 0;
-          this.isAuthenticated = true;
-          this.setConnectionState('connected');
-          this.startHeartbeat();
-          if (!resolved) {
-            resolved = true;
-            resolve();
-          }
+          this.ws.send(JSON.stringify({ type: 'auth', data: { token } }));
         };
 
         this.ws.onmessage = (event) => {
@@ -97,8 +75,10 @@ class AuctionWebSocketService {
 
             // Handle server authentication confirmation
             if (message.type === 'connected') {
+              this.reconnectAttempts = 0;
               this.isAuthenticated = true;
               this.setConnectionState('connected');
+              this.startHeartbeat();
               if (!resolved) {
                 resolved = true;
                 resolve();
@@ -123,6 +103,10 @@ class AuctionWebSocketService {
 
         this.ws.onclose = (event) => {
           console.log(`🔌 [AuctionWS] WebSocket closed (code: ${event?.code || 1000}, reason: ${event?.reason || ''})`);
+          if (!resolved) {
+            resolved = true;
+            reject(new Error(event?.reason || 'WebSocket connection closed before authentication'));
+          }
           this.stopHeartbeat();
           this.isAuthenticated = false;
           this.setConnectionState('disconnected', { code: event?.code });

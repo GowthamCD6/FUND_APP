@@ -434,6 +434,13 @@ cd "D:\DEVELOPMENT PROJECT\personal project\FUND-APP\GDKChit\android"
          │<─── auction_ended { winner, summary } ─────────────┤ (Calculates dividend pool, per-member dividend)
 ```
 
+### Production transport, access and bid integrity
+- The auction socket shares the backend's application port at `/api/auction`; expose it only through the hosting provider's TLS reverse proxy. Keep the backend port private to the proxy/private network and forward WebSocket upgrade headers plus `X-Forwarded-Proto: https`.
+- Set `NODE_ENV=production` and `AUCTION_WS_ALLOWED_ORIGINS` to a comma-separated list of the exact browser app origins. Production rejects non-TLS auction upgrades and rejects browser origins not on this list. Native clients that do not send an `Origin` header are still authenticated by their token.
+- Auction tokens are sent in the first WebSocket frame, never in the URL. The server verifies the token, checks the account is active, reads the user's role and group memberships from the database, and scopes auction broadcasts to group members/admins.
+- Accepted bids are persisted with an HMAC-SHA-256 hash linked to the preceding bid hash. Production requires a dedicated, randomly generated `AUCTION_BID_HASH_SECRET` of at least 32 characters. This provides tamper-evident integrity metadata, not encryption; TLS/WSS protects bid data in transit.
+- Auction runtime state is held in process memory. Run one backend instance for live auctions; horizontal scaling requires shared auction state and distributed bid serialization before enabling multiple instances.
+
 ### 1. Server-Synced Countdown & Anti-Sniping Protection
 - **Server Clock Authority**: Clients never decrement time based purely on local clocks. The backend broadcasts periodic `time_update` frames.
 - **Anti-Sniping Engine**: When any valid bid is accepted with `remainingTime <= 30s`, the backend extends `auction.duration` by 30 seconds and broadcasts `antiSnipingExtended: true` with the new clock value. The mobile UI pulses an interactive purple banner alert: *"+30s Anti-Sniping Extension Activated!"*.

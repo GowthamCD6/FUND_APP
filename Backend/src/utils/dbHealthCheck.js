@@ -91,6 +91,23 @@ async function checkAndInitializeDatabase() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
 
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS group_auction_bids (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        auction_id BIGINT UNSIGNED NOT NULL,
+        user_id BIGINT UNSIGNED NOT NULL,
+        bid_amount DECIMAL(12,2) NOT NULL,
+        idempotency_key VARCHAR(128) NULL,
+        server_timestamp BIGINT UNSIGNED NOT NULL,
+        previous_hash CHAR(64) NULL,
+        bid_hash CHAR(64) NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_group_auction_bid_idempotency (auction_id, idempotency_key),
+        INDEX idx_group_auction_bid_amount (auction_id, bid_amount),
+        INDEX idx_group_auction_bid_user (auction_id, user_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+    `);
+
     // Check for required tables
     const [tables] = await connection.query(
       `SELECT TABLE_NAME FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ?`,
@@ -109,6 +126,7 @@ async function checkAndInitializeDatabase() {
       'payment_transactions',
       'audit_logs',
       'group_auctions',
+      'group_auction_bids',
       'group_auction_participants',
       'user_preferences',
       'app_ratings',
@@ -150,6 +168,23 @@ async function checkAndInitializeDatabase() {
       try {
         await connection.query(q);
       } catch (e) { /* Column may already exist */ }
+    }
+
+    const auctionBidSchemaQueries = [
+      "ALTER TABLE group_auction_bids ADD COLUMN idempotency_key VARCHAR(128) NULL",
+      "ALTER TABLE group_auction_bids ADD COLUMN server_timestamp BIGINT UNSIGNED NOT NULL DEFAULT 0",
+      "ALTER TABLE group_auction_bids ADD COLUMN previous_hash CHAR(64) NULL",
+      "ALTER TABLE group_auction_bids ADD COLUMN bid_hash CHAR(64) NULL",
+      "CREATE UNIQUE INDEX uq_group_auction_bid_idempotency ON group_auction_bids (auction_id, idempotency_key)",
+    ];
+    for (const query of auctionBidSchemaQueries) {
+      try {
+        await connection.query(query);
+      } catch (error) {
+        if (!['ER_DUP_FIELDNAME', 'ER_DUP_KEYNAME'].includes(error.code)) {
+          throw error;
+        }
+      }
     }
 
     await connection.query(`

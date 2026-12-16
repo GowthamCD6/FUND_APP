@@ -1,8 +1,11 @@
 const app = require('./src/app');
 const PORT = process.env.PORT || 5000;
+const HOST = process.env.HOST || '0.0.0.0';
 const http = require('http');
 const WebSocket = require('ws');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
+const auctionBidHashSecret = process.env.AUCTION_BID_HASH_SECRET || process.env.JWT_SECRET;
 const server = http.createServer(app);
 
 const db = require('./src/config/db');
@@ -12,16 +15,36 @@ const fcmPushService = require('./src/services/fcmPushService');
 const realtimeBroadcastService = require('./src/services/realtimeBroadcastService');
 
 // Initialize WebSocket servers
-const wss = new WebSocket.Server({ noServer: true });
+const wss = new WebSocket.Server({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: false });
 const chatWss = new WebSocket.Server({ noServer: true });
+
+const allowedAuctionOrigins = new Set(
+  (process.env.AUCTION_WS_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean)
+);
 
 // Handle WebSocket upgrade routing manually to prevent multi-listener conflicts
 server.on('upgrade', (request, socket, head) => {
   try {
-    const urlObj = new URL(request.url, `http://${request.headers.host || 'localhost'}`);
+    const urlObj = new URL(request.url, 'http://localhost');
     const pathname = urlObj.pathname;
 
     if (pathname === '/api/auction') {
+      const origin = request.headers.origin;
+      const forwardedProto = String(request.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+      const secureTransport = Boolean(request.socket.encrypted) || forwardedProto === 'https';
+
+      if (
+        (process.env.NODE_ENV === 'production' && !secureTransport) ||
+        (process.env.NODE_ENV === 'production' && origin && !allowedAuctionOrigins.has(origin)) ||
+        (origin && allowedAuctionOrigins.size > 0 && !allowedAuctionOrigins.has(origin))
+      ) {
+        socket.destroy();
+        return;
+      }
+
       wss.handleUpgrade(request, socket, head, (ws) => {
         wss.emit('connection', ws, request);
       });
@@ -48,34 +71,59 @@ wss.on('connection', (ws, req) => {
   let clientId = null;
   let clientUserType = 'user';
   let isAuthenticated = false;
+  let authenticating = false;
+  let messageWindowStartedAt = Date.now();
+  let messageCount = 0;
 
-  const initSession = (token, userId, userType) => {
+  const initSession = async (token) => {
     try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const verifiedRole = (decoded.role && String(decoded.role).toLowerCase() === 'admin') 
-        ? 'admin' 
-        : (userType === 'admin' && String(decoded.role).toLowerCase() === 'admin' ? 'admin' : 'user');
-      const finalUserId = decoded.id ? String(decoded.id) : String(userId);
+      if (!process.env.JWT_SECRET || typeof token !== 'string' || token.length > 4096) {
+        throw new Error('Invalid credentials');
+      }
 
-      clientId = `${finalUserId}-${Date.now()}`;
+      const decoded = jwt.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+      const finalUserId = Number(decoded && (decoded.userId || decoded.id));
+      if (!Number.isSafeInteger(finalUserId) || finalUserId <= 0) {
+        throw new Error('Invalid credentials');
+      }
+
+      const [users] = await db.promise().query(
+        'SELECT id, name, role FROM users WHERE id = ? AND is_active = 1 AND deleted_at IS NULL LIMIT 1',
+        [finalUserId]
+      );
+      if (users.length === 0) {
+        throw new Error('Invalid credentials');
+      }
+
+      const [groupRows] = await db.promise().query(
+        'SELECT group_id FROM user_grouping WHERE user_id = ?',
+        [finalUserId]
+      );
+      if (ws.readyState !== WebSocket.OPEN) {
+        return false;
+      }
+
+      const verifiedRole = String(users[0].role || '').toLowerCase() === 'admin' ? 'admin' : 'user';
+      const finalUserIdString = String(users[0].id);
+      clientId = crypto.randomBytes(16).toString('hex');
       clientUserType = verifiedRole;
       isAuthenticated = true;
-
       clientSessions.set(clientId, {
         ws,
-        userId: finalUserId,
-        userName: decoded.name || `User ${finalUserId}`,
+        userId: finalUserIdString,
+        userName: users[0].name || `User ${finalUserIdString}`,
         userType: verifiedRole,
+        groupIds: new Set(groupRows.map(row => String(row.group_id))),
         timestamp: Date.now(),
       });
       realtimeBroadcastService.registerAuctionClient(clientId, clientSessions.get(clientId));
 
-      console.log(`✅ WebSocket authenticated: ${clientId} (${verifiedRole})`);
+      console.log(`Auction WebSocket authenticated for user ${finalUserIdString}`);
 
       // Send connection confirmation
       ws.send(JSON.stringify({
         type: 'connected',
-        data: { clientId, userType: verifiedRole }
+        data: { userType: verifiedRole }
       }));
 
       // Auto-expire any stale auctions older than 2 hours in setup, active or paused status
@@ -156,7 +204,13 @@ wss.on('connection', (ws, req) => {
                   duration: activeAuction.duration,
                   startTime: activeAuction.startTime,
                   remainingTime,
-                  bids: activeAuction.bids,
+                  bids: activeAuction.bids.map(({ userId, userName, amount, timestamp, hash }) => ({
+                    userId,
+                    userName,
+                    amount,
+                    timestamp,
+                    hash,
+                  })),
                 }
               }));
             }
@@ -182,54 +236,72 @@ wss.on('connection', (ws, req) => {
 
       return true;
     } catch (err) {
-      console.error('WebSocket JWT verification failed:', err.message);
-      ws.close(1008, 'Authentication failed');
+      console.warn('Auction WebSocket authentication rejected');
+      ws.close(err && err.name === 'Error' && err.code ? 1013 : 1008, 'Authentication failed');
       return false;
     }
   };
 
   try {
-    // Check for query parameters (backward-compatibility fallback)
-    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-    const queryToken = url.searchParams.get('token');
-    const queryUserId = url.searchParams.get('userId');
-    const queryUserType = url.searchParams.get('userType') || 'user';
-
-    if (queryToken && queryUserId) {
-      initSession(queryToken, queryUserId, queryUserType);
-    } else {
-      // Clean URL: Expect first frame 'auth' message within 6 seconds
-      const authTimeout = setTimeout(() => {
-        if (!isAuthenticated) {
-          console.warn('WebSocket auth timeout: no auth message received within 6s');
-          ws.close(1008, 'Authentication timeout');
-        }
-      }, 6000);
-
-      ws.once('close', () => clearTimeout(authTimeout));
-    }
+    // Accept credentials only in the first frame; never from URL query parameters.
+    const authTimeout = setTimeout(() => {
+      if (!isAuthenticated) ws.close(1008, 'Authentication timeout');
+    }, 6000);
+    ws.once('close', () => clearTimeout(authTimeout));
 
     // Handle incoming messages
-    ws.on('message', (message) => {
+    ws.on('message', async (message) => {
+      const currentTime = Date.now();
+      if (currentTime - messageWindowStartedAt >= 10000) {
+        messageWindowStartedAt = currentTime;
+        messageCount = 0;
+      }
+      if (++messageCount > 60) {
+        ws.close(1008, 'Rate limit exceeded');
+        return;
+      }
+
+      let parsed;
       try {
-        const parsed = JSON.parse(message);
-        const { type, data } = parsed;
+        parsed = JSON.parse(message);
+      } catch (_) {
+        ws.close(1007, 'Invalid message');
+        return;
+      }
 
-        if (type === 'auth') {
-          const authData = data || parsed;
-          initSession(authData.token, authData.userId, authData.userType);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        ws.close(1007, 'Invalid message');
+        return;
+      }
+      const { type, data } = parsed;
+
+      if (type === 'auth') {
+        if (isAuthenticated || authenticating) {
+          ws.close(1008, 'Already authenticated');
           return;
         }
+        authenticating = true;
+        await initSession(data && data.token);
+        return;
+      }
 
-        if (!isAuthenticated) {
-          console.warn('Rejected unauthenticated message frame');
-          ws.close(1008, 'Unauthenticated');
-          return;
-        }
+      if (!isAuthenticated) {
+        ws.close(1008, 'Unauthenticated');
+        return;
+      }
 
-        handleAuctionMessage(type, data, clientId, clientUserType);
+      if (typeof type !== 'string' || !data || typeof data !== 'object' || Array.isArray(data)) {
+        ws.close(1007, 'Invalid message');
+        return;
+      }
+
+      try {
+        await handleAuctionMessage(type, data, clientId, clientUserType);
       } catch (error) {
-        console.error('Error parsing WebSocket message:', error);
+        console.error('Auction WebSocket action failed:', error.code || 'processing error');
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'error', data: { message: 'Auction request could not be completed.' } }));
+        }
       }
     });
 
@@ -644,17 +716,17 @@ async function handleAuctionMessage(type, data, clientId, userType) {
     return;
   }
 
-  console.log(`📨 [${userType}] ${type}:`, data);
+  console.log(`Auction WebSocket action ${type} from ${userType}`);
 
   switch (type) {
     case 'start_auction':
       if (userType === 'admin') {
-        startAuction(data, clientId);
+        await startAuction(data, clientId);
       }
       break;
     
     case 'place_bid':
-      placeBid(data, clientId);
+      await placeBid(data, clientId);
       break;
     
     case 'pause_auction':
@@ -671,13 +743,13 @@ async function handleAuctionMessage(type, data, clientId, userType) {
     
     case 'end_auction':
       if (userType === 'admin') {
-        endAuction(data.groupId, clientId);
+        await endAuction(data.groupId, clientId);
       }
       break;
     
     case 'reset_auction':
       if (userType === 'admin') {
-        resetAuction(data.groupId, clientId);
+        await resetAuction(data.groupId, clientId);
       }
       break;
 
@@ -1084,14 +1156,54 @@ async function handleAuctionMessage(type, data, clientId, userType) {
 }
 
 // Auction functions
-function startAuction(data, adminClientId) {
-  const { groupId, initialAmount, duration } = data;
+async function startAuction(data, adminClientId) {
+  const groupId = Number(data.groupId);
+  const initialAmount = Number(data.initialAmount);
+  const duration = Number(data.duration);
+  const adminClient = clientSessions.get(adminClientId);
+  if (
+    !Number.isSafeInteger(groupId) || groupId <= 0 ||
+    !Number.isSafeInteger(initialAmount) || initialAmount <= 0 ||
+    !Number.isSafeInteger(duration) || duration < 30 || duration > 3600
+  ) {
+    adminClient?.ws?.send(JSON.stringify({ type: 'error', data: { message: 'Invalid auction settings' } }));
+    return;
+  }
+
+  let auctionRow;
+  try {
+    const [rows] = await db.promise().query(
+      `SELECT id FROM group_auctions
+       WHERE group_id = ? AND status = 'setup'
+       ORDER BY id DESC LIMIT 1`,
+      [groupId]
+    );
+    if (rows.length === 0) {
+      adminClient?.ws?.send(JSON.stringify({ type: 'error', data: { message: 'No auction setup is available for this group' } }));
+      return;
+    }
+
+    auctionRow = rows[0];
+    const [result] = await db.promise().query(
+      "UPDATE group_auctions SET status = 'active', initial_amount = ?, duration = ? WHERE id = ? AND status = 'setup'",
+      [initialAmount, duration, auctionRow.id]
+    );
+    if (result.affectedRows !== 1) {
+      adminClient?.ws?.send(JSON.stringify({ type: 'error', data: { message: 'Auction is no longer available to start' } }));
+      return;
+    }
+  } catch (error) {
+    console.error('Auction start failed:', error.code || 'database error');
+    adminClient?.ws?.send(JSON.stringify({ type: 'error', data: { message: 'Auction could not be started. Please try again.' } }));
+    return;
+  }
+
   const auctionId = `auction-${groupId}`;
-  
   const auction = {
     groupId,
     initialAmount,
     duration,
+    dbAuctionId: auctionRow.id,
     startTime: Date.now(),
     status: 'active',
     bids: [],
@@ -1100,12 +1212,6 @@ function startAuction(data, adminClientId) {
   };
 
   auctionSessions.set(auctionId, auction);
-
-  // Update state in database
-  db.promise().query(
-    "UPDATE group_auctions SET status = 'active', initial_amount = ?, duration = ? WHERE group_id = ? AND status = 'setup'",
-    [initialAmount, duration, groupId]
-  ).catch(err => console.error('Error updating auction status to active in DB:', err));
 
   // Broadcast to all clients
   broadcastToGroup(groupId, {
@@ -1149,13 +1255,32 @@ function startAuction(data, adminClientId) {
   console.log(`🎯 Auction started: ${auctionId}`);
 }
 
-async function placeBid(data, clientId) {
+function placeBid(data, clientId) {
+  const auction = data && Number.isSafeInteger(Number(data.groupId))
+    ? auctionSessions.get(`auction-${Number(data.groupId)}`)
+    : null;
+  const queued = (auction && auction.bidQueue) || Promise.resolve();
+  const task = queued.then(() => processBid(data, clientId));
+  if (auction) {
+    auction.bidQueue = task.catch((err) => {
+      console.error('Auction bid processing failed:', err.code || 'database error');
+    });
+  }
+  return task;
+}
+
+async function processBid(data, clientId) {
   const client = clientSessions.get(clientId);
   if (!client || !client.ws) {
     return;
   }
 
-  const { groupId, amount, idempotencyKey } = data;
+  const { groupId, amount, idempotencyKey } = data || {};
+  const numericGroupId = Number(groupId);
+  if (!Number.isSafeInteger(numericGroupId) || numericGroupId <= 0) {
+    client.ws.send(JSON.stringify({ type: 'error', data: { message: 'Invalid group' } }));
+    return;
+  }
   const auctionId = `auction-${groupId}`;
   const auction = auctionSessions.get(auctionId);
 
@@ -1170,7 +1295,7 @@ async function placeBid(data, clientId) {
   // 1. Identity Verification: Always use server session identity, NEVER trust client identity
   const userId = client.userId;
   const userName = client.userName;
-  const serverTimestamp = Date.now();
+  let serverTimestamp = Date.now();
 
   // 2. Clock & Remaining Time Verification: Check server clock
   const elapsed = Math.floor((serverTimestamp - auction.startTime) / 1000);
@@ -1187,12 +1312,16 @@ async function placeBid(data, clientId) {
   if (!auction.processedIdempotencyKeys) {
     auction.processedIdempotencyKeys = new Set();
   }
-  if (idempotencyKey) {
-    if (auction.processedIdempotencyKeys.has(idempotencyKey)) {
-      console.log(`[Idempotency] Duplicate bid dropped for key: ${idempotencyKey}`);
-      return;
-    }
-    auction.processedIdempotencyKeys.add(idempotencyKey);
+  if (
+    typeof idempotencyKey !== 'string' ||
+    !/^[A-Za-z0-9._:-]{1,128}$/.test(idempotencyKey)
+  ) {
+    client.ws.send(JSON.stringify({ type: 'error', data: { message: 'Invalid bid request' } }));
+    return;
+  }
+  if (auction.processedIdempotencyKeys.has(idempotencyKey)) {
+    client.ws.send(JSON.stringify({ type: 'bid_duplicate', data: { groupId: numericGroupId } }));
+    return;
   }
 
   // 4. Group Enrollment Check: Is user an enrolled member of this group?
@@ -1210,7 +1339,9 @@ async function placeBid(data, clientId) {
       return;
     }
   } catch (memErr) {
-    console.error('Error checking group membership in placeBid:', memErr);
+    console.error('Auction membership check failed:', memErr.code || 'database error');
+    client.ws.send(JSON.stringify({ type: 'error', data: { message: 'Bid eligibility could not be verified. Please try again.' } }));
+    return;
   }
 
   // 5. Ineligibility Check: Has user already won an auction in another cycle for this group?
@@ -1220,18 +1351,16 @@ async function placeBid(data, clientId) {
     let rerunPeriod = sess?.collectionPeriod || null;
 
     if (!isRerunPeriod) {
-      try {
-        const [rerunRows] = await db.promise().query(
-          `SELECT is_rerun, collection_period FROM group_auctions
-           WHERE group_id = ? AND status IN ('setup', 'active', 'paused')
-           ORDER BY id DESC LIMIT 1`,
-          [groupId]
-        );
-        if (rerunRows.length > 0 && rerunRows[0].is_rerun && rerunRows[0].collection_period) {
-          isRerunPeriod = true;
-          rerunPeriod = new Date(rerunRows[0].collection_period).toISOString().split('T')[0];
-        }
-      } catch (_) {}
+      const [rerunRows] = await db.promise().query(
+        `SELECT is_rerun, collection_period FROM group_auctions
+         WHERE group_id = ? AND status IN ('setup', 'active', 'paused')
+         ORDER BY id DESC LIMIT 1`,
+        [groupId]
+      );
+      if (rerunRows.length > 0 && rerunRows[0].is_rerun && rerunRows[0].collection_period) {
+        isRerunPeriod = true;
+        rerunPeriod = new Date(rerunRows[0].collection_period).toISOString().split('T')[0];
+      }
     }
 
     const [existingWins] = isRerunPeriod && rerunPeriod
@@ -1252,7 +1381,9 @@ async function placeBid(data, clientId) {
       return;
     }
   } catch (err) {
-    console.error('Error checking past auction winner in placeBid:', err);
+    console.error('Auction winner eligibility check failed:', err.code || 'database error');
+    client.ws.send(JSON.stringify({ type: 'error', data: { message: 'Bid eligibility could not be verified. Please try again.' } }));
+    return;
   }
 
   // 5. Defaulter Check: Is the user overdue on any monthly collections for this group?
@@ -1270,7 +1401,9 @@ async function placeBid(data, clientId) {
       return;
     }
   } catch (defaulterErr) {
-    console.error('Error checking defaulter status in placeBid:', defaulterErr);
+    console.error('Auction payment eligibility check failed:', defaulterErr.code || 'database error');
+    client.ws.send(JSON.stringify({ type: 'error', data: { message: 'Bid eligibility could not be verified. Please try again.' } }));
+    return;
   }
 
   // 6. Minimum Bid Decrement Validation
@@ -1282,7 +1415,7 @@ async function placeBid(data, clientId) {
   const MIN_BID_STEP = 500; // minimum bid decrement step ₹500
   const bidAmount = Number(amount);
 
-  if (isNaN(bidAmount) || bidAmount <= 0) {
+  if (!Number.isSafeInteger(bidAmount) || bidAmount <= 0) {
     client.ws.send(JSON.stringify({
       type: 'error',
       data: { message: 'Invalid bid amount' }
@@ -1300,10 +1433,61 @@ async function placeBid(data, clientId) {
     return;
   }
 
-  // 7. Anti-Sniping Protection: If a bid arrives in the final 30 seconds, extend clock by 30 seconds
+  serverTimestamp = Date.now();
+  const currentRemainingTime = Math.max(
+    0,
+    auction.duration - Math.floor((serverTimestamp - auction.startTime) / 1000)
+  );
+  if (auctionSessions.get(auctionId) !== auction || auction.status !== 'active' || currentRemainingTime <= 0) {
+    client.ws.send(JSON.stringify({
+      type: 'error',
+      data: { message: 'Auction is no longer accepting bids' }
+    }));
+    return;
+  }
+
+  // 7. Hash and persist the accepted bid before mutating live state.
+  const previousHash = auction.lastBidHash || '0'.repeat(64);
+  const bidRecord = {
+    userId,
+    userName,
+    amount: bidAmount,
+    timestamp: serverTimestamp,
+  };
+  bidRecord.hash = crypto
+    .createHmac('sha256', auctionBidHashSecret)
+    .update(`${previousHash}:${JSON.stringify({
+      groupId: numericGroupId,
+      auctionId: auction.dbAuctionId,
+      userId: String(userId),
+      amount: bidAmount,
+      timestamp: serverTimestamp,
+      idempotencyKey,
+    })}`)
+    .digest('hex');
+
+  try {
+    await db.promise().query(
+      `INSERT INTO group_auction_bids
+       (auction_id, user_id, bid_amount, idempotency_key, server_timestamp, previous_hash, bid_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [auction.dbAuctionId, userId, bidAmount, idempotencyKey, serverTimestamp, previousHash, bidRecord.hash]
+    );
+  } catch (error) {
+    if (error.code === 'ER_DUP_ENTRY') {
+      auction.processedIdempotencyKeys.add(idempotencyKey);
+      client.ws.send(JSON.stringify({ type: 'bid_duplicate', data: { groupId: numericGroupId } }));
+      return;
+    }
+    console.error('Auction bid persistence failed:', error.code || 'database error');
+    client.ws.send(JSON.stringify({ type: 'error', data: { message: 'Bid could not be recorded. Please try again.' } }));
+    return;
+  }
+
+  // 8. Anti-Sniping Protection: If a bid arrives in the final 30 seconds, extend clock by 30 seconds.
   let antiSnipingExtended = false;
-  let updatedRemainingTime = remainingTime;
-  if (remainingTime <= 30) {
+  let updatedRemainingTime = currentRemainingTime;
+  if (currentRemainingTime <= 30) {
     const extensionSeconds = 30;
     auction.duration += extensionSeconds;
     antiSnipingExtended = true;
@@ -1311,21 +1495,16 @@ async function placeBid(data, clientId) {
     console.log(`⏱️ [Anti-Sniping] Extended clock by ${extensionSeconds}s for group ${groupId}. New remaining: ${updatedRemainingTime}s`);
   }
 
-  // 8. Record Bid with Server Timestamp
-  auction.bids.push({
-    userId,
-    userName,
-    amount: bidAmount,
-    timestamp: serverTimestamp,
-    clientId,
-    idempotencyKey: idempotencyKey || null,
-  });
+  // 9. Record bid in live state.
+  auction.lastBidHash = bidRecord.hash;
+  auction.bids.push(bidRecord);
+  auction.processedIdempotencyKeys.add(idempotencyKey);
 
   auction.participants.add(userId);
 
   console.log(`💰 Verified bid accepted: ${userName} (#${userId}) - ₹${bidAmount} (serverTime: ${new Date(serverTimestamp).toISOString()})`);
 
-  // 9. Broadcast Verified Bid to All Group Clients
+  // 10. Broadcast verified bid to authorized group clients.
   broadcastToGroup(groupId, {
     type: 'bid_placed',
     data: {
@@ -1334,6 +1513,7 @@ async function placeBid(data, clientId) {
       userName,
       amount: bidAmount,
       timestamp: serverTimestamp,
+      hash: bidRecord.hash,
       totalBids: auction.bids.length,
       antiSnipingExtended,
       newRemainingTime: updatedRemainingTime,
@@ -1341,7 +1521,7 @@ async function placeBid(data, clientId) {
     }
   });
 
-  // 10. Process Auto-Bidders (Proxy Bidding)
+  // 11. Process Auto-Bidders (Proxy Bidding)
   if (auction.autoBidders && auction.autoBidders.size > 0) {
     setTimeout(() => {
       for (const [autoUserId, autoBid] of auction.autoBidders.entries()) {
@@ -1353,7 +1533,9 @@ async function placeBid(data, clientId) {
               groupId,
               amount: nextBidAmount,
               idempotencyKey: `autobid-${autoUserId}-${nextBidAmount}-${Date.now()}`
-            }, autoBid.clientId);
+            }, autoBid.clientId).catch(err => {
+              console.error('Auto-bid processing failed:', err.code || 'processing error');
+            });
             break;
           }
         }
@@ -1425,11 +1607,20 @@ function resumeAuction(groupId, adminClientId) {
   }
 }
 
-function endAuction(groupId, adminClientId) {
+async function endAuction(groupId, adminClientId) {
   const auctionId = `auction-${groupId}`;
   const auction = auctionSessions.get(auctionId);
 
   if (!auction) return;
+  if (!['active', 'paused'].includes(auction.status)) return;
+
+  auction.status = 'ending';
+  if (auction.bidQueue) {
+    await auction.bidQueue;
+  }
+  if (auctionSessions.get(auctionId) !== auction || auction.status !== 'ending') {
+    return;
+  }
 
   if (auction.timerInterval) {
     clearInterval(auction.timerInterval);
@@ -1437,10 +1628,14 @@ function endAuction(groupId, adminClientId) {
 
   auction.status = 'ended';
 
-  db.promise().query(
-    "UPDATE group_auctions SET status = 'ended' WHERE group_id = ? AND status IN ('active', 'paused')",
-    [groupId]
-  ).catch(err => console.error('Error ending auction in DB:', err));
+  try {
+    await db.promise().query(
+      "UPDATE group_auctions SET status = 'ended' WHERE id = ? AND status IN ('active', 'paused')",
+      [auction.dbAuctionId]
+    );
+  } catch (err) {
+    console.error('Error ending auction in DB:', err.code || 'database error');
+  }
 
   // Find winner (lowest bid)
   let winner = null;
@@ -1502,9 +1697,14 @@ function endAuction(groupId, adminClientId) {
   console.log(`🏁 Auction ended: ${auctionId}`);
 }
 
-function resetAuction(groupId, adminClientId) {
+async function resetAuction(groupId, adminClientId) {
   const auctionId = `auction-${groupId}`;
   const auction = auctionSessions.get(auctionId);
+
+  if (auction && auction.bidQueue) {
+    auction.status = 'resetting';
+    await auction.bidQueue;
+  }
 
   if (auction && auction.timerInterval) {
     clearInterval(auction.timerInterval);
@@ -1529,7 +1729,10 @@ function resetAuction(groupId, adminClientId) {
 // Broadcast to all clients in a group
 function broadcastToGroup(groupId, message) {
   clientSessions.forEach((session) => {
-    if (session.ws.readyState === WebSocket.OPEN) {
+    if (
+      session.ws.readyState === WebSocket.OPEN &&
+      (session.userType === 'admin' || session.groupIds.has(String(groupId)))
+    ) {
       session.ws.send(JSON.stringify(message));
     }
   });
@@ -1594,13 +1797,20 @@ setupGracefulShutdown(server);
 // Check database health on startup
 (async () => {
   try {
+    if (
+      process.env.NODE_ENV === 'production' &&
+      (!process.env.AUCTION_BID_HASH_SECRET || process.env.AUCTION_BID_HASH_SECRET.length < 32)
+    ) {
+      throw new Error('Production requires AUCTION_BID_HASH_SECRET to be at least 32 characters.');
+    }
+
     // Verify database exists and is healthy
     await checkAndInitializeDatabase();
     
     // Start the server
-    server.listen(PORT, '0.0.0.0', () => {
-      console.log(`🚀 Server running on http://0.0.0.0:${PORT}`);
-      console.log(`🌐 WebSocket auction endpoint: ws://localhost:${PORT}/api/auction`);
+    server.listen(PORT, HOST, () => {
+      console.log(`🚀 Server listening on ${HOST}:${PORT}`);
+      console.log('🌐 Auction WebSocket must be exposed only through a TLS-terminating reverse proxy.');
       console.log('\n📝 Press Ctrl+C to shutdown gracefully\n');
 
       // Start automated background scan for daily overdue & due alerts (runs hourly, deduplicated per user/cycle/day in notification_dispatch_logs)
