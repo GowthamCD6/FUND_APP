@@ -1,6 +1,4 @@
-import { StyleSheet, Dimensions, Platform } from 'react-native';
-
-const { width, height } = Dimensions.get('window');
+import { StyleSheet } from 'react-native';
 
 const styles = StyleSheet.create({
   // ─── Root container (absolute full-screen) ───
@@ -13,10 +11,30 @@ const styles = StyleSheet.create({
     zIndex: 9999,
   },
 
-  // ─── Four dim panels that surround the transparent cut-out ───
-  dimPanel: {
+  // ─── Skip button at top right ───
+  skipButton: {
     position: 'absolute',
-    backgroundColor: 'rgba(0, 0, 0, 0.78)',
+    zIndex: 10030,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(15, 23, 42, 0.84)',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.4,
+    shadowRadius: 6,
+    elevation: 12,
+  },
+  skipButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 0.3,
+    marginRight: 4,
   },
 
   // ─── Transparent cut-out window with glowing border ───
@@ -39,7 +57,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-    zIndex: 10005,
+    zIndex: 10025,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -47,8 +65,6 @@ const styles = StyleSheet.create({
   // ─── Typewriter text container ───
   textContainer: {
     position: 'absolute',
-    left: width * 0.05,
-    width: width * 0.9,
     paddingHorizontal: 14,
     paddingVertical: 12,
     zIndex: 10020,

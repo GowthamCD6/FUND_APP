@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   Platform,
   Modal,
   ActivityIndicator,
+  DeviceEventEmitter,
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,6 +19,7 @@ import ApiService from '../../../../services/ApiService';
 import styles from './Portfoliosty';
 import { useLanguage } from '../../../../utils/LanguageContext';
 import { useSecureScreen } from '../../../../services/ScreenSecurity';
+import measureOnScreen from '../../../../utils/measureOnScreen';
 
 const ChitfundPortfolio = ({ navigation, route }) => {
   const { t, language } = useLanguage();
@@ -34,6 +36,23 @@ const ChitfundPortfolio = ({ navigation, route }) => {
   // --- DATA ---
   const [chitGroups, setChitGroups] = useState([]);
   const [selectedGroupId, setSelectedGroupId] = useState(null);
+  const summaryHeaderRef = useRef(null);
+
+  const measurePortfolioHeader = useCallback(async () => {
+    const rect = await measureOnScreen(summaryHeaderRef);
+    if (rect) {
+      DeviceEventEmitter.emit('PORTFOLIO_LAYOUT_MEASURED', rect);
+    }
+  }, []);
+
+  useEffect(() => {
+    const reqSub = DeviceEventEmitter.addListener('REQUEST_PORTFOLIO_LAYOUT', () => {
+      measurePortfolioHeader();
+      setTimeout(measurePortfolioHeader, 150);
+      setTimeout(measurePortfolioHeader, 400);
+    });
+    return () => reqSub.remove();
+  }, [measurePortfolioHeader]);
 
   const fetchPortfolio = useCallback(async () => {
     try {
@@ -221,7 +240,12 @@ const ChitfundPortfolio = ({ navigation, route }) => {
       />
 
       {/* FIXED HEADER - Summary & Selection Chips (Static Shell) */}
-      <View style={styles.fixedHeader}>
+      <View
+        ref={summaryHeaderRef}
+        collapsable={false}
+        onLayout={measurePortfolioHeader}
+        style={styles.fixedHeader}
+      >
         {/* SUMMARY SECTION */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, language === 'ta' && { fontSize: 12 }]}>{t('Summary')}</Text>

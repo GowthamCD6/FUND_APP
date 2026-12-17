@@ -24,6 +24,7 @@ import styles from './ChatListStyles';
 import ApiService from '../../../../../services/ApiService';
 import ChatScreen from '../ChatScreen/ChatScreen';
 import { useLanguage } from '../../../../../utils/LanguageContext';
+import measureOnScreen from '../../../../../utils/measureOnScreen';
 import {
   applyIncomingMessageToChats,
   formatChatListTime,
@@ -53,7 +54,25 @@ const ChatList = ({ navigation }) => {
   const ws = useRef(null);
   const firstItemRef = useRef(null);
   const adminItemRef = useRef(null);
+  const chatBodyRef = useRef(null);
   const flatListRef = useRef(null);
+
+  useEffect(() => {
+    const measureChatTarget = async () => {
+      const target = adminItemRef.current || firstItemRef.current || chatBodyRef.current;
+      const rect = await measureOnScreen({ current: target });
+      if (rect) {
+        DeviceEventEmitter.emit('CHAT_LAYOUT_MEASURED', rect);
+      }
+    };
+
+    const reqSub = DeviceEventEmitter.addListener('REQUEST_CHAT_LAYOUT', () => {
+      measureChatTarget();
+      setTimeout(measureChatTarget, 150);
+      setTimeout(measureChatTarget, 450);
+    });
+    return () => reqSub.remove();
+  }, []);
 
   // ---- State ----
   const [chats, setChats] = useState([]);
@@ -862,6 +881,7 @@ const ChatList = ({ navigation }) => {
       </View>
 
       {/* Chats List */}
+      <View ref={chatBodyRef} collapsable={false} style={{ flex: 1 }}>
       {loading ? (
         renderSkeletonList()
       ) : filteredChats.length > 0 || archivedChats.length > 0 ? (
@@ -918,6 +938,7 @@ const ChatList = ({ navigation }) => {
           {renderEmptyState()}
         </View>
       )}
+      </View>
 
       {/* Options sheet modal */}
       {renderOptionsModal()}

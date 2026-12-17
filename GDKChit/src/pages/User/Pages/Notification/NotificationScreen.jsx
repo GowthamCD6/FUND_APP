@@ -22,6 +22,7 @@ import ApiService from '../../../../services/ApiService';
 import GlobalNotificationService from '../../../../services/GlobalNotificationService';
 import { useLanguage } from '../../../../utils/LanguageContext';
 import styles from './NotificationStyles';
+import measureOnScreen from '../../../../utils/measureOnScreen';
 
 const CACHE_KEY = 'cached_user_notifications';
 
@@ -38,6 +39,45 @@ const NotificationScreen = () => {
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const syncTimeoutRef = useRef(null);
+  const notifBackRef = useRef(null);
+  const notifContentRef = useRef(null);
+
+  const measureNotifModal = useCallback(async () => {
+    const rect = await measureOnScreen(notifContentRef);
+    if (rect) {
+      DeviceEventEmitter.emit('NOTIF_MODAL_MEASURED', rect);
+    }
+  }, []);
+
+  const measureNotifBack = useCallback(async () => {
+    const rect = await measureOnScreen(notifBackRef);
+    if (rect) {
+      DeviceEventEmitter.emit('NOTIF_CROSS_LAYOUT_MEASURED', rect);
+    }
+  }, []);
+
+  useEffect(() => {
+    const reqModalSub = DeviceEventEmitter.addListener('REQUEST_NOTIF_MODAL_LAYOUT', () => {
+      measureNotifModal();
+      setTimeout(measureNotifModal, 150);
+      setTimeout(measureNotifModal, 400);
+    });
+    const reqCrossSub = DeviceEventEmitter.addListener('REQUEST_NOTIF_CROSS_LAYOUT', () => {
+      measureNotifBack();
+      setTimeout(measureNotifBack, 150);
+      setTimeout(measureNotifBack, 400);
+    });
+    const closeTourSub = DeviceEventEmitter.addListener('CLOSE_NOTIFICATIONS_TOUR', () => {
+      DeviceEventEmitter.emit('NOTIFICATIONS_CLOSED');
+      navigation.goBack();
+    });
+
+    return () => {
+      reqModalSub.remove();
+      reqCrossSub.remove();
+      closeTourSub.remove();
+    };
+  }, [measureNotifModal, measureNotifBack, navigation]);
 
   // Entrance animation
   useEffect(() => {
@@ -496,10 +536,21 @@ const NotificationScreen = () => {
       {/* Official App Header */}
       <Header
         title={t('Notifications')}
-        onBack={() => navigation.goBack()}
+        onBack={() => {
+          DeviceEventEmitter.emit('NOTIFICATIONS_CLOSED');
+          navigation.goBack();
+        }}
         showBackButton={true}
+        backButtonRef={notifBackRef}
         rightComponent={renderHeaderRight()}
       />
+
+      <View
+        ref={notifContentRef}
+        collapsable={false}
+        onLayout={measureNotifModal}
+        style={{ flex: 1 }}
+      >
 
       {/* Expandable Search Input */}
       {isSearching && (
@@ -775,6 +826,7 @@ const NotificationScreen = () => {
           </View>
         )}
       </ScrollView>
+      </View>
     </Animated.View>
   );
 };

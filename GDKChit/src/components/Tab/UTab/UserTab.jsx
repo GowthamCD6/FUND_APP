@@ -13,10 +13,15 @@ import ChatList from '../../../pages/User/Pages/Chat/ChatList/ChatList';
 
 // Import MaterialCommunityIcons for consistent iconography
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import MoreModal from '../../../pages/User/Modals/More';
-import UserManual from '../../../pages/User/manual/usermanule';
+import UserManual, {
+  USER_MANUAL_STORAGE_KEY,
+  getUserManualStorageKey,
+} from '../../../pages/User/manual/usermanule';
 import { useLanguage } from '../../../utils/LanguageContext';
+import measureOnScreen from '../../../utils/measureOnScreen';
 
 const withSafe = (Component) => {
   return (props) => {
@@ -53,12 +58,11 @@ const Tab = createBottomTabNavigator();
 
 const CustomTabBarButton = ({ children, onPress, viewRef }) => (
   <TouchableOpacity
-    ref={viewRef}
     style={styles.customTabButton}
     onPress={onPress}
     activeOpacity={0.8}
   >
-    <View style={styles.customTabButtonInner}>
+    <View ref={viewRef} collapsable={false} style={styles.customTabButtonInner}>
       {children}
     </View>
   </TouchableOpacity>
@@ -76,6 +80,45 @@ const UserTabs = () => {
   const plusRef = useRef(null);
   const chatRef = useRef(null);
 
+  // Auto-trigger App Feature Guide when user logs in for the first time (new entry)
+  useEffect(() => {
+    let mounted = true;
+    let timer = null;
+
+    const checkFirstTimeGuide = async () => {
+      try {
+        const isLoggedIn = await AsyncStorage.getItem('isLoggedIn');
+        if (isLoggedIn !== 'true') return;
+
+        const userId = await AsyncStorage.getItem('userId');
+        const perUserKey = getUserManualStorageKey(userId);
+        const [seenPerUser, seenGlobal] = await Promise.all([
+          AsyncStorage.getItem(perUserKey),
+          AsyncStorage.getItem(USER_MANUAL_STORAGE_KEY),
+        ]);
+
+        const hasSeen = seenPerUser === 'true' || (!userId && seenGlobal === 'true');
+        if (!hasSeen && mounted) {
+          timer = setTimeout(() => {
+            if (mounted) {
+              setManualKey((prev) => prev + 1);
+              setManualVisible(true);
+            }
+          }, 700);
+        }
+      } catch (err) {
+        console.warn('Error checking first-time user guide status:', err);
+      }
+    };
+
+    checkFirstTimeGuide();
+
+    return () => {
+      mounted = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
   useEffect(() => {
     const subscription = DeviceEventEmitter.addListener('TRIGGER_USER_MANUAL', () => {
       setManualKey((prev) => prev + 1);
@@ -91,26 +134,17 @@ const UserTabs = () => {
       setPreselectedGroup(null);
     });
 
-    const layoutSub = DeviceEventEmitter.addListener('REQUEST_TAB_LAYOUT', () => {
+    const layoutSub = DeviceEventEmitter.addListener('REQUEST_TAB_LAYOUT', async () => {
+      const [portfolioRect, plusRect, chatRect] = await Promise.all([
+        measureOnScreen(portfolioRef),
+        measureOnScreen(plusRef),
+        measureOnScreen(chatRef),
+      ]);
       const layouts = {};
-      let count = 0;
-      
-      const measure = (ref, key) => {
-        if (ref.current) {
-          ref.current.measureInWindow((x, y, w, h) => {
-            if (w > 0 && h > 0) layouts[key] = { x, y, width: w, height: h };
-            count++;
-            if (count === 3) DeviceEventEmitter.emit('TAB_LAYOUT_MEASURED', layouts);
-          });
-        } else {
-          count++;
-          if (count === 3) DeviceEventEmitter.emit('TAB_LAYOUT_MEASURED', layouts);
-        }
-      };
-
-      measure(portfolioRef, 'portfolio_press');
-      measure(plusRef, 'plus_press');
-      measure(chatRef, 'chat_tab');
+      if (portfolioRect) layouts.portfolio_press = portfolioRect;
+      if (plusRect) layouts.plus_press = plusRect;
+      if (chatRect) layouts.chat_tab = chatRect;
+      DeviceEventEmitter.emit('TAB_LAYOUT_MEASURED', layouts);
     });
 
     return () => {
@@ -170,7 +204,7 @@ const UserTabs = () => {
           component={PortfolioWithSafe}
           options={{
             tabBarIcon: ({ focused }) => (
-              <View ref={portfolioRef} style={styles.tabIconContainer}>
+              <View ref={portfolioRef} collapsable={false} style={styles.tabIconContainer}>
                 <MaterialCommunityIcons
                   name="briefcase"
                   size={24}
@@ -205,7 +239,7 @@ const UserTabs = () => {
           component={ChatListWithSafe}
           options={{
             tabBarIcon: ({ focused }) => (
-              <View ref={chatRef} style={styles.tabIconContainer}>
+              <View ref={chatRef} collapsable={false} style={styles.tabIconContainer}>
                 <MaterialCommunityIcons
                   name="message"
                   size={24}
