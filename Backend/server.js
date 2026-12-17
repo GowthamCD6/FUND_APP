@@ -1849,11 +1849,13 @@ setupGracefulShutdown(server);
 // Check database health on startup
 (async () => {
   try {
-    if (
-      process.env.NODE_ENV === 'production' &&
-      (!process.env.AUCTION_BID_HASH_SECRET || process.env.AUCTION_BID_HASH_SECRET.length < 32)
-    ) {
-      throw new Error('Production requires AUCTION_BID_HASH_SECRET to be at least 32 characters.');
+    if (process.env.NODE_ENV === 'production') {
+      if (!auctionBidHashSecret || auctionBidHashSecret.length < 32) {
+        throw new Error('Production requires AUCTION_BID_HASH_SECRET (or fallback JWT_SECRET) to be at least 32 characters.');
+      }
+      if (!process.env.AUCTION_BID_HASH_SECRET) {
+        console.warn('⚠️ AUCTION_BID_HASH_SECRET not set; using JWT_SECRET fallback for auction bid hashing.');
+      }
     }
 
     // Verify database exists and is healthy
