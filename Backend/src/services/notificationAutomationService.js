@@ -688,13 +688,13 @@ exports.notifyGroupMonthlyDetailsUpdate = async ({
     const memberIds = members.map((m) => Number(m.user_id)).filter(Boolean);
     if (memberIds.length === 0) return;
 
-    const netAmount = (Number(currentMonthAmount) || 0) + (Number(commission) || 0) - (Number(elathThalupadi) || 0);
+    const payableAmount = Number(currentMonthAmount) || 0;
     const monthLabel = formatMonthLabel(year, month);
     const dueLabel = deadlineDate ? ` Due Date: ${new Date(deadlineDate).toLocaleDateString('en-IN')}.` : '';
     const notesLabel = notes ? ` Note: ${notes}` : '';
 
     const title = `📋 ${monthLabel} Payment Details: ${groupName}`;
-    const body = `Installment updated for "${groupName}" (${monthLabel}): Net Payable ${formatCurrency(netAmount)} (Base ${formatCurrency(currentMonthAmount)}, Discount ${formatCurrency(elathThalupadi)}).${dueLabel}${notesLabel}`;
+    const body = `Installment updated for "${groupName}" (${monthLabel}): Payable ${formatCurrency(payableAmount)} (Discount ${formatCurrency(elathThalupadi)}, Commission ${formatCurrency(commission)}).${dueLabel}${notesLabel}`;
 
     const adminSender = await resolveAdminSender(adminId || groupRow?.created_by, groupId);
     const todayStr = toLocalDateStr();
@@ -711,7 +711,7 @@ exports.notifyGroupMonthlyDetailsUpdate = async ({
         dispatchDate: todayStr,
         title,
         message: body,
-        metadata: { month, year, netAmount, deadlineDate },
+        metadata: { month, year, payableAmount, deadlineDate },
       });
       if (logId) claimedLogs.push(logId);
     }
@@ -733,7 +733,7 @@ exports.notifyGroupMonthlyDetailsUpdate = async ({
             openGroupId: String(groupId),
             groupName,
             targetMonth: String(Number(month) + 1),
-            amount: String(netAmount),
+            amount: String(payableAmount),
             channelId: 'gdk_payments_v3',
             screen: 'Portfolio',
             timestamp: String(Date.now()),

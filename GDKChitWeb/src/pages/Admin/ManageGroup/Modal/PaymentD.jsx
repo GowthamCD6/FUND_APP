@@ -36,16 +36,11 @@ const PaymentD = ({ isOpen, onClose, initialData, defaultAmount, onSave, isSavin
   const monthlyVal = parseFloat(form.currentMonthAmount || '0');
   const discountVal = parseFloat(form.elathThalupadi || '0');
   const commissionVal = parseFloat(form.commission || '0');
-  const netCollection = monthlyVal + commissionVal - discountVal;
 
   const validate = () => {
     const newErrors = {};
     if (!form.currentMonthAmount || monthlyVal <= 0) {
       newErrors.currentMonthAmount = t('Please enter a valid monthly amount');
-    }
-
-    if (discountVal + commissionVal > monthlyVal && monthlyVal > 0) {
-      newErrors.elathThalupadi = t('Discount + Commission cannot exceed Monthly Amount');
     }
 
     setErrors(newErrors);
@@ -109,11 +104,11 @@ const PaymentD = ({ isOpen, onClose, initialData, defaultAmount, onSave, isSavin
                 {t('எலத் தள்ளுபடி (Discount)')}
               </label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontWeight: 600, color: '#dc2626', fontSize: 14 }}>-₹</span>
+                <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontWeight: 600, color: '#64748b', fontSize: 14 }}>₹</span>
                 <input
                   type="number"
                   className="mg2-form-input"
-                  style={{ paddingLeft: 30 }}
+                  style={{ paddingLeft: 26 }}
                   value={form.elathThalupadi}
                   onChange={e => handleChange('elathThalupadi', e.target.value)}
                   placeholder="0"
@@ -127,11 +122,11 @@ const PaymentD = ({ isOpen, onClose, initialData, defaultAmount, onSave, isSavin
                 {t('கசர் (Commission)')}
               </label>
               <div style={{ position: 'relative' }}>
-                <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontWeight: 600, color: '#10b981', fontSize: 14 }}>+₹</span>
+                <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', fontWeight: 600, color: '#64748b', fontSize: 14 }}>₹</span>
                 <input
                   type="number"
                   className="mg2-form-input"
-                  style={{ paddingLeft: 30 }}
+                  style={{ paddingLeft: 26 }}
                   value={form.commission}
                   onChange={e => handleChange('commission', e.target.value)}
                   placeholder="0"
@@ -139,31 +134,6 @@ const PaymentD = ({ isOpen, onClose, initialData, defaultAmount, onSave, isSavin
                 />
               </div>
             </div>
-          </div>
-          {errors.elathThalupadi && (
-            <p className="mg2-input-error-txt" style={{ color: '#dc2626', fontSize: 12, marginTop: -6, marginBottom: 10 }}>
-              {errors.elathThalupadi}
-            </p>
-          )}
-
-          {/* Net Calculation Summary */}
-          <div style={{
-            background: '#f8fafc',
-            border: '1px solid #e2e8f0',
-            borderRadius: '8px',
-            padding: '12px 14px',
-            marginBottom: 14,
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}>
-            <div>
-              <span style={{ fontSize: 12, color: '#64748b', fontWeight: 600, display: 'block' }}>{t('Net Member Payment:')}</span>
-              <span style={{ fontSize: 11, color: '#94a3b8' }}>₹{monthlyVal || 0} + ₹{commissionVal || 0} - ₹{discountVal || 0}</span>
-            </div>
-            <strong style={{ fontSize: 18, color: '#10b981', fontWeight: 800 }}>
-              ₹{netCollection >= 0 ? netCollection.toLocaleString('en-IN') : '0'}
-            </strong>
           </div>
 
           {/* Payment Due Date / Deadline */}

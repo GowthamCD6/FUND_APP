@@ -1125,21 +1125,11 @@ const ManageGroups = () => {
                             </div>
                             <div className="rn-detail-row">
                               <span>{t('Discount (எலத் தள்ளுபடி)')}</span>
-                              <strong style={{ color: '#dc2626' }}>- {formatCurrency(monthlySnapshot.payment.elathThalupadi)}</strong>
+                              <strong>{formatCurrency(monthlySnapshot.payment.elathThalupadi)}</strong>
                             </div>
                             <div className="rn-detail-row">
                               <span>{t('Commission (கசர்)')}</span>
-                              <strong style={{ color: '#10b981' }}>+ {formatCurrency(monthlySnapshot.payment.commission)}</strong>
-                            </div>
-                            <div className="rn-detail-row net-amount-row" style={{ borderTop: '1px dashed #e2e8f0', paddingTop: 8, marginTop: 8 }}>
-                              <span style={{ fontWeight: 700, color: '#0f172a' }}>{t('Net Collection Amount')}</span>
-                              <strong style={{ color: 'var(--primary)', fontSize: 15, fontWeight: 800 }}>
-                                {formatCurrency(
-                                  Number(monthlySnapshot.payment.currentMonthAmount) +
-                                  Number(monthlySnapshot.payment.commission) -
-                                  Number(monthlySnapshot.payment.elathThalupadi)
-                                )}
-                              </strong>
+                              <strong>{formatCurrency(monthlySnapshot.payment.commission)}</strong>
                             </div>
                             {monthlySnapshot.payment.deadlineDate && (
                               <div className="rn-detail-row">

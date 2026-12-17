@@ -51,15 +51,9 @@ const PaymentD = ({ visible, onClose, initialPaymentData, onSave }) => {
     const newErrors = {};
 
     const monthly = parseFloat(paymentFormData.currentMonthAmount || '0');
-    const discount = parseFloat(paymentFormData.elathThalupadi || '0');
-    const commission = parseFloat(paymentFormData.commission || '0');
 
     if (!paymentFormData.currentMonthAmount || monthly <= 0) {
       newErrors.currentMonthAmount = 'Please enter a valid monthly amount';
-    }
-
-    if (discount + commission > monthly) {
-      newErrors.elathThalupadi = 'Discount + Commission cannot exceed Monthly Amount';
     }
 
     setErrors(newErrors);

@@ -637,15 +637,15 @@ exports.saveGroupMonthlyDetails = async (req, res) => {
             ],
         );
 
-        // Update all pending `monthly_collections` rows for this group/month with the requested net amount and due_date
-        const netAmount = (Number(currentMonthAmount) || 0) + (Number(commission) || 0) - (Number(elathThalupadi) || 0);
+        // Update all pending `monthly_collections` rows for this group/month with the exact configured monthly amount and due_date
+        const payableAmount = Number(currentMonthAmount) || 0;
         await connection.query(
             `
             UPDATE monthly_collections 
             SET amount = ?, due_date = COALESCE(?, due_date), updated_by = ?, version = version + 1
             WHERE group_id = ? AND collection_period = ? AND status = 'pending' AND deleted_at IS NULL
             `,
-            [netAmount, paymentDueDate, adminId ? Number(adminId) : null, groupIdNum, collectionPeriodStr]
+            [payableAmount, paymentDueDate, adminId ? Number(adminId) : null, groupIdNum, collectionPeriodStr]
         );
 
         // Log audit event
