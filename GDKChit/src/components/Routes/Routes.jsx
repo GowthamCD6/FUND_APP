@@ -103,7 +103,10 @@ const Routes = () => {
         setCurrentRouteName((prev) => (prev === routeName ? prev : routeName));
     }, []);
 
-    const isLightStatusRoute = currentRouteName === 'Home' || currentRouteName === 'ChitPlans';
+    const isLightStatusRoute =
+        currentRouteName === 'Home' ||
+        currentRouteName === 'ChitPlans' ||
+        currentRouteName === 'Login';
     return (
         <NavigationContainer
             ref={navigationRef}
@@ -123,7 +126,7 @@ const Routes = () => {
 
                     {/* Auth Tabs */}
                     <Stack.Screen name="AuthLoader" component={AuthLoader} />
-                    <Stack.Screen name="Login" component={withSafe(Login)} />
+                    <Stack.Screen name="Login" component={Login} />
                     <Stack.Screen name="TabRouter" component={TabRouter} />
 
                     {/* User Tabs */}

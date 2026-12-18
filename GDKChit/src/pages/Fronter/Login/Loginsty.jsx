@@ -1,11 +1,11 @@
 import { StyleSheet, Dimensions } from 'react-native';
 
-const { height, width } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#FFFFFF',
     flex: 1,
+    backgroundColor: '#FFFFFF',
   },
   keyboardAvoidingView: {
     flex: 1,
@@ -13,225 +13,231 @@ const styles = StyleSheet.create({
   },
   scrollContainer: {
     flexGrow: 1,
-    minHeight: height * 0.9,
     backgroundColor: '#FFFFFF',
   },
-  contentContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingVertical: 20,
-  },
-  headerContainer: {
-    alignItems: 'flex-start',
-    marginBottom: 20,
+
+  // Top Royal Purple Brand Header (matches Home & ChitPlans)
+  headerBand: {
+    backgroundColor: '#411E73',
     paddingHorizontal: 24,
+    paddingBottom: 46,
+    overflow: 'hidden',
+    position: 'relative',
   },
-  brandHeaderRow: {
+  rangoliWatermark: {
+    position: 'absolute',
+    top: -(width * 0.36),
+    right: -(width * 0.38),
+    width: width * 0.9,
+    height: width * 0.9,
+    opacity: 0.08,
+    tintColor: '#FFFFFF',
+  },
+  headerGlowCircle: {
+    position: 'absolute',
+    left: -50,
+    bottom: -40,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+  },
+  brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginBottom: 14,
+    marginBottom: 20,
   },
-  brandLogoSmall: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+  logoFrame: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#FFFFFF',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255, 255, 255, 0.35)',
   },
-  brandNameText: {
+  brandLogo: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+  },
+  brandName: {
     fontSize: 17,
     fontWeight: '800',
-    color: '#411E73',
+    color: '#FFFFFF',
     letterSpacing: -0.2,
   },
-  hi: {
-    color: '#1A1A2E',
-    fontSize: 32,
+  heroTitle: {
+    fontSize: 28,
     fontWeight: '800',
+    color: '#FFFFFF',
     letterSpacing: -0.5,
-    marginBottom: 8,
+    marginBottom: 6,
   },
-  sectoptext: {
-    color: '#6B7280',
-    fontSize: 16,
-    fontWeight: '500',
-    marginBottom: 12,
+  heroSubtitle: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.8)',
+    lineHeight: 20,
+    fontWeight: '400',
+    maxWidth: '92%',
   },
-  decorativeLine: {
-    width: 60,
-    height: 4,
-    backgroundColor: '#6B46C1',
-    borderRadius: 2,
-    marginTop: 8,
+
+  // Curved White Content Sheet
+  formSheet: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 30,
+    borderTopRightRadius: 30,
+    marginTop: -26,
+    paddingHorizontal: 22,
+    paddingTop: 18,
+    paddingBottom: 24,
   },
-  imageContainer: {
+  illustrationWrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 30,
-    minHeight: 180,
+    marginBottom: 14,
   },
-  imageShadow: {
-    shadowColor: '#2842C4',
-    shadowOffset: {
-      width: 0,
-      height: 10,
-    },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 8,
-  },
-  logimg: {
-    alignSelf: 'center',
-  },
-  inputcontainer: {
-    marginHorizontal: 24,
-    gap: 16,
+
+  // Inputs
+  inputGroup: {
+    gap: 14,
   },
   inputWrapper: {
     position: 'relative',
   },
-  passwordWrapper: {
-    position: 'relative',
-  },
-  inputIconContainer: {
+  inputIconWrap: {
     position: 'absolute',
-    left: 12,
-    top: 25,
+    left: 14,
+    top: 24,
     zIndex: 10,
     backgroundColor: 'transparent',
   },
   input: {
     backgroundColor: '#FFFFFF',
-    paddingLeft: 40,
+    paddingLeft: 38,
     fontSize: 15,
-    height: 56,
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    height: 54,
   },
-  eyeIcon: {
+  inputPassword: {
+    backgroundColor: '#FFFFFF',
+    paddingLeft: 38,
+    paddingRight: 44,
+    fontSize: 15,
+    height: 54,
+  },
+  eyeButton: {
     position: 'absolute',
-    right: 12,
-    top: 18,
-    padding: 8,
+    right: 10,
+    top: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
     zIndex: 10,
-    borderRadius: 20,
-    backgroundColor: 'rgba(40, 66, 196, 0.05)',
+    backgroundColor: '#F4F2F8',
   },
   errorText: {
-    color: '#FF4444',
+    color: '#DC2626',
     fontSize: 12,
-    marginTop: -12,
-    marginLeft: 12,
+    marginTop: -9,
+    marginLeft: 4,
     fontWeight: '500',
   },
-  forgotPassword: {
-    alignSelf: 'flex-end',
-    marginTop: 4,
-    paddingVertical: 8,
+
+  // Privacy Policy Consent
+  policySection: {
+    marginTop: 18,
+    marginBottom: 22,
   },
-  forgotPasswordText: {
-    color: '#2842C4',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  checkboxContainer: {
+  checkboxRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginHorizontal: 24,
-    paddingVertical: 8,
   },
   checkbox: {
-    width: 24,
-    height: 24,
+    width: 22,
+    height: 22,
     borderRadius: 6,
-    borderWidth: 2,
-    borderColor: '#D1D5DB',
+    borderWidth: 1.8,
+    borderColor: '#CBD5E1',
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    marginRight: 12,
+    marginRight: 11,
   },
   checkboxChecked: {
-    // backgroundColor: '#2842C4',
-    // borderColor: '#2842C4',
+    backgroundColor: '#411E73',
+    borderColor: '#411E73',
+  },
+  checkboxError: {
+    borderColor: '#DC2626',
   },
   checkboxText: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '500',
-    // color: '#4B5563',
+    color: '#475569',
     flex: 1,
     lineHeight: 20,
   },
   linkText: {
-    color: '#2842C4',
-    fontWeight: '600',
+    color: '#411E73',
+    fontWeight: '700',
     textDecorationLine: 'underline',
   },
-  btn: {
-    width: width * 0.85,
-    maxWidth: 400,
-    height: 56,
+  policyErrorText: {
+    color: '#DC2626',
+    fontSize: 12,
+    marginTop: 6,
+    marginLeft: 33,
+    fontWeight: '500',
+  },
+
+  // Primary Login Button
+  loginBtn: {
+    width: '100%',
+    height: 54,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#2842C4',
-    borderRadius: 16,
-    shadowColor: '#2842C4',
-    shadowOffset: {
-      width: 0,
-      height: 8,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 16,
-    elevation: 8,
+    gap: 8,
+    backgroundColor: '#411E73',
+    borderRadius: 14,
+    shadowColor: '#411E73',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.24,
+    shadowRadius: 12,
+    elevation: 5,
   },
-  btntext: {
+  loginBtnDisabled: {
+    opacity: 0.72,
+  },
+  loginBtnText: {
     color: '#FFFFFF',
-    fontSize: 16,
-    textAlign: 'center',
+    fontSize: 15.5,
     fontWeight: '700',
     letterSpacing: 1,
   },
-  arrowIcon: {
-    marginLeft: 8,
-  },
-  pressablebtn: {
-    alignSelf: 'center',
-    borderRadius: 16,
-  },
-  lowercontainer: {
-    justifyContent: 'space-between',
-    marginTop: 32,
-    gap: 24,
-  },
-  signupContainer: {
+
+  securityNote: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 8,
-    paddingBottom: 20,
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 18,
   },
-  signupText: {
-    fontSize: 14,
-    color: '#6B7280',
+  securityNoteText: {
+    fontSize: 12,
+    color: '#64748B',
     fontWeight: '500',
-  },
-  signupLink: {
-    fontSize: 14,
-    color: '#2842C4',
-    fontWeight: '700',
-    textDecorationLine: 'underline',
   },
 
   // Modal Dialog Styles
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(15, 23, 42, 0.52)',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 24,
@@ -243,25 +249,25 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 24,
     alignItems: 'center',
-    shadowColor: '#000',
+    shadowColor: '#0F172A',
     shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.25,
-    shadowRadius: 15,
+    shadowOpacity: 0.2,
+    shadowRadius: 18,
     elevation: 10,
   },
   errorIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 62,
+    height: 62,
+    borderRadius: 31,
     backgroundColor: '#FEE2E2',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
   },
   warningIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 62,
+    height: 62,
+    borderRadius: 31,
     backgroundColor: '#FEF3C7',
     justifyContent: 'center',
     alignItems: 'center',
@@ -270,13 +276,13 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#111827',
+    color: '#0F172A',
     marginBottom: 8,
     textAlign: 'center',
   },
   modalMessage: {
     fontSize: 14,
-    color: '#4B5563',
+    color: '#475569',
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 20,
@@ -284,7 +290,7 @@ const styles = StyleSheet.create({
   modalButton: {
     width: '100%',
     height: 48,
-    backgroundColor: '#2842C4',
+    backgroundColor: '#411E73',
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
