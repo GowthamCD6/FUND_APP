@@ -5,71 +5,42 @@ const { width } = Dimensions.get('window');
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: '#FFFFFF',
   },
-
-  // Modern Header with Gradient Effect
-  headerContainer: {
-    backgroundColor: '#f5f5f5',
-    paddingHorizontal: 6,
-    paddingTop: 0,
-    paddingBottom: 8,
-    borderBottomWidth: 0,
-    elevation: 0,
-    shadowColor: 'transparent',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
-  },
-
-  headerTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-  },
-
-  headerLeft: {
+  contentArea: {
     flex: 1,
+    backgroundColor: '#f5f5f5',
   },
-
-  headerTitle: {
-    fontSize: 32,
-    fontWeight: '900',
-    color: '#1F2937',
-    letterSpacing: -0.8,
-  },
-
-  headerSubtitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#9CA3AF',
-    marginTop: 2,
-    letterSpacing: 0.5,
+  searchAndTabsSection: {
+    backgroundColor: '#FFFFFF',
+    paddingTop: 10,
+    paddingBottom: 10,
   },
 
   headerRight: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 10,
+    marginTop: -10,
   },
 
   headerIconButton: {
-    padding: 6,
+    width: 28,
+    height: 28,
     justifyContent: 'center',
     alignItems: 'center',
   },
 
-  headerIconButtonPrimary: {
-    backgroundColor: 'transparent',
+  headerIconButtonActive: {
+    backgroundColor: '#EDE9FE',
+    borderRadius: 14,
   },
 
   // Animated Search Bar
   animatedSearchBar: {
-    marginTop: 8,
-    marginBottom: 2,
-    marginHorizontal: 0,
+    marginTop: 0,
+    marginBottom: 0,
+    paddingHorizontal: 12,
     width: '100%',
   },
 
@@ -102,14 +73,13 @@ const styles = StyleSheet.create({
   // Filter Tabs
   filterTabsContainer: {
     marginTop: 10,
-    marginBottom: 2,
-    paddingHorizontal: 12,
+    marginBottom: 0,
   },
 
   filterTabsContent: {
+    paddingHorizontal: 12,
     gap: 8,
-    justifyContent: 'space-between',
-    flexGrow: 1,
+    alignItems: 'center',
   },
 
   filterTab: {

@@ -21,6 +21,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { launchCamera } from 'react-native-image-picker';
 import styles from './ChatListStyles';
+import Header from '../../../../../components/HeaderComponent/Header';
 import ApiService from '../../../../../services/ApiService';
 import ChatScreen from '../ChatScreen/ChatScreen';
 import { useLanguage } from '../../../../../utils/LanguageContext';
@@ -56,6 +57,7 @@ const ChatList = ({ navigation }) => {
   const adminItemRef = useRef(null);
   const chatBodyRef = useRef(null);
   const flatListRef = useRef(null);
+  const searchInputRef = useRef(null);
 
   useEffect(() => {
     const measureChatTarget = async () => {
@@ -289,8 +291,12 @@ const ChatList = ({ navigation }) => {
     // Apply filter type
     if (activeFilter === 'unread') {
       filtered = filtered.filter(chat => chat.unread > 0);
+    } else if (activeFilter === 'community') {
+      filtered = filtered.filter(chat => String(chat.type || '').toLowerCase() === 'community');
     } else if (activeFilter === 'groups') {
-      filtered = filtered.filter(chat => chat.isGroup);
+      filtered = filtered.filter(
+        chat => chat.isGroup && String(chat.type || '').toLowerCase() !== 'community'
+      );
     } else if (activeFilter === 'personal') {
       filtered = filtered.filter(chat => !chat.isGroup);
     }
@@ -320,7 +326,9 @@ const ChatList = ({ navigation }) => {
       duration: 300,
       useNativeDriver: false,
     }).start();
-    if (searchActive) {
+    if (!searchActive) {
+      searchInputRef.current?.focus();
+    } else {
       handleSearch('');
     }
   };
@@ -786,21 +794,26 @@ const ChatList = ({ navigation }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent={true} />
 
-      {/* Modern Header */}
-      <View style={styles.headerContainer}>
-        <View style={styles.headerTop}>
-          <View style={styles.headerLeft}>
-            <Text style={[styles.headerTitle, language === 'ta' && { fontSize: 20 }]}>{t('Messages')}</Text>
-            <Text style={styles.headerSubtitle}>{filteredChats.length} {t('CONVERSATIONS')}</Text>
-          </View>
+      {/* Portfolio-matched Header with Search, Camera & Three-Dot Menu */}
+      <Header
+        title={t('Messages')}
+        onBack={() => navigation?.goBack()}
+        showBackButton={true}
+        rightComponent={
           <View style={styles.headerRight}>
             <TouchableOpacity
-              style={styles.headerIconButton}
+              style={[styles.headerIconButton, searchActive && styles.headerIconButtonActive]}
               onPress={toggleSearchActive}
+              activeOpacity={0.75}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
             >
-              <MaterialCommunityIcons name="magnify" size={24} color="#1F2937" />
+              <MaterialCommunityIcons
+                name={searchActive ? 'close' : 'magnify'}
+                size={21}
+                color={searchActive ? '#6B46C1' : '#1F2937'}
+              />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.headerIconButton}
@@ -813,75 +826,85 @@ const ChatList = ({ navigation }) => {
                   }
                 });
               }}
+              activeOpacity={0.75}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
             >
-              <MaterialCommunityIcons name="camera-outline" size={24} color="#1F2937" />
+              <MaterialCommunityIcons name="camera-outline" size={21} color="#1F2937" />
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.headerIconButton}
               onPress={toggleHeaderMenu}
+              activeOpacity={0.75}
+              hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
             >
-              <MaterialCommunityIcons name="dots-vertical" size={24} color="#1F2937" />
+              <MaterialCommunityIcons name="dots-vertical" size={21} color="#1F2937" />
             </TouchableOpacity>
           </View>
+        }
+      />
+
+      <View style={styles.contentArea}>
+        {/* White Search Bar & Filter Tabs Section */}
+        <View style={styles.searchAndTabsSection}>
+          {/* Search Bar - Always Visible */}
+          <Animated.View style={[styles.animatedSearchBar, { opacity: 1 }]}>
+            <View style={styles.searchBar}>
+              <MaterialCommunityIcons name="magnify" size={22} color="#6B46C1" />
+              <TextInput
+                ref={searchInputRef}
+                style={styles.searchInput}
+                placeholder={t('Search messages...')}
+                placeholderTextColor="#9CA3AF"
+                value={searchQuery}
+                onChangeText={handleSearch}
+              />
+              {searchQuery.trim() !== '' && (
+                <TouchableOpacity onPress={() => handleSearch('')}>
+                  <MaterialCommunityIcons name="close-circle" size={22} color="#9CA3AF" />
+                </TouchableOpacity>
+              )}
+            </View>
+          </Animated.View>
+
+          {/* Filter Tabs */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterTabsContainer}
+            contentContainerStyle={styles.filterTabsContent}
+          >
+            {[
+              { key: 'all', label: t('All') },
+              { key: 'personal', label: t('Personal') },
+              { key: 'groups', label: t('Groups') },
+              { key: 'community', label: t('Community') },
+              { key: 'unread', label: t('Unread') },
+              ...(archivedChats.length > 0 ? [{ key: 'archived', label: t('Archived') }] : [])
+            ].map((item) => (
+              <TouchableOpacity
+                key={item.key}
+                style={[
+                  styles.filterTab,
+                  activeFilter === item.key && styles.filterTabActive,
+                ]}
+                onPress={() => handleFilterChange(item.key)}
+              >
+                <Text
+                  style={[
+                    styles.filterTabText,
+                    activeFilter === item.key && styles.filterTabTextActive,
+                    language === 'ta' && { fontSize: 12 },
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
         </View>
 
-        {/* Search Bar - Always Visible */}
-        <Animated.View style={[styles.animatedSearchBar, { opacity: 1 }]}>
-          <View style={styles.searchBar}>
-            <MaterialCommunityIcons name="magnify" size={22} color="#6B46C1" />
-            <TextInput
-              style={styles.searchInput}
-              placeholder={t('Search messages...')}
-              placeholderTextColor="#9CA3AF"
-              value={searchQuery}
-              onChangeText={handleSearch}
-            />
-            {searchQuery.trim() !== '' && (
-              <TouchableOpacity onPress={() => handleSearch('')}>
-                <MaterialCommunityIcons name="close-circle" size={22} color="#9CA3AF" />
-              </TouchableOpacity>
-            )}
-          </View>
-        </Animated.View>
-
-        {/* Filter Tabs */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.filterTabsContainer}
-          contentContainerStyle={styles.filterTabsContent}
-        >
-          {[
-            { key: 'all', label: t('All') },
-            { key: 'personal', label: t('Personal') },
-            { key: 'groups', label: t('Groups') },
-            { key: 'unread', label: t('Unread') },
-            ...(archivedChats.length > 0 ? [{ key: 'archived', label: t('Archived') }] : [])
-          ].map((item) => (
-            <TouchableOpacity
-              key={item.key}
-              style={[
-                styles.filterTab,
-                activeFilter === item.key && styles.filterTabActive,
-              ]}
-              onPress={() => handleFilterChange(item.key)}
-            >
-              <Text
-                style={[
-                  styles.filterTabText,
-                  activeFilter === item.key && styles.filterTabTextActive,
-                  language === 'ta' && { fontSize: 12 },
-                ]}
-              >
-                {item.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-
-      {/* Chats List */}
-      <View ref={chatBodyRef} collapsable={false} style={{ flex: 1 }}>
+        {/* Chats List */}
+        <View ref={chatBodyRef} collapsable={false} style={{ flex: 1, backgroundColor: '#f5f5f5' }}>
       {loading ? (
         renderSkeletonList()
       ) : filteredChats.length > 0 || archivedChats.length > 0 ? (
@@ -938,6 +961,7 @@ const ChatList = ({ navigation }) => {
           {renderEmptyState()}
         </View>
       )}
+      </View>
       </View>
 
       {/* Options sheet modal */}

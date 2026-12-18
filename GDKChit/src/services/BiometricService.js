@@ -35,18 +35,21 @@ class BiometricService {
       const enabled = await AsyncStorage.getItem('securityEnabled');
       let isEnabled = enabled === 'true';
 
-      // Attempt to sync from backend database user_preferences with 1500ms timeout
+      // Sync from backend user_preferences only when authenticated (4500ms timeout for cold TLS)
       try {
-        const timeoutPromise = new Promise((_, reject) =>
-          setTimeout(() => reject(new Error('Preferences timeout')), 1500)
-        );
-        const prefRes = await Promise.race([
-          ApiService.getUserPreferences(),
-          timeoutPromise
-        ]);
-        if (prefRes && prefRes.success && prefRes.data && prefRes.data.securityEnabled !== undefined) {
-          isEnabled = Boolean(prefRes.data.securityEnabled);
-          await AsyncStorage.setItem('securityEnabled', isEnabled ? 'true' : 'false');
+        const isAuthed = await ApiService.isAuthenticated();
+        if (isAuthed) {
+          const timeoutPromise = new Promise((_, reject) =>
+            setTimeout(() => reject(new Error('Preferences timeout')), 4500)
+          );
+          const prefRes = await Promise.race([
+            ApiService.getUserPreferences(),
+            timeoutPromise
+          ]);
+          if (prefRes && prefRes.success && prefRes.data && prefRes.data.securityEnabled !== undefined) {
+            isEnabled = Boolean(prefRes.data.securityEnabled);
+            await AsyncStorage.setItem('securityEnabled', isEnabled ? 'true' : 'false');
+          }
         }
       } catch (backendErr) {
         console.log('BiometricService: Backend preferences offline or unauthenticated, using local setting:', backendErr.message);

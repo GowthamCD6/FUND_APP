@@ -11,27 +11,31 @@ export const AuctionProvider = ({ children }) => {
   const [activeAuctionAlert, setActiveAuctionAlert] = useState(null);
 
   useEffect(() => {
+    let isMounted = true;
     let unsubscribeAlert = null;
-    
-    // We only connect globally if it's not already connected, or if it makes sense to connect
+
     const initWS = async () => {
       try {
         const token = await ApiService.getAccessToken();
         const userId = await AsyncStorage.getItem('userId');
         const role = (await AsyncStorage.getItem('userRole')) || 'user';
-        
-        if (token && userId) {
-          if (!AuctionWebSocketService.isConnected()) {
-            await AuctionWebSocketService.connect(token, userId, role.toLowerCase());
-          }
-          
-          unsubscribeAlert = AuctionWebSocketService.on('auction_created_alert', (data) => {
-            console.log('Auction Context received alert:', data);
-            setActiveAuctionAlert(data);
-          });
+
+        if (!isMounted || !token || !userId) return;
+
+        // Subscribe before connecting so alerts still fire once auto-reconnect succeeds
+        unsubscribeAlert = AuctionWebSocketService.on('auction_created_alert', (data) => {
+          console.log('Auction Context received alert:', data);
+          setActiveAuctionAlert(data);
+        });
+
+        if (!AuctionWebSocketService.isConnected()) {
+          await AuctionWebSocketService.connect(token, userId, role.toLowerCase());
         }
       } catch (err) {
-        console.error('Failed to init Auction WS in Context:', err);
+        console.warn(
+          '[AuctionContext] Initial Auction WS connection pending/retrying:',
+          err?.message || 'Connection pending'
+        );
       }
     };
 
@@ -40,8 +44,8 @@ export const AuctionProvider = ({ children }) => {
     }
 
     return () => {
+      isMounted = false;
       if (unsubscribeAlert) unsubscribeAlert();
-      // Notice: we might not want to disconnect globally on unmount since this is App level
     };
   }, [isAuthenticated]);
 

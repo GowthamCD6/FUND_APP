@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { API_URL } from '../utils/env';
+import ApiService from './ApiService';
 
 class AuctionWebSocketService {
   constructor() {
@@ -11,6 +12,7 @@ class AuctionWebSocketService {
     this.pingInterval = null;
     this.isManuallyClosed = false;
     this.isAuthenticated = false;
+    this.hasRetriedAuthRefresh = false;
     this.activeCredentials = null;
     this.connectionState = 'disconnected'; // 'disconnected' | 'connecting' | 'connected' | 'reconnecting'
 
@@ -21,11 +23,18 @@ class AuctionWebSocketService {
     return API_URL.replace(/^http/, 'ws').replace(/\/+$/, '') + '/auction';
   }
 
+  isConnectingOrConnected() {
+    return (
+      this.ws !== null &&
+      (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)
+    );
+  }
+
   setupNetworkAndAppStateListeners() {
     // 1. Listen for network changes: auto-reconnect as soon as internet returns
     NetInfo.addEventListener(state => {
       const isOnline = state.isConnected && state.isInternetReachable !== false;
-      if (isOnline && !this.isConnected() && this.activeCredentials && !this.isManuallyClosed) {
+      if (isOnline && !this.isConnectingOrConnected() && this.activeCredentials && !this.isManuallyClosed) {
         console.log('🌐 Network restored, reconnecting auction WebSocket immediately...');
         this.reconnectAttempts = 0;
         this.attemptReconnect();
@@ -34,7 +43,7 @@ class AuctionWebSocketService {
 
     // 2. Listen for app resume: reconnect when user re-opens the app
     AppState.addEventListener('change', nextAppState => {
-      if (nextAppState === 'active' && !this.isConnected() && this.activeCredentials && !this.isManuallyClosed) {
+      if (nextAppState === 'active' && !this.isConnectingOrConnected() && this.activeCredentials && !this.isManuallyClosed) {
         console.log('📱 App resumed to active, verifying auction WebSocket connection...');
         this.attemptReconnect();
       }
@@ -77,6 +86,7 @@ class AuctionWebSocketService {
             if (message.type === 'connected') {
               this.reconnectAttempts = 0;
               this.isAuthenticated = true;
+              this.hasRetriedAuthRefresh = false;
               this.setConnectionState('connected');
               this.startHeartbeat();
               if (!resolved) {
@@ -112,9 +122,23 @@ class AuctionWebSocketService {
           this.setConnectionState('disconnected', { code: event?.code });
           this.emitEvent('disconnected', { code: event?.code });
 
-          // Auto-reconnect unless manually closed or fatal auth error (1008)
-          if (!this.isManuallyClosed && event?.code !== 1008) {
-            this.scheduleReconnect();
+          // Auto-reconnect unless manually closed; on auth close (1008) attempt one token refresh retry
+          if (!this.isManuallyClosed) {
+            if (event?.code === 1008) {
+              if (!this.hasRetriedAuthRefresh) {
+                this.hasRetriedAuthRefresh = true;
+                ApiService.refreshAccessToken()
+                  .then((freshToken) => {
+                    if (freshToken && this.activeCredentials) {
+                      this.activeCredentials.token = freshToken;
+                      this.scheduleReconnect();
+                    }
+                  })
+                  .catch(() => {});
+              }
+            } else {
+              this.scheduleReconnect();
+            }
           }
         };
       } catch (error) {
@@ -143,10 +167,13 @@ class AuctionWebSocketService {
     }, delay);
   }
 
-  attemptReconnect() {
-    if (this.isManuallyClosed || !this.activeCredentials) return;
-    const { token, userId, userType } = this.activeCredentials;
-    this.connect(token, userId, userType).catch(err => {
+  async attemptReconnect() {
+    if (this.isManuallyClosed || !this.activeCredentials || this.isConnectingOrConnected()) return;
+    const { userId, userType } = this.activeCredentials;
+    const freshToken = (await ApiService.getAccessToken().catch(() => null)) || this.activeCredentials.token;
+    if (!freshToken) return;
+    this.activeCredentials.token = freshToken;
+    this.connect(freshToken, userId, userType).catch(err => {
       console.warn('[AuctionWS] Reconnect failed, will retry:', err?.message || 'Connection failed');
     });
   }
