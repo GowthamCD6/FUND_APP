@@ -5,7 +5,6 @@ import Join from './Pages/JoinGroup/JoinGroup';
 import GroupCards from './Pages/ChitGroupCard/GroupCards';
 import Auction from './Pages/Auction/Auction';
 import Finance from './Pages/Finance/Finance';
-import ChitSimulator from '../Pages/Tools/ChitSimulator/ChitSimulator';
 import DocumentVault from '../Pages/Tools/DocumentVault/DocumentVault';
 import PushNotificationService from '../../../services/PushNotificationService';
 import { useRef } from 'react';
@@ -19,7 +18,6 @@ const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) =
   const [showGroupCard, setShowGroupCard] = useState(false);
   const [showAuction, setShowAuction] = useState(false);
   const [showFinance, setShowFinance] = useState(false);
-  const [showSimulator, setShowSimulator] = useState(false);
   const [showDocumentVault, setShowDocumentVault] = useState(false);
   const [joinGroupCode, setJoinGroupCode] = useState('');
   const { t, language } = useLanguage();
@@ -100,7 +98,6 @@ const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) =
     setShowGroupCard(false);
     setShowAuction(false);
     setShowFinance(false);
-    setShowSimulator(false);
     setShowDocumentVault(false);
     setJoinGroupCode('');
     onClose();
@@ -154,19 +151,6 @@ const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) =
         onRequestClose={handleFinanceBack}
       >
         <Finance selectedGroup={selectedGroup} onBack={handleFinanceBack} />
-      </Modal>
-    );
-  }
-
-  if (showSimulator) {
-    return (
-      <Modal
-        animationType="slide"
-        transparent={false}
-        visible={visible}
-        onRequestClose={() => setShowSimulator(false)}
-      >
-        <ChitSimulator onBack={() => setShowSimulator(false)} />
       </Modal>
     );
   }
@@ -226,13 +210,6 @@ const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) =
                 title={t('Finance & Loan Assistance')}
                 description={t('Fast emergency funding, EMI schemes & daily collection')}
                 onPress={handleFinancePress}
-                language={language}
-              />
-              <MenuItem
-                icon={<MaterialCommunityIcons name="calculator-variant" size={26} color="#0D9488" />}
-                title={t('Chit Simulator & ROI')}
-                description={t('Calculate prize payout, dividends and borrowing ROI')}
-                onPress={() => setShowSimulator(true)}
                 language={language}
               />
               <MenuItem

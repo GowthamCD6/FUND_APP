@@ -37,9 +37,9 @@ import AdminLanguageSettings from "../../pages/Admin/pages/Settings/pages/Langua
 import OTPRequests from "../../pages/User/Pages/Profile/Page/OTPRequests/OTPRequests";
 import OTPNotificationBanner from "../OTPNotificationBanner/OTPNotificationBanner";
 
-import ChitSimulator from "../../pages/User/Pages/Tools/ChitSimulator/ChitSimulator";
 import DocumentVault from "../../pages/User/Pages/Tools/DocumentVault/DocumentVault";
 import NotificationScreen from "../../pages/User/Pages/Notification/NotificationScreen";
+import ChitPlans from "../../pages/User/Pages/Home/Chit Plans/ChitPlans";
 import Finance from "../../pages/User/Modals/Pages/Finance/Finance";
 
 const PortfolioRedirect = ({ navigation, route }) => {
@@ -103,7 +103,7 @@ const Routes = () => {
         setCurrentRouteName((prev) => (prev === routeName ? prev : routeName));
     }, []);
 
-    const isHomeRoute = currentRouteName === 'Home';
+    const isLightStatusRoute = currentRouteName === 'Home' || currentRouteName === 'ChitPlans';
     return (
         <NavigationContainer
             ref={navigationRef}
@@ -111,7 +111,7 @@ const Routes = () => {
             onStateChange={updateCurrentRoute}
         >
             <StatusBar
-                barStyle={isHomeRoute ? "light-content" : "dark-content"}
+                barStyle={isLightStatusRoute ? "light-content" : "dark-content"}
                 backgroundColor="transparent"
                 translucent={true}
             />
@@ -157,13 +157,13 @@ const Routes = () => {
                     <Stack.Screen name="LanguageSettings" component={withSafe(LanguageSettings)} />
                     <Stack.Screen name="AdminLanguageSettings" component={withSafe(AdminLanguageSettings)} />
                     <Stack.Screen name="OTPRequests" component={withSafe(OTPRequests)} />
-                    <Stack.Screen name="ChitSimulator" component={withSafe(ChitSimulator)} />
                     <Stack.Screen name="Finance" component={withSafe(Finance)} />
                     <Stack.Screen name="PrizedSuretyTracker" component={PortfolioRedirect} />
                     <Stack.Screen name="DueCalendar" component={PortfolioRedirect} />
                     <Stack.Screen name="DocumentVault" component={withSafe(DocumentVault)} />
                     <Stack.Screen name="Notifications" component={withSafe(NotificationScreen)} />
                     <Stack.Screen name="Notification" component={withSafe(NotificationScreen)} />
+                    <Stack.Screen name="ChitPlans" component={ChitPlans} />
                 </Stack.Navigator>
                 <OTPNotificationBanner />
             </View>

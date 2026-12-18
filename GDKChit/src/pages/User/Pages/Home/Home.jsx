@@ -22,7 +22,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import LottieView from 'lottie-react-native';
 import Svg, { Defs, LinearGradient as SvgLinearGradient, RadialGradient as SvgRadialGradient, Stop, Rect, Path } from 'react-native-svg';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
-import ChitPlans from '../Home/Chit Plans/ChitPlans';
 import ApiService from '../../../../services/ApiService';
 import GlobalNotificationService from '../../../../services/GlobalNotificationService';
 import styles from './Homesty';
@@ -145,9 +144,7 @@ const Home = () => {
   const { t, language } = useLanguage();
   const [userName, setUserName] = useState('User Name');
   const [totalInvested, setTotalInvested] = useState('');
-  const [showAllPlans, setShowAllPlans] = useState(false);
   const [activePlanSlide, setActivePlanSlide] = useState(0);
-  const [selectedPlanIndex, setSelectedPlanIndex] = useState(0);
   const flatListRef = useRef(null);
   const scrollTimer = useRef(null);
   const mainScrollRef = useRef(null);
@@ -679,8 +676,7 @@ const Home = () => {
   const openChitPlansForPlan = (planId) => {
     const index = plans.findIndex((p) => p.id === planId);
     const safeIndex = index >= 0 ? index : 0;
-    setSelectedPlanIndex(safeIndex);
-    setShowAllPlans(true);
+    navigation.navigate('ChitPlans', { initialPlanIndex: safeIndex });
   };
 
   const renderPlanItem = ({ item, index }) => {
@@ -1223,19 +1219,6 @@ const Home = () => {
           </Text>
         </View>
       </ScrollView>
-
-      <Modal
-        animationType="slide"
-        transparent={false}
-        visible={showAllPlans}
-        onRequestClose={() => setShowAllPlans(false)}
-        statusBarTranslucent={true}
-      >
-        <ChitPlans
-          onClose={() => setShowAllPlans(false)}
-          initialPlanIndex={selectedPlanIndex}
-        />
-      </Modal>
     </View>
   );
 };
