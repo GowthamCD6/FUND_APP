@@ -62,29 +62,46 @@ const AdminDataExport = props => {
     return <DataExportScreen {...props} />;
 };
 
+const STACK_SCREEN_OPTIONS = {
+    headerShown: false,
+    animation: 'slide_from_right',
+    freezeOnBlur: true,
+};
+
+const safeWrapperCache = new WeakMap();
+
 const withSafe = (Component, bgColor = '#ffffffff') => {
-    return (props) => (
-        <SafeAreaView
-            style={{
-                flex: 1,
-                backgroundColor: bgColor,
-                paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0
-            }}
-            edges={Platform.OS === 'android' ? ['left', 'right'] : ['top', 'left', 'right']}
-        >
-            <Component {...props} />
-        </SafeAreaView>
-    );
+    let byColor = safeWrapperCache.get(Component);
+    if (!byColor) {
+        byColor = new Map();
+        safeWrapperCache.set(Component, byColor);
+    }
+    if (!byColor.has(bgColor)) {
+        const SafeWrappedScreen = (props) => (
+            <SafeAreaView
+                style={{
+                    flex: 1,
+                    backgroundColor: bgColor,
+                    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0
+                }}
+                edges={Platform.OS === 'android' ? ['left', 'right'] : ['top', 'left', 'right']}
+            >
+                <Component {...props} />
+            </SafeAreaView>
+        );
+        byColor.set(bgColor, SafeWrappedScreen);
+    }
+    return byColor.get(bgColor);
 };
 
 const Routes = () => {
-    const Stack = createNativeStackNavigator();
+    const Stack = React.useMemo(() => createNativeStackNavigator(), []);
     const [currentRouteName, setCurrentRouteName] = useState('AuthLoader');
 
-    const updateCurrentRoute = () => {
+    const updateCurrentRoute = React.useCallback(() => {
         const routeName = navigationRef.getCurrentRoute()?.name || 'AuthLoader';
-        setCurrentRouteName(routeName);
-    };
+        setCurrentRouteName((prev) => (prev === routeName ? prev : routeName));
+    }, []);
 
     const isHomeRoute = currentRouteName === 'Home';
     return (
@@ -99,7 +116,7 @@ const Routes = () => {
                 translucent={true}
             />
             <View style={{ flex: 1, backgroundColor: '#1A0C38' }}>
-                <Stack.Navigator initialRouteName="Splash" screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+                <Stack.Navigator initialRouteName="Splash" screenOptions={STACK_SCREEN_OPTIONS}>
 
                     <Stack.Screen name="Splash" component={SplashScreen} />
                     <Stack.Screen name="Welcome" component={withSafe(Welcome)} />

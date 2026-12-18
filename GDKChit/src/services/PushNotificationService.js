@@ -301,14 +301,16 @@ class PushNotificationService {
    * Display a high-importance native heads-up notification with sound and vibration
    */
   async showLocalNotification({ title, message, channelId = 'gdk_announcements_v3', data = {} }) {
+    const cleanTitle = String(title || 'DK Chit Funds').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim() || 'DK Chit Funds';
+    const cleanMessage = String(message || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim();
     if (Platform.OS === 'android' && GdkNotification?.displayNotification) {
       try {
-        await GdkNotification.displayNotification(title, message, channelId, data);
+        await GdkNotification.displayNotification(cleanTitle, cleanMessage, channelId, data);
       } catch (e) {
         console.warn('Failed to display native notification:', e);
       }
     } else {
-      Alert.alert(title, message, [{ text: 'View', onPress: () => this.routeNotificationAction(data) }, { text: 'Dismiss' }]);
+      Alert.alert(cleanTitle, cleanMessage, [{ text: 'View', onPress: () => this.routeNotificationAction(data) }, { text: 'Dismiss' }]);
     }
   }
 
@@ -317,8 +319,8 @@ class PushNotificationService {
    */
   async notifyAuctionStarted(groupId, groupName, chitAmount) {
     await this.showLocalNotification({
-      title: `⚡ Live Auction Started: ${groupName || 'Chit Group'}`,
-      message: `The live auction is NOW OPEN for ₹${Number(chitAmount || 0).toLocaleString('en-IN')}. Tap to bid now!`,
+      title: `Live Auction Started: ${groupName || 'Chit Group'}`,
+      message: `The live auction is now open for ₹${Number(chitAmount || 0).toLocaleString('en-IN')}. Open the auction room to participate.`,
       channelId: 'gdk_auctions_v3',
       data: {
         screen: 'AuctionScreen',
@@ -334,8 +336,8 @@ class PushNotificationService {
    */
   async notifyAuctionResult(groupName, winnerName, winningBid, dividendAmount) {
     await this.showLocalNotification({
-      title: `🏆 Auction Concluded: ${groupName}`,
-      message: `Winner: ${winnerName} at ₹${Number(winningBid || 0).toLocaleString('en-IN')}. Your dividend earned: ₹${Number(dividendAmount || 0).toLocaleString('en-IN')}.`,
+      title: `Auction Concluded: ${groupName}`,
+      message: `Winner: ${winnerName} at ₹${Number(winningBid || 0).toLocaleString('en-IN')}. Estimated dividend: ₹${Number(dividendAmount || 0).toLocaleString('en-IN')}.`,
       channelId: 'gdk_auctions_v3',
       data: {
         screen: 'PrizedSuretyTracker',

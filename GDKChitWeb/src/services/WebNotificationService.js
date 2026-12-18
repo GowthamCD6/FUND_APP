@@ -11,6 +11,7 @@ class WebNotificationService {
     this.audio = null;
     this.audioUnlocked = false;
     this.unlockListenerBound = false;
+    this.recentNotifications = new Map();
   }
 
   ensureAudioUnlock() {
@@ -56,18 +57,28 @@ class WebNotificationService {
     } catch (_) {}
   }
 
-  showBrowserNotification(title, body) {
-    if (typeof window === 'undefined' || typeof Notification === 'undefined') return;
+  showBrowserNotification(title, body, notificationKey = null) {
+    const cleanTitle = String(title || 'DK Chit Funds').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim() || 'DK Chit Funds';
+    const cleanBody = String(body || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim();
+    const dedupKey = notificationKey || `${cleanTitle.toLowerCase()}|${cleanBody.toLowerCase()}`;
+    const now = Date.now();
+    const prev = this.recentNotifications.get(dedupKey);
+    if (prev && (now - prev) < 120000) return false;
+    this.recentNotifications.set(dedupKey, now);
+
+    if (typeof window === 'undefined' || typeof Notification === 'undefined') return true;
     if (Notification.permission === 'granted') {
       try {
-        new Notification(title || 'DK Chit Funds', {
-          body: body || '',
+        new Notification(cleanTitle, {
+          body: cleanBody,
           icon: '/favicon.png?v=3',
+          ...(notificationKey ? { tag: String(notificationKey) } : {}),
         });
       } catch (_) {}
     } else if (Notification.permission === 'default') {
       Notification.requestPermission().catch(() => {});
     }
+    return true;
   }
 
   connect(token, userId, userRole = 'User') {
@@ -103,8 +114,10 @@ class WebNotificationService {
           if (payload.type === 'broadcast_announcement' || payload.type === 'auction_created_alert') {
             const title = payload.data?.title || 'DK Chit Funds Update';
             const message = payload.data?.message || '';
-            this.playNotificationSound();
-            this.showBrowserNotification(title, message);
+            const displayed = this.showBrowserNotification(title, message, payload.data?.notificationKey || null);
+            if (displayed) {
+              this.playNotificationSound();
+            }
             window.dispatchEvent(new CustomEvent('dk-realtime-notification', { detail: payload.data }));
           } else if (payload.type === 'new_message_notification' || payload.type === 'new_message') {
             const d = payload.data || {};
@@ -113,8 +126,10 @@ class WebNotificationService {
             if (Number(d.senderId || d.sender_id) === Number(this.userId)) return;
             const sender = d.sender_name || d.senderName || 'DK Chit Bot';
             const body = d.message || d.text || 'New notification message';
-            this.playNotificationSound();
-            this.showBrowserNotification(sender, body);
+            const displayed = this.showBrowserNotification(sender, body, d.id ? `chat_${d.roomId || ''}_${d.id}` : null);
+            if (displayed) {
+              this.playNotificationSound();
+            }
             window.dispatchEvent(new CustomEvent('dk-realtime-notification', { detail: d }));
           }
         } catch (_) {}

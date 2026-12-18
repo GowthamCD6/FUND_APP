@@ -405,13 +405,11 @@ exports.runDailyDueAndOverdueNotifications = async () => {
           if (isPaid) continue;
 
           const detail = detailMap.get(periodKey);
-          const netDetailAmount = detail
-            ? (Number(detail.monthly_amount) || 0) + (Number(detail.commission_amount) || 0) - (Number(detail.discount_amount) || 0)
-            : 0;
+          const detailMonthlyAmount = detail ? (Number(detail.monthly_amount) || 0) : 0;
           const amountDue = Number(payment?.amount) > 0
             ? Number(payment.amount)
-            : netDetailAmount > 0
-              ? netDetailAmount
+            : detailMonthlyAmount > 0
+              ? detailMonthlyAmount
               : baseInstallment;
 
           const defaultDay = start.getDate() > 1 ? Math.min(28, start.getDate() - 1) : 15;
@@ -432,16 +430,16 @@ exports.runDailyDueAndOverdueNotifications = async () => {
           const dispatchKey = `${isOverdue ? 'overdue' : `due_${daysLeft}`}:${group.id}:${periodKey}`;
 
           const title = isOverdue
-            ? `⚠️ Overdue Installment: ${group.group_name}`
+            ? `Overdue Installment Notice: ${group.group_name}`
             : daysLeft === 0
-              ? `📅 Payment Due Today: ${group.group_name}`
-              : `📅 Payment Reminder: ${group.group_name}`;
+              ? `Installment Due Today: ${group.group_name}`
+              : `Upcoming Installment Reminder: ${group.group_name}`;
 
           const body = isOverdue
-            ? `Hi ${member.user_name || 'Member'}, your ${monthLabel} (Month ${m}) installment of ${formatCurrency(amountDue)} for "${group.group_name}" is overdue by ${overdueDays} day(s). Please pay immediately to keep auction eligibility active.`
+            ? `Dear ${member.user_name || 'Member'}, your ${monthLabel} (Month ${m}) installment of ${formatCurrency(amountDue)} for "${group.group_name}" is overdue by ${overdueDays} day(s). Please settle the dues promptly to retain auction eligibility.`
             : daysLeft === 0
-              ? `Hi ${member.user_name || 'Member'}, your ${monthLabel} installment of ${formatCurrency(amountDue)} for "${group.group_name}" is due today (${dueDateObj.toLocaleDateString('en-IN')}).`
-              : `Hi ${member.user_name || 'Member'}, your ${monthLabel} installment of ${formatCurrency(amountDue)} for "${group.group_name}" is due in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (${dueDateObj.toLocaleDateString('en-IN')}).`;
+              ? `Dear ${member.user_name || 'Member'}, your ${monthLabel} installment of ${formatCurrency(amountDue)} for "${group.group_name}" is due today (${dueDateObj.toLocaleDateString('en-IN')}).`
+              : `Dear ${member.user_name || 'Member'}, your ${monthLabel} installment of ${formatCurrency(amountDue)} for "${group.group_name}" is due in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (${dueDateObj.toLocaleDateString('en-IN')}).`;
 
           const logId = await claimDispatchSlot({
             userId: member.user_id,
@@ -462,16 +460,19 @@ exports.runDailyDueAndOverdueNotifications = async () => {
           let chatMessageId = null;
 
           // 1. Push notification + push_notifications_log + WS notification
+          const fullNotificationKey = `${dispatchKey}:${todayStr}`;
           try {
             const notifOptions = {
               title,
               body,
               data: {
                 type: eventType,
+                notificationKey: fullNotificationKey,
                 groupId: String(group.id),
                 openGroupId: String(group.id),
                 groupName: group.group_name,
                 targetMonth: String(m),
+                periodKey,
                 amount: String(amountDue),
                 dueDate: toLocalDateStr(dueDateObj),
                 daysLeft: String(daysLeft),
@@ -491,7 +492,7 @@ exports.runDailyDueAndOverdueNotifications = async () => {
               type: isOverdue ? 'danger' : 'warning',
               groupId: group.id,
               screen: 'Portfolio',
-              notificationKey: `${dispatchKey}:${todayStr}`,
+              notificationKey: fullNotificationKey,
             });
             pushSent = true;
           } catch (pushErr) {
@@ -559,20 +560,20 @@ exports.notifyPaymentStatusUpdate = async ({
     const amountText = formatCurrency(amount);
     const grpTitle = groupName || `Group #${groupId}`;
 
-    let title = `💳 Payment Updated: ${grpTitle}`;
+    let title = `Installment Status Updated: ${grpTitle}`;
     let body = `Your ${monthLabel} installment (${amountText}) for "${grpTitle}" has been updated to ${cleanStatus.toUpperCase()}.`;
 
     if (cleanStatus === 'paid') {
-      title = `✅ Payment Received: ${grpTitle}`;
+      title = `Payment Confirmation: ${grpTitle}`;
       const methodLabel = paymentMethod ? ` via ${String(paymentMethod).toUpperCase()}` : '';
-      const receiptLabel = receiptNumber ? ` Receipt: ${receiptNumber}.` : '';
-      body = `Thank you! Your ${monthLabel} installment of ${amountText} for "${grpTitle}" is marked PAID${methodLabel}.${receiptLabel}`;
+      const receiptLabel = receiptNumber ? ` Receipt No: ${receiptNumber}.` : '';
+      body = `Your ${monthLabel} installment of ${amountText} for "${grpTitle}" has been recorded as paid${methodLabel}.${receiptLabel}`;
     } else if (cleanStatus === 'overdue') {
-      title = `⚠️ Payment Overdue: ${grpTitle}`;
-      body = `Your ${monthLabel} installment of ${amountText} for "${grpTitle}" is marked OVERDUE${dueDate ? ` (Due: ${dueDate})` : ''}. Please clear it soon.`;
+      title = `Overdue Payment Notice: ${grpTitle}`;
+      body = `Your ${monthLabel} installment of ${amountText} for "${grpTitle}" is marked overdue${dueDate ? ` (Due Date: ${dueDate})` : ''}. Please complete payment promptly.`;
     } else if (cleanStatus === 'pending') {
-      title = `🕒 Payment Pending: ${grpTitle}`;
-      body = `Your ${monthLabel} installment of ${amountText} for "${grpTitle}" is pending${dueDate ? ` (Due Date: ${dueDate})` : ''}.`;
+      title = `Pending Installment Notice: ${grpTitle}`;
+      body = `Your ${monthLabel} installment of ${amountText} for "${grpTitle}" is currently pending${dueDate ? ` (Due Date: ${dueDate})` : ''}.`;
     }
 
     const todayStr = toLocalDateStr();
@@ -602,6 +603,7 @@ exports.notifyPaymentStatusUpdate = async ({
           body,
           data: {
             type: 'PAYMENT_UPDATE',
+            notificationKey: dispatchKey,
             groupId: String(groupId),
             openGroupId: String(groupId),
             groupName: grpTitle,
@@ -693,8 +695,8 @@ exports.notifyGroupMonthlyDetailsUpdate = async ({
     const dueLabel = deadlineDate ? ` Due Date: ${new Date(deadlineDate).toLocaleDateString('en-IN')}.` : '';
     const notesLabel = notes ? ` Note: ${notes}` : '';
 
-    const title = `📋 ${monthLabel} Payment Details: ${groupName}`;
-    const body = `Installment updated for "${groupName}" (${monthLabel}): Payable ${formatCurrency(payableAmount)} (Discount ${formatCurrency(elathThalupadi)}, Commission ${formatCurrency(commission)}).${dueLabel}${notesLabel}`;
+    const title = `${monthLabel} Payment Schedule: ${groupName}`;
+    const body = `Installment schedule updated for "${groupName}" (${monthLabel}): Payable ${formatCurrency(payableAmount)} (Discount ${formatCurrency(elathThalupadi)}, Commission ${formatCurrency(commission)}).${dueLabel}${notesLabel}`;
 
     const adminSender = await resolveAdminSender(adminId || groupRow?.created_by, groupId);
     const todayStr = toLocalDateStr();
@@ -729,6 +731,7 @@ exports.notifyGroupMonthlyDetailsUpdate = async ({
           body,
           data: {
             type: 'MONTHLY_DETAILS',
+            notificationKey: dispatchKeyBase,
             groupId: String(groupId),
             openGroupId: String(groupId),
             groupName,
@@ -840,8 +843,8 @@ exports.notifyAuctionWinnerUpdate = async ({
     const typeText = auctionType === 'random' ? 'Lucky Draw' : 'Auction';
     const dividendSuffix = dividendPerMember > 0 ? ` Estimated dividend: ${formatCurrency(dividendPerMember)}/member.` : '';
 
-    const title = `🏆 ${typeText} Winner: ${groupName}`;
-    const body = `Congratulations to ${winnerName}! Won ${groupName} (${monthLabel}) with prize amount ${prizeText}.${dividendSuffix}`;
+    const title = `${typeText} Result: ${groupName}`;
+    const body = `${winnerName} has been declared the winner for ${groupName} (${monthLabel}) with a prize amount of ${prizeText}.${dividendSuffix}`;
 
     const adminSender = await resolveAdminSender(adminId || groupRow?.created_by, groupId);
     const todayStr = toLocalDateStr();
@@ -875,6 +878,7 @@ exports.notifyAuctionWinnerUpdate = async ({
           body,
           data: {
             type: 'AUCTION_RESULT',
+            notificationKey: dispatchKeyBase,
             groupId: String(groupId),
             openGroupId: String(groupId),
             groupName,
@@ -923,7 +927,7 @@ exports.notifyAuctionWinnerUpdate = async ({
         const botRoomId = await getOrCreateBotRoom(uid);
         const isWinner = winnerUserId && Number(winnerUserId) === Number(uid);
         const botText = isWinner
-          ? `🎉 Congratulations ${winnerName}!\nYou won the ${typeText} for "${groupName}" (${monthLabel}) with prize amount ${prizeText}.${dividendSuffix} Check Portfolio or contact Admin Support for disbursement details.`
+          ? `Congratulations, ${winnerName}.\nYou have been declared the ${typeText.toLowerCase()} winner for "${groupName}" (${monthLabel}) with a prize amount of ${prizeText}.${dividendSuffix} Please review your Portfolio or contact Admin Support for disbursement details.`
           : `${title}\n${body}`;
         await postChatMessage({
           roomId: botRoomId,

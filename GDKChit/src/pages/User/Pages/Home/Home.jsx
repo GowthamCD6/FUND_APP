@@ -397,6 +397,9 @@ const Home = () => {
     return !clearedNotifIds.has(id);
   });
 
+  const visibleNotificationsRef = useRef(visibleNotifications);
+  visibleNotificationsRef.current = visibleNotifications;
+
   const unreadCount = visibleNotifications.filter((n, idx) => {
     const id = n.id || `notif-${idx}`;
     if (typeof n.is_read === 'boolean') {
@@ -406,8 +409,9 @@ const Home = () => {
   }).length;
 
   const handleOpenNotifications = () => {
-    GlobalNotificationService.ensureConnected();
-    navigation.navigate('Notifications');
+    navigation.navigate('Notifications', {
+      initialNotifications: visibleNotifications,
+    });
   };
 
   useEffect(() => {
@@ -435,7 +439,9 @@ const Home = () => {
       }, 450);
     });
     const sub = DeviceEventEmitter.addListener('OPEN_NOTIFICATIONS', () => {
-      navigation.navigate('Notifications');
+      navigation.navigate('Notifications', {
+        initialNotifications: visibleNotificationsRef.current,
+      });
     });
     const scrollSub = DeviceEventEmitter.addListener('SCROLL_HOME', (y) => {
       if (mainScrollRef.current) {
@@ -592,12 +598,14 @@ const Home = () => {
     }
   }, [scrollX, autoScrollVal]);
 
-  // Lifecycle management
-  useEffect(() => {
-    setActivePlanSlide(initialIndex);
-    startAutoScroll();
-    return () => stopAutoScroll();
-  }, [startAutoScroll, stopAutoScroll]);
+  // Lifecycle management — run carousel auto-scroll only while Home screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      setActivePlanSlide(initialIndex);
+      startAutoScroll();
+      return () => stopAutoScroll();
+    }, [startAutoScroll, stopAutoScroll])
+  );
 
 
   // --- END: INFINITE CAROUSEL LOGIC ---

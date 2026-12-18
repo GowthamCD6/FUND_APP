@@ -42,55 +42,127 @@ exports.getNotifications = async (req, res) => {
   try {
     await ensureNotificationTable();
 
-    // 1. Fetch user groups for payment dues
-    const [rows] = await db.promise().query(
-      `
-      SELECT 
-        g.id,
-        g.group_name,
-        g.start_date,
-        g.duration,
-        g.status
-      FROM user_grouping ug
-      INNER JOIN \`groups\` g ON ug.group_id = g.id
-      INNER JOIN users u ON ug.user_id = u.id
-      WHERE ug.user_id = ? AND g.deleted_at IS NULL AND u.deleted_at IS NULL
-      `,
-      [userId]
-    );
-
     const generatedNotifications = [];
-    const activeStatusSet = new Set(['ongoing', 'active', 'on going', 'not started', 'not-started']);
+    const coveredAutomatedPeriods = new Set();
+    const cleanNotificationText = (val) => String(val || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim();
 
+    // 1. Fetch push log, active user groups, and active OTP requests IN PARALLEL (1 DB round trip)
+    const [[pushLogRows], [rows], [otpRows]] = await Promise.all([
+      db.promise().query(
+        `SELECT id, type, title, message, payload, created_at
+         FROM push_notifications_log
+         WHERE (user_id = ? OR user_id IS NULL)
+         ORDER BY created_at DESC
+         LIMIT 20`,
+        [userId]
+      ).catch(() => [[]]),
+      db.promise().query(
+        `SELECT 
+          g.id,
+          g.group_name,
+          g.start_date,
+          g.duration,
+          g.status
+        FROM user_grouping ug
+        INNER JOIN \`groups\` g ON ug.group_id = g.id
+        INNER JOIN users u ON ug.user_id = u.id
+        WHERE ug.user_id = ? AND g.deleted_at IS NULL AND u.deleted_at IS NULL`,
+        [userId]
+      ),
+      db.promise().query(
+        `SELECT id, group_id, group_name, status, expires_at, created_at
+         FROM otp_requests
+         WHERE user_id = ? AND status IN ('pending', 'viewed') AND expires_at > NOW()
+         ORDER BY created_at DESC`,
+        [userId]
+      ),
+    ]);
+
+    for (const pLog of pushLogRows) {
+      const pType = String(pLog.type || '').toUpperCase();
+      let parsedPayload = {};
+      try {
+        parsedPayload = typeof pLog.payload === 'string' ? JSON.parse(pLog.payload || '{}') : (pLog.payload || {});
+      } catch (_) {
+        parsedPayload = {};
+      }
+
+      if ((pType === 'DAILY_OVERDUE' || pType === 'PAYMENT_DUE' || pType === 'PAYMENT_OVERDUE') && parsedPayload?.groupId) {
+        const gid = String(parsedPayload.groupId);
+        if (parsedPayload.periodKey) {
+          coveredAutomatedPeriods.add(`${gid}:${String(parsedPayload.periodKey)}`);
+        }
+        if (parsedPayload.targetMonth) {
+          coveredAutomatedPeriods.add(`${gid}:m:${String(parsedPayload.targetMonth)}`);
+        }
+      }
+
+      const cleanTitle = cleanNotificationText(pLog.title);
+      const lowerTitle = cleanTitle.toLowerCase();
+      let mappedType = 'info';
+      if (pType === 'DANGER' || pType === 'DAILY_OVERDUE' || pType === 'PAYMENT_OVERDUE') {
+        mappedType = 'danger';
+      } else if (pType === 'WARNING' || pType === 'PAYMENT_DUE') {
+        mappedType = 'warning';
+      } else if (pType === 'PAYMENT_UPDATE' && (lowerTitle.includes('received') || lowerTitle.includes('confirmation') || lowerTitle.includes('paid'))) {
+        mappedType = 'success';
+      } else if (pType === 'PAYMENT_UPDATE' && lowerTitle.includes('overdue')) {
+        mappedType = 'danger';
+      }
+
+      const canonicalKey = parsedPayload?.notificationKey
+        ? String(parsedPayload.notificationKey)
+        : `push-log-${pLog.id}`;
+
+      generatedNotifications.push({
+        notification_key: canonicalKey,
+        type: mappedType,
+        title: cleanTitle || 'DK Chit Funds Notice',
+        message: cleanNotificationText(pLog.message),
+        payload: parsedPayload,
+        created_at: pLog.created_at,
+      });
+    }
+
+    // 2. Batch-fetch monthly_collections for all active groups in ONE query (eliminates N+1 loop)
+    const activeStatusSet = new Set(['ongoing', 'active', 'on going', 'not started', 'not-started']);
+    const activeGroups = [];
     for (const group of rows) {
       const statusKey = normalizeGroupStatus(group.status);
-      if (!activeStatusSet.has(statusKey)) continue;
-      if (!group.start_date) continue;
-
+      if (!activeStatusSet.has(statusKey) || !group.start_date) continue;
       const st = new Date(group.start_date);
       if (isNaN(st.getTime())) continue;
+      activeGroups.push({ group, st });
+    }
 
-      const now = new Date();
-      now.setHours(0, 0, 0, 0);
+    const paymentMapByGroup = new Map();
+    if (activeGroups.length > 0) {
+      const activeGroupIds = activeGroups.map(({ group }) => group.id);
+      const [allPayments] = await db.promise().query(
+        `SELECT group_id, collection_period, status, due_date
+         FROM monthly_collections
+         WHERE user_id = ? AND group_id IN (?) AND deleted_at IS NULL`,
+        [userId, activeGroupIds]
+      );
+      for (const p of allPayments) {
+        if (!p.collection_period) continue;
+        const gKey = String(p.group_id);
+        if (!paymentMapByGroup.has(gKey)) paymentMapByGroup.set(gKey, new Map());
+        paymentMapByGroup.get(gKey).set(String(p.collection_period).substring(0, 7), p);
+      }
+    }
 
+    const todayMidnight = new Date();
+    todayMidnight.setHours(0, 0, 0, 0);
+
+    for (const { group, st } of activeGroups) {
       const maxDuration = Number(group.duration) || 1;
-      const diff = (now.getFullYear() - st.getFullYear()) * 12 + (now.getMonth() - st.getMonth()) + 1;
+      const diff = (todayMidnight.getFullYear() - st.getFullYear()) * 12 + (todayMidnight.getMonth() - st.getMonth()) + 1;
       const currentMonthNum = Math.min(maxDuration, Math.max(1, diff));
 
-      // Fetch all recorded payments for this user in this group
-      const [userPayments] = await db.promise().query(
-        `SELECT collection_period, status, due_date FROM monthly_collections WHERE group_id = ? AND user_id = ? AND deleted_at IS NULL`,
-        [group.id, userId]
-      );
-      const paymentMap = new Map();
-      userPayments.forEach(p => {
-        if (p.collection_period) {
-          const key = String(p.collection_period).substring(0, 7); // 'YYYY-MM'
-          paymentMap.set(key, p);
-        }
-      });
+      const paymentMap = paymentMapByGroup.get(String(group.id)) || new Map();
 
-      // 1. Check past elapsed months (1 to currentMonthNum - 1) -> If unpaid, they are OVERDUE!
+      // 2a. Check past elapsed months (1 to currentMonthNum - 1) -> If unpaid, they are OVERDUE!
       for (let m = 1; m < currentMonthNum; m++) {
         const cycleDate = new Date(st.getFullYear(), st.getMonth() + (m - 1), 1);
         const cycleYear = cycleDate.getFullYear();
@@ -100,19 +172,19 @@ exports.getNotifications = async (req, res) => {
         const payment = paymentMap.get(periodKey);
         const isPaid = payment && String(payment.status || '').toLowerCase() === 'paid';
 
-        if (!isPaid) {
+        if (!isPaid && !coveredAutomatedPeriods.has(`${group.id}:${periodKey}`) && !coveredAutomatedPeriods.has(`${group.id}:m:${m}`)) {
           generatedNotifications.push({
             notification_key: `notif-${group.id}-${cycleYear}-${cycleMonth}-overdue`,
             type: 'danger',
-            title: 'Payment Overdue',
-            message: `Your payment for Month ${m} of "${group.group_name}" was missed and is now overdue. Please clear this immediately.`,
+            title: 'Overdue Installment Notice',
+            message: `Your payment for Month ${m} of "${group.group_name}" is overdue. Please settle this at the earliest.`,
             payload: { groupId: group.id, groupName: group.group_name, month: m },
-            created_at: new Date().toISOString(),
+            created_at: new Date(),
           });
         }
       }
 
-      // 2. Check current active running month (currentMonthNum) -> If unpaid, it is PENDING
+      // 2b. Check current active running month (currentMonthNum) -> If unpaid, it is PENDING
       const curCycleDate = new Date(st.getFullYear(), st.getMonth() + (currentMonthNum - 1), 1);
       const curYear = curCycleDate.getFullYear();
       const curMonth = curCycleDate.getMonth();
@@ -121,55 +193,47 @@ exports.getNotifications = async (req, res) => {
       const curPayment = paymentMap.get(curPeriodKey);
       const curIsPaid = curPayment && String(curPayment.status || '').toLowerCase() === 'paid';
 
-      if (!curIsPaid) {
+      if (!curIsPaid && !coveredAutomatedPeriods.has(`${group.id}:${curPeriodKey}`) && !coveredAutomatedPeriods.has(`${group.id}:m:${currentMonthNum}`)) {
         const defaultDue = new Date(curYear, curMonth, st.getDate() > 1 ? st.getDate() - 1 : 15);
         defaultDue.setHours(0, 0, 0, 0);
         const effectiveDueDate = curPayment && curPayment.due_date ? new Date(curPayment.due_date) : defaultDue;
         effectiveDueDate.setHours(0, 0, 0, 0);
 
-        const timeDiff = effectiveDueDate.getTime() - now.getTime();
+        const timeDiff = effectiveDueDate.getTime() - todayMidnight.getTime();
         const daysAway = Math.ceil(timeDiff / (1000 * 3600 * 24));
 
         if (daysAway === 0) {
           generatedNotifications.push({
             notification_key: `notif-${group.id}-${curYear}-${curMonth}-0`,
             type: 'warning',
-            title: 'Payment Due Today!',
+            title: 'Installment Due Today',
             message: `Your Month ${currentMonthNum} payment for "${group.group_name}" is due today (${effectiveDueDate.toLocaleDateString()}).`,
             payload: { groupId: group.id, groupName: group.group_name, month: currentMonthNum },
-            created_at: new Date().toISOString(),
+            created_at: new Date(),
           });
         } else if (daysAway > 0 && daysAway <= 3) {
           generatedNotifications.push({
             notification_key: `notif-${group.id}-${curYear}-${curMonth}-3`,
             type: 'warning',
-            title: 'Upcoming Payment Reminder',
+            title: 'Upcoming Installment Reminder',
             message: `Your Month ${currentMonthNum} payment for "${group.group_name}" is due in ${daysAway} day${daysAway === 1 ? '' : 's'}.`,
             payload: { groupId: group.id, groupName: group.group_name, month: currentMonthNum },
-            created_at: new Date().toISOString(),
+            created_at: new Date(),
           });
         } else {
           generatedNotifications.push({
             notification_key: `notif-${group.id}-${curYear}-${curMonth}-pending`,
             type: 'warning',
-            title: 'Pending Payment Reminder',
-            message: `Your Month ${currentMonthNum} payment for "${group.group_name}" is pending. Please pay before the month completes.`,
+            title: 'Pending Installment Reminder',
+            message: `Your Month ${currentMonthNum} payment for "${group.group_name}" is pending. Please complete payment before the cycle closes.`,
             payload: { groupId: group.id, groupName: group.group_name, month: currentMonthNum },
-            created_at: new Date().toISOString(),
+            created_at: new Date(),
           });
         }
       }
     }
 
-    // 2. Fetch OTP Request Notifications
-    const [otpRows] = await db.promise().query(
-      `SELECT id, group_id, group_name, status, expires_at, created_at
-       FROM otp_requests
-       WHERE user_id = ? AND status IN ('pending', 'viewed') AND expires_at > NOW()
-       ORDER BY created_at DESC`,
-      [userId]
-    );
-
+    // 3. Append active OTP Request Notifications
     for (const otp of otpRows) {
       generatedNotifications.push({
         notification_key: `otp-request-${otp.id}`,
@@ -181,51 +245,12 @@ exports.getNotifications = async (req, res) => {
       });
     }
 
-    // 3. Fetch Broadcast & Push Notifications
-    const [pushLogRows] = await db.promise().query(
-      `SELECT id, type, title, message, payload, created_at
-       FROM push_notifications_log
-       WHERE (user_id = ? OR user_id IS NULL)
-       ORDER BY created_at DESC
-       LIMIT 20`,
-      [userId]
-    ).catch(() => [[]]);
-
-    for (const pLog of pushLogRows) {
-      const pType = String(pLog.type || '').toUpperCase();
-      let mappedType = 'info';
-      if (pType === 'DANGER' || pType === 'DAILY_OVERDUE' || pType === 'PAYMENT_OVERDUE') {
-        mappedType = 'danger';
-      } else if (pType === 'WARNING' || pType === 'PAYMENT_DUE') {
-        mappedType = 'warning';
-      } else if (pType === 'PAYMENT_UPDATE' && String(pLog.title || '').includes('Received')) {
-        mappedType = 'success';
-      } else if (pType === 'PAYMENT_UPDATE' && String(pLog.title || '').includes('Overdue')) {
-        mappedType = 'danger';
-      }
-
-      generatedNotifications.push({
-        notification_key: `push-log-${pLog.id}`,
-        type: mappedType,
-        title: pLog.title,
-        message: pLog.message,
-        payload: typeof pLog.payload === 'string' ? JSON.parse(pLog.payload || '{}') : (pLog.payload || {}),
-        created_at: pLog.created_at,
-      });
-    }
-
-    // 4. Upsert generated notifications into user_notifications table in MySQL
-    // Note: is_read and is_cleared are preserved on duplicate key update!
-    for (const notif of generatedNotifications) {
-      await db.promise().query(
-        `INSERT INTO user_notifications (user_id, notification_key, type, title, message, payload, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON DUPLICATE KEY UPDATE 
-           type = VALUES(type),
-           title = VALUES(title),
-           message = VALUES(message),
-           payload = VALUES(payload)`,
-        [
+    // 4. Bulk-upsert generated notifications in ONE statement (replaces sequential per-row awaits)
+    if (generatedNotifications.length > 0) {
+      const dedupedByKey = new Map();
+      for (const notif of generatedNotifications) {
+        if (!notif.notification_key || dedupedByKey.has(notif.notification_key)) continue;
+        dedupedByKey.set(notif.notification_key, [
           userId,
           notif.notification_key,
           notif.type,
@@ -233,8 +258,21 @@ exports.getNotifications = async (req, res) => {
           notif.message,
           JSON.stringify(notif.payload || {}),
           notif.created_at || new Date(),
-        ]
-      ).catch((e) => console.warn('Error upserting user notification:', e?.message));
+        ]);
+      }
+      const bulkValues = Array.from(dedupedByKey.values());
+      if (bulkValues.length > 0) {
+        await db.promise().query(
+          `INSERT INTO user_notifications (user_id, notification_key, type, title, message, payload, created_at)
+           VALUES ?
+           ON DUPLICATE KEY UPDATE
+             type = VALUES(type),
+             title = VALUES(title),
+             message = VALUES(message),
+             payload = VALUES(payload)`,
+          [bulkValues]
+        ).catch((e) => console.warn('Error bulk-upserting user notifications:', e?.message));
+      }
     }
 
     // 5. Query active notifications from database where is_cleared is FALSE
@@ -264,6 +302,7 @@ exports.getNotifications = async (req, res) => {
       }
 
       return {
+        ...extra,
         id: String(row.id),
         notification_key: row.notification_key,
         type: row.type,
@@ -271,7 +310,6 @@ exports.getNotifications = async (req, res) => {
         message: row.message,
         is_read: Boolean(row.is_read),
         date: row.date,
-        ...extra,
       };
     });
 

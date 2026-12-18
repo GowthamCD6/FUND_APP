@@ -6,7 +6,8 @@ import ApiService from './ApiService';
 const { GdkNotification } = NativeModules;
 const SHOWN_NOTIF_KEYS_STORAGE = '@gdk_shown_notif_keys';
 const USER_NOTIFS_CACHE_KEY = 'cached_user_notifications';
-const RECENT_CONTENT_DEDUP_MS = 120000;
+const RECENT_CONTENT_DEDUP_MS = 30 * 60 * 1000;
+const stripEmojis = (str = '') => String(str || '').replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '').trim();
 
 class GlobalNotificationService {
   constructor() {
@@ -54,7 +55,7 @@ class GlobalNotificationService {
   }
 
   buildContentSignature(title = '', message = '') {
-    return `${String(title || '').trim().toLowerCase()}|${String(message || '').trim().toLowerCase()}`;
+    return `${stripEmojis(title).toLowerCase()}|${stripEmojis(message).toLowerCase()}`;
   }
 
   wasRecentlyShown(notifKey, title = '', message = '') {
@@ -292,14 +293,14 @@ class GlobalNotificationService {
           return;
         }
 
-        const senderName = data.sender_name || data.senderName || 'New Message';
+        const senderName = stripEmojis(data.sender_name || data.senderName || 'DK Chit Funds Support') || 'DK Chit Funds Support';
         const text = (data.message || data.text || 'Sent an attachment').trim();
         const chatNotifKey = `chat_${msgRoomId}_${data.id || Date.now()}`;
         if (this.wasRecentlyShown(chatNotifKey, senderName, text)) return;
 
         // Fire native heads-up notification immediately (persist key asynchronously)
         PushNotificationService.showLocalNotification({
-          title: senderName === 'DK Chit Bot' ? `🤖 ${senderName}` : `💬 ${senderName}`,
+          title: senderName,
           message: text,
           channelId: 'gdk_announcements_v3',
           data: {
@@ -318,8 +319,8 @@ class GlobalNotificationService {
 
       case 'broadcast_announcement': {
         if (!data) return;
-        const title = data.title || 'Announcement';
-        const message = data.message || '';
+        const title = stripEmojis(data.title || 'DK Chit Funds Notice') || 'DK Chit Funds Notice';
+        const message = stripEmojis(data.message || '');
         const nType = String(data.notificationType || '').toLowerCase();
         const isPayment = nType === 'danger' || nType === 'warning' || nType === 'success' || /payment|overdue|due/i.test(title);
         const channelId = isPayment ? 'gdk_payments_v3' : 'gdk_announcements_v3';
@@ -363,8 +364,8 @@ class GlobalNotificationService {
       case 'auction_created_alert':
       case 'auction_started': {
         if (!data) return;
-        const title = data.title || `⚡ Live Auction Started: ${data.groupName || 'Chit Group'}`;
-        const message = data.message || `Live bidding has begun for ${data.groupName || 'Chit Group'}! Tap to join the auction room.`;
+        const title = stripEmojis(data.title || `Live Auction Started: ${data.groupName || 'Chit Group'}`);
+        const message = stripEmojis(data.message || `Live bidding has started for ${data.groupName || 'Chit Group'}. Open the auction room to participate.`);
         const notifKey = data.notificationKey || `auction_${data.groupId || 'live'}`;
 
         const notifItem = {
@@ -440,8 +441,8 @@ class GlobalNotificationService {
         if (item.is_read || item.is_cleared) continue;
 
         const key = String(item.notification_key || item.id || '');
-        const titleStr = String(item.title || 'DK Chit Funds');
-        const msgStr = String(item.message || '');
+        const titleStr = stripEmojis(item.title || 'DK Chit Funds Notice') || 'DK Chit Funds Notice';
+        const msgStr = stripEmojis(item.message || '');
         if (!key || this.wasRecentlyShown(key, titleStr, msgStr)) continue;
 
         const itemTime = item.created_at ? new Date(item.created_at).getTime() : now;

@@ -145,14 +145,15 @@ class FCMPushService {
       const userIds = memberRows.map(r => r.user_id);
       if (userIds.length === 0) return { success: true, count: 0 };
 
-      const title = `🚨 Live Auction Started: ${groupName}`;
-      const message = `Live bidding for ${groupName} (₹${Number(initialAmount).toLocaleString('en-IN')}) is starting now! Tap immediately to place your bids.`;
+      const title = `Live Auction Started: ${groupName}`;
+      const message = `Live bidding for ${groupName} (₹${Number(initialAmount).toLocaleString('en-IN')}) has started. Open the auction room to participate.`;
 
       const notificationOptions = {
         title,
         body: message,
         data: {
           type: 'AUCTION_STARTED',
+          notificationKey: `auction_start_${groupId}_${Date.now()}`,
           groupId: String(groupId),
           groupName,
           initialAmount: String(initialAmount),
@@ -204,9 +205,9 @@ class FCMPushService {
       const typeLabel = auctionType === 'random' ? 'Lucky Draw' : 'Live Bidding Auction';
       const cycleText = cycleMonth ? ` (Month ${cycleMonth})` : '';
       const title = isRerun
-        ? `🔄 Auction Re-run Invitation: ${groupName}`
-        : `🔔 Auction Invitation: ${groupName}`;
-      const body = `You are invited to approve & join the ${typeLabel}${cycleText} for ${groupName}. Tap to join now!`;
+        ? `Auction Re-run Invitation: ${groupName}`
+        : `Auction Participation Invitation: ${groupName}`;
+      const body = `You are invited to approve and join the ${typeLabel}${cycleText} for ${groupName}.`;
 
       const notificationOptions = {
         title,
@@ -264,8 +265,8 @@ class FCMPushService {
       const userIds = memberRows.map(r => r.user_id);
       if (userIds.length === 0) return { success: true, count: 0 };
 
-      const title = `🏆 Auction Concluded: ${groupName}`;
-      const message = `${winnerName} won with a bid discount of ₹${discount.toLocaleString('en-IN')}. Your dividend earned: ₹${dividendPerMember.toLocaleString('en-IN')}!`;
+      const title = `Auction Concluded: ${groupName}`;
+      const message = `${winnerName} won with a bid discount of ₹${discount.toLocaleString('en-IN')}. Your estimated dividend is ₹${dividendPerMember.toLocaleString('en-IN')}.`;
 
       const notificationOptions = {
         title,
@@ -301,12 +302,12 @@ class FCMPushService {
     try {
       const isOverdue = daysLeft < 0;
       const title = isOverdue 
-        ? `⚠️ OVERDUE: Installment for ${groupName}`
-        : `📅 Payment Due: ${groupName}`;
+        ? `Overdue Installment Notice: ${groupName}`
+        : `Installment Due Notice: ${groupName}`;
 
       const message = isOverdue
-        ? `Your chit installment of ₹${Number(amount).toLocaleString('en-IN')} is OVERDUE by ${Math.abs(daysLeft)} day(s). Please clear immediately to maintain auction bidding eligibility.`
-        : `Your monthly installment of ₹${Number(amount).toLocaleString('en-IN')} is due on ${dueDateStr}. Tap here to view chit card and pay.`;
+        ? `Your chit installment of ₹${Number(amount).toLocaleString('en-IN')} is overdue by ${Math.abs(daysLeft)} day(s). Please settle promptly to maintain auction eligibility.`
+        : `Your monthly installment of ₹${Number(amount).toLocaleString('en-IN')} is due on ${dueDateStr}. Please complete payment via the Chit Card or Portfolio section.`;
 
       const notificationOptions = {
         title,
@@ -369,10 +370,11 @@ class FCMPushService {
       if (userIds.length === 0) return { success: true, count: 0 };
 
       const notificationOptions = {
-        title: `📢 ${title}`,
+        title: `${title}`,
         body: message,
         data: {
           type: 'ANNOUNCEMENT',
+          notificationKey: `announcement_${targetGroupId || 'all'}_${Date.now()}`,
           channelId: 'gdk_announcements_v2',
           screen: 'AdminNotification',
           timestamp: String(Date.now()),
@@ -423,7 +425,7 @@ class FCMPushService {
       }
 
       const notificationOptions = {
-        title: `💬 ${senderName || 'New Message'}`,
+        title: `${senderName || 'DK Chit Funds Support'}`,
         body: previewText,
         data: {
           type: 'CHAT_MESSAGE',
@@ -534,6 +536,9 @@ class FCMPushService {
       }
 
       try {
+        const androidTag = (options.data && options.data.notificationKey)
+          ? String(options.data.notificationKey).slice(0, 120)
+          : options.collapseKey;
         const messagePayload = {
           tokens: batchTokens,
           notification: {
@@ -550,6 +555,7 @@ class FCMPushService {
               sound: 'dk_notification',
               priority: 'high',
               visibility: 'public',
+              ...(androidTag ? { tag: androidTag } : {}),
             },
           },
         };

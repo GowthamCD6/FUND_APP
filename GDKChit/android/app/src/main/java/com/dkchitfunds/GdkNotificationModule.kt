@@ -36,9 +36,14 @@ class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
 
         private var instance: GdkNotificationModule? = null
         private var pendingIntentData: WritableMap? = null
-        private const val DEDUP_WINDOW_MS = 120_000L
+        private const val DEDUP_WINDOW_MS = 3_600_000L
+        private const val KEY_SEEN_SIGS = "seen_notif_sigs"
         private val recentNotifications = ConcurrentHashMap<String, Long>()
         private val dedupLock = Any()
+
+        private fun cleanNotificationText(input: String): String {
+            return input.replace(Regex("[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{FE0F}]"), "").trim()
+        }
 
         fun markKeysSeenInPrefs(context: Context, keys: List<String>) {
             if (keys.isEmpty()) return
@@ -76,23 +81,28 @@ class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
                 else -> CHANNEL_ANNOUNCEMENTS
             }
 
+            val cleanTitle = cleanNotificationText(title).ifBlank { "DK Chit Funds Notice" }
+            val cleanMessage = cleanNotificationText(message)
             val notifKey = extrasMap["notificationKey"]?.toString()?.trim().orEmpty()
-            val contentSig = "$targetChannel|${title.trim()}|${message.trim()}"
+            val contentSig = "$targetChannel|${cleanTitle.lowercase()}|${cleanMessage.lowercase()}".hashCode().toString()
             val nowMs = System.currentTimeMillis()
 
             synchronized(dedupLock) {
                 recentNotifications.entries.removeIf { nowMs - it.value > DEDUP_WINDOW_MS }
 
+                val prefs = context.getSharedPreferences(BackgroundNotificationJobService.PREFS_NAME, Context.MODE_PRIVATE)
                 if (notifKey.isNotEmpty()) {
-                    val prefs = context.getSharedPreferences(BackgroundNotificationJobService.PREFS_NAME, Context.MODE_PRIVATE)
                     val seenSet = prefs.getStringSet(BackgroundNotificationJobService.KEY_SEEN_KEYS, emptySet()) ?: emptySet()
                     if (seenSet.contains(notifKey) || recentNotifications.containsKey("key:$notifKey")) {
                         return -1
                     }
                 }
 
-                val lastContentAt = recentNotifications["sig:$contentSig"]
-                if (lastContentAt != null && (nowMs - lastContentAt) < DEDUP_WINDOW_MS) {
+                val seenSigs = prefs.getStringSet(KEY_SEEN_SIGS, emptySet()) ?: emptySet()
+                val persistedSigEntry = seenSigs.firstOrNull { it.startsWith("$contentSig:") }
+                val persistedTs = persistedSigEntry?.substringAfter(':')?.toLongOrNull() ?: 0L
+                val lastContentAt = recentNotifications["sig:$contentSig"] ?: persistedTs
+                if (lastContentAt > 0L && (nowMs - lastContentAt) < DEDUP_WINDOW_MS) {
                     if (notifKey.isNotEmpty()) {
                         markKeysSeenInPrefs(context, listOf(notifKey))
                     }
@@ -100,20 +110,29 @@ class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
                 }
 
                 recentNotifications["sig:$contentSig"] = nowMs
+                val updatedSigs = seenSigs
+                    .filter { entry ->
+                        val ts = entry.substringAfter(':').toLongOrNull() ?: 0L
+                        (nowMs - ts) < DEDUP_WINDOW_MS && !entry.startsWith("$contentSig:")
+                    }
+                    .toMutableSet()
+                updatedSigs.add("$contentSig:$nowMs")
+                prefs.edit().putStringSet(KEY_SEEN_SIGS, updatedSigs.toList().takeLast(100).toSet()).apply()
+
                 if (notifKey.isNotEmpty()) {
                     recentNotifications["key:$notifKey"] = nowMs
                     markKeysSeenInPrefs(context, listOf(notifKey))
                 }
             }
 
-            val notifTag = if (notifKey.isNotEmpty()) notifKey else contentSig.hashCode().toString()
+            val notifTag = if (notifKey.isNotEmpty()) notifKey else contentSig
             val notificationId = (notifTag.hashCode() and 0x7fffffff).coerceAtLeast(1000)
             val intent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra("from_gdk_notification", true)
                 putExtra("notification_id", notificationId)
-                putExtra("title", title)
-                putExtra("message", message)
+                putExtra("title", cleanTitle)
+                putExtra("message", cleanMessage)
 
                 for ((key, value) in extrasMap) {
                     when (value) {
@@ -141,9 +160,9 @@ class GdkNotificationModule(private val reactContext: ReactApplicationContext) :
 
             val builder = NotificationCompat.Builder(context, targetChannel)
                 .setSmallIcon(smallIconResId)
-                .setContentTitle(title)
-                .setContentText(message)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+                .setContentTitle(cleanTitle)
+                .setContentText(cleanMessage)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(cleanMessage))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setDefaults(NotificationCompat.DEFAULT_LIGHTS or NotificationCompat.DEFAULT_VIBRATE)
                 .setAutoCancel(true)

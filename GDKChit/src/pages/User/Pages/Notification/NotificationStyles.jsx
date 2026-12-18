@@ -22,9 +22,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  headerIconBtnActive: {
-    backgroundColor: '#F3E8FF',
-  },
   unreadHeaderBadge: {
     backgroundColor: '#411E73',
     paddingHorizontal: 8,
@@ -36,33 +33,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     fontFamily: Platform.OS === 'android' ? 'Roboto-Bold' : 'System',
-  },
-
-  // Search Bar Section
-  searchContainer: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-  },
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 42,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 8,
-    fontSize: 14,
-    color: '#1E293B',
-    fontFamily: Platform.OS === 'android' ? 'Roboto' : 'System',
-    paddingVertical: 0,
   },
 
   // Category Filter Chips
@@ -134,6 +104,11 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 40,
   },
+  emptyListContent: {
+    flexGrow: 1,
+    padding: 16,
+    justifyContent: 'center',
+  },
 
   // Notification Card Item
   card: {
@@ -143,11 +118,6 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    shadowColor: '#411E73',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
   },
   cardUnread: {
     borderColor: '#D8B4FE',
@@ -160,6 +130,10 @@ const styles = StyleSheet.create({
   cardWarning: {
     borderColor: '#FEF3C7',
     backgroundColor: '#FFFDF5',
+  },
+  cardSuccess: {
+    borderColor: '#BBF7D0',
+    backgroundColor: '#F0FDF4',
   },
   cardOtp: {
     borderColor: '#E9D5FF',
