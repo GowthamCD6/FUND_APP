@@ -106,7 +106,8 @@ const Routes = () => {
     const isLightStatusRoute =
         currentRouteName === 'Home' ||
         currentRouteName === 'ChitPlans' ||
-        currentRouteName === 'Login';
+        currentRouteName === 'Login' ||
+        currentRouteName === 'Welcome';
     return (
         <NavigationContainer
             ref={navigationRef}
@@ -122,7 +123,7 @@ const Routes = () => {
                 <Stack.Navigator initialRouteName="Splash" screenOptions={STACK_SCREEN_OPTIONS}>
 
                     <Stack.Screen name="Splash" component={SplashScreen} />
-                    <Stack.Screen name="Welcome" component={withSafe(Welcome)} />
+                    <Stack.Screen name="Welcome" component={Welcome} />
 
                     {/* Auth Tabs */}
                     <Stack.Screen name="AuthLoader" component={AuthLoader} />
