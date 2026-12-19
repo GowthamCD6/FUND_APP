@@ -42,7 +42,7 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
   };
 
   const handleCopy = (req) => {
-    navigator.clipboard.writeText(req.otp || req.code || '');
+    navigator.clipboard.writeText(req.otpCode || req.otp_code || req.otp || req.code || '');
     setCopiedId(req.id);
     setTimeout(() => setCopiedId(null), 2500);
   };
@@ -145,7 +145,7 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
                     <div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                         <span style={{ fontSize: 14, fontWeight: 700, color: '#1e293b' }}>
-                          {req.phone || t('Subscriber')}
+                          {req.groupName || req.group_name || req.phone || t('Subscriber')}
                         </span>
                         <span style={{
                           fontSize: 11,
@@ -154,7 +154,7 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
                           padding: '1px 6px',
                           borderRadius: 4
                         }}>
-                          {t(req.action || 'Verification')}
+                          {t(req.status || req.action || 'Verification')}
                         </span>
                       </div>
                       <span style={{ fontSize: 11, color: '#94a3b8', display: 'block', marginTop: 2 }}>
@@ -175,7 +175,7 @@ const AdminOtpModal = ({ isOpen, onClose }) => {
                       padding: '4px 10px',
                       borderRadius: 6
                     }}>
-                      {req.otp || req.code || '849201'}
+                      {req.otpCode || req.otp_code || req.otp || req.code || '------'}
                     </span>
                     <button
                       type="button"

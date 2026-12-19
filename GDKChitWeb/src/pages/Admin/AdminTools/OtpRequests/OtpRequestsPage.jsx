@@ -38,7 +38,7 @@ const OtpRequestsPage = () => {
   };
 
   const handleCopy = (req) => {
-    navigator.clipboard.writeText(req.otp || req.code || '');
+    navigator.clipboard.writeText(req.otpCode || req.otp_code || req.otp || req.code || '');
     setCopiedId(req.id || req.phone);
     setTimeout(() => setCopiedId(null), 2500);
   };
@@ -46,15 +46,16 @@ const OtpRequestsPage = () => {
   const filteredRequests = requests.filter(req => {
     const q = search.toLowerCase();
     const matchesSearch = (
-      (req.phone || '').includes(q) ||
-      (req.name || req.username || '').toLowerCase().includes(q) ||
-      (req.purpose || req.type || '').toLowerCase().includes(q)
+      (req.phone || req.phoneNumber || '').includes(q) ||
+      (req.name || req.username || req.userName || '').toLowerCase().includes(q) ||
+      (req.groupName || req.group_name || req.purpose || req.type || '').toLowerCase().includes(q)
     );
 
     if (!matchesSearch) return false;
     if (filterType === 'all') return true;
 
-    const isExpired = req.isExpired || (req.expiresAt && new Date(req.expiresAt) < new Date());
+    const exp = req.expiresAt ?? req.expires_at;
+    const isExpired = req.isExpired || req.status === 'expired' || (exp && new Date(exp) < new Date());
     if (filterType === 'active') return !isExpired;
     if (filterType === 'expired') return isExpired;
     return true;
@@ -137,11 +138,12 @@ const OtpRequestsPage = () => {
         ) : (
           <div className="orp-list">
             {filteredRequests.map((req, idx) => {
-              const code = req.otp || req.code || '------';
-              const phone = req.phone || req.phoneNumber || t('Unknown');
-              const name = req.name || req.userName || t('Subscriber');
-              const time = req.createdAt || req.requestedAt || new Date().toISOString();
-              const isExpired = req.isExpired || (req.expiresAt && new Date(req.expiresAt) < new Date());
+              const code = req.otpCode || req.otp_code || req.otp || req.code || '------';
+              const phone = req.phone || req.phoneNumber || req.groupName || req.group_name || t('Unknown');
+              const name = req.name || req.userName || (req.groupName || req.group_name ? t('Chit Payment') : t('Subscriber'));
+              const time = req.createdAt ?? req.created_at ?? req.requestedAt ?? null;
+              const exp = req.expiresAt ?? req.expires_at;
+              const isExpired = req.isExpired || req.status === 'expired' || (exp && new Date(exp) < new Date());
               const isCopied = copiedId === (req.id || req.phone);
 
               return (
@@ -161,8 +163,8 @@ const OtpRequestsPage = () => {
                       </div>
 
                       <div className="orp-item-meta">
-                        <span><Calendar size={12} /> {new Date(time).toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN')}</span>
-                        <span><Clock size={12} /> {new Date(time).toLocaleTimeString(language === 'ta' ? 'ta-IN' : 'en-IN')}</span>
+                        <span><Calendar size={12} /> {time ? new Date(time).toLocaleDateString(language === 'ta' ? 'ta-IN' : 'en-IN') : '—'}</span>
+                        <span><Clock size={12} /> {time ? new Date(time).toLocaleTimeString(language === 'ta' ? 'ta-IN' : 'en-IN') : '—'}</span>
                         <span>{t('Purpose:')} <strong>{t(req.purpose || req.type || 'Account Login')}</strong></span>
                       </div>
                     </div>

@@ -62,7 +62,7 @@ const PaymentOtpModal = ({ target, group, onConfirmPayment, onClose }) => {
           phoneNumber: memberPhone,
           userId: Number(memberId),
           groupId: Number(group.id),
-          groupName: group.name,
+          groupName: group.name || group.group_name || group.groupName,
         }),
       });
       const data = await safeJson(res);
