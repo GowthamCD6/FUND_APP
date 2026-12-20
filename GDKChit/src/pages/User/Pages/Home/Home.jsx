@@ -29,8 +29,6 @@ import { useLanguage } from '../../../../utils/LanguageContext';
 import { getCloudinaryAsset } from '../../../../utils/cloudinaryAssetHelper';
 import measureOnScreen from '../../../../utils/measureOnScreen';
 
-const STATUSBAR_HEIGHT = Platform.OS === 'ios' ? 47 : (StatusBar.currentHeight || 0);
-
 const iconMap = {
   'bell-outline': 'bell-outline',
   percent: 'percent-outline',
@@ -142,6 +140,8 @@ const initialIndex = plans.length; // Start from middle set
 const Home = () => {
   const navigation = useNavigation();
   const { t, language } = useLanguage();
+  const insets = useSafeAreaInsets();
+  const topInset = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0);
   const [userName, setUserName] = useState('User Name');
   const [totalInvested, setTotalInvested] = useState('');
   const [activePlanSlide, setActivePlanSlide] = useState(0);
@@ -406,8 +406,12 @@ const Home = () => {
   }).length;
 
   const handleOpenNotifications = () => {
-    navigation.navigate('Notifications', {
-      initialNotifications: visibleNotifications,
+    stopAutoScroll();
+    const snapshot = visibleNotificationsRef.current;
+    requestAnimationFrame(() => {
+      navigation.navigate('Notifications', {
+        initialNotifications: snapshot,
+      });
     });
   };
 
@@ -487,6 +491,7 @@ const Home = () => {
       fetchHomeData();
 
       return () => {
+        stopAutoScroll();
         StatusBar.setBarStyle('dark-content');
       };
     }, [triggerRangoliAnimation, fetchHomeData])
@@ -674,9 +679,12 @@ const Home = () => {
   ];
 
   const openChitPlansForPlan = (planId) => {
+    stopAutoScroll();
     const index = plans.findIndex((p) => p.id === planId);
     const safeIndex = index >= 0 ? index : 0;
-    navigation.navigate('ChitPlans', { initialPlanIndex: safeIndex });
+    requestAnimationFrame(() => {
+      navigation.navigate('ChitPlans', { initialPlanIndex: safeIndex });
+    });
   };
 
   const renderPlanItem = ({ item, index }) => {
@@ -787,27 +795,40 @@ const Home = () => {
       <ScrollView
         ref={mainScrollRef}
         contentContainerStyle={styles.scrollContainer}
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+        overScrollMode="never"
+        bounces={false}
+        removeClippedSubviews={Platform.OS === 'android'}
+        scrollEventThrottle={16}
+        nestedScrollEnabled={true}
+      >
         {/* Unified Top Purple Area */}
         <View style={styles.topPurpleContainer}>
-          {/* Background Gradient */}
-          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-            <Defs>
-              <SvgRadialGradient
-                id="purpleGrad"
-                cx="90%"
-                cy="10%"
-                rx="90%"
-                ry="90%"
-                fx="90%"
-                fy="10%"
-              >
-                <Stop offset="0%" stopColor="#8C52FF" />
-                <Stop offset="100%" stopColor="#411E73" />
-              </SvgRadialGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#purpleGrad)" />
-          </Svg>
+          {/* Background Gradient (hardware-cached for smooth scrolling) */}
+          <View
+            style={StyleSheet.absoluteFill}
+            renderToHardwareTextureAndroid={true}
+            shouldRasterizeIOS={true}
+            pointerEvents="none"
+          >
+            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+              <Defs>
+                <SvgRadialGradient
+                  id="purpleGrad"
+                  cx="90%"
+                  cy="10%"
+                  rx="90%"
+                  ry="90%"
+                  fx="90%"
+                  fy="10%"
+                >
+                  <Stop offset="0%" stopColor="#8C52FF" />
+                  <Stop offset="100%" stopColor="#411E73" />
+                </SvgRadialGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#purpleGrad)" />
+            </Svg>
+          </View>
 
           {/* Background Rangoli */}
           <Image
@@ -856,7 +877,7 @@ const Home = () => {
           </View>
 
           {/* Greeting Header Section */}
-          <View style={[styles.greetingHeader, { paddingTop: STATUSBAR_HEIGHT > 0 ? STATUSBAR_HEIGHT + 2 : 12 }]}>
+          <View style={[styles.greetingHeader, { paddingTop: topInset > 0 ? topInset + 4 : 8 }]}>
             <View style={styles.greetingTextContainer}>
               <Text style={styles.greetingTitle}>{t('Hello, ') + userName}</Text>
             </View>
@@ -899,6 +920,8 @@ const Home = () => {
                 source={require('../../../../animation/UserHome/MoneyIncreaseGraph.json')}
                 autoPlay
                 loop={false}
+                cacheComposition={true}
+                renderMode="HARDWARE"
                 style={styles.lottieHero}
               />
             </View>
@@ -939,7 +962,8 @@ const Home = () => {
               { paddingHorizontal: (width - CARD_WIDTH) / 2 },
             ]}
             snapToAlignment="start"
-            removeClippedSubviews={false}
+            removeClippedSubviews={Platform.OS === 'android'}
+            overScrollMode="never"
             onScroll={Animated.event(
               [{ nativeEvent: { contentOffset: { x: scrollX } } }],
               { useNativeDriver: true }
@@ -1086,15 +1110,22 @@ const Home = () => {
         >
         {/* WhatsApp Community Section */}
         <View style={styles.whatsappContainer}>
-          <Svg style={[StyleSheet.absoluteFill, { zIndex: -1, width: '100%', height: '100%' }]} width="100%" height="100%">
-            <Defs>
-              <SvgLinearGradient id="whatsappGrad" x1="0%" y1="50%" x2="100%" y2="50%">
-                <Stop offset="0%" stopColor="#25D366" />
-                <Stop offset="100%" stopColor="#00A884" />
-              </SvgLinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#whatsappGrad)" />
-          </Svg>
+          <View
+            style={[StyleSheet.absoluteFill, { zIndex: -1 }]}
+            renderToHardwareTextureAndroid={true}
+            shouldRasterizeIOS={true}
+            pointerEvents="none"
+          >
+            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+              <Defs>
+                <SvgLinearGradient id="whatsappGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+                  <Stop offset="0%" stopColor="#25D366" />
+                  <Stop offset="100%" stopColor="#00A884" />
+                </SvgLinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#whatsappGrad)" />
+            </Svg>
+          </View>
 
           <View style={styles.whatsappContent}>
             <View style={styles.whatsappHeaderRow}>
@@ -1164,17 +1195,24 @@ const Home = () => {
 
         {/* Insured Savings Card */}
         <View style={styles.insuranceContainer}>
-          {/* Gradient Background */}
-          <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-            <Defs>
-              <SvgLinearGradient id="insuranceGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <Stop offset="0%" stopColor="#C4B0F5" />
-                <Stop offset="50%" stopColor="#D9CEFB" />
-                <Stop offset="100%" stopColor="#EDE6FF" />
-              </SvgLinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#insuranceGrad)" />
-          </Svg>
+          {/* Gradient Background (hardware-cached for smooth scrolling) */}
+          <View
+            style={StyleSheet.absoluteFill}
+            renderToHardwareTextureAndroid={true}
+            shouldRasterizeIOS={true}
+            pointerEvents="none"
+          >
+            <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
+              <Defs>
+                <SvgLinearGradient id="insuranceGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <Stop offset="0%" stopColor="#C4B0F5" />
+                  <Stop offset="50%" stopColor="#D9CEFB" />
+                  <Stop offset="100%" stopColor="#EDE6FF" />
+                </SvgLinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#insuranceGrad)" />
+            </Svg>
+          </View>
 
           {/* Text content area */}
           <View style={styles.insuranceTextContent}>

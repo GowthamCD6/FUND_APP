@@ -12,6 +12,7 @@ import {
   StyleSheet,
   Dimensions,
   NativeModules,
+  InteractionManager,
   useWindowDimensions,
 } from 'react-native';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -326,6 +327,7 @@ const UserManual = ({ visible = false, onClose = null, forceShow = false }) => {
   const bounceLoopRef = useRef(null);
   const isAdvancingRef = useRef(false);
   const isClosingRef = useRef(false);
+  const lastRouteRef = useRef(null);
   const stepTimersRef = useRef([]);
 
   const clearStepTimers = useCallback(() => {
@@ -338,6 +340,19 @@ const UserManual = ({ visible = false, onClose = null, forceShow = false }) => {
     stepTimersRef.current.push(id);
     return id;
   }, []);
+
+  const smoothFadeOut = useCallback(
+    (onDone) => {
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 150,
+        useNativeDriver: true,
+      }).start(() => {
+        if (onDone) onDone();
+      });
+    },
+    [fadeAnim]
+  );
 
   const measureOverlayOrigin = useCallback(async (e) => {
     const layout = e?.nativeEvent?.layout;
@@ -506,65 +521,81 @@ const UserManual = ({ visible = false, onClose = null, forceShow = false }) => {
         stepId: step.id,
       });
 
+      const didSwitchRoute = Boolean(step.routeName && step.routeName !== lastRouteRef.current);
       if (step.routeName) {
-        DeviceEventEmitter.emit('SWITCH_TAB', step.routeName);
-      }
-
-      // Scroll handling
-      if (step.routeName === 'Home') {
-        if (step.scrollToSocial) {
-          scheduleStepTimer(() => DeviceEventEmitter.emit('SCROLL_TO_SOCIAL'), 120);
-        } else if (step.homeScrollY !== undefined) {
-          DeviceEventEmitter.emit('SCROLL_HOME', step.homeScrollY);
+        lastRouteRef.current = step.routeName;
+        if (didSwitchRoute) {
+          DeviceEventEmitter.emit('SWITCH_TAB', step.routeName);
         }
-      } else if (step.routeName === 'Profile') {
-        scheduleStepTimer(() => {
-          DeviceEventEmitter.emit('SCROLL_PROFILE_TO_ITEM', { stepId: step.id });
-        }, 180);
       }
 
-      // Request dynamic layout measurements
-      if (step.id === 'notif_bell') {
-        DeviceEventEmitter.emit('REQUEST_NOTIF_LAYOUT');
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_NOTIF_LAYOUT'), 120);
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_NOTIF_LAYOUT'), 350);
-      } else if (step.id === 'notif_close') {
-        DeviceEventEmitter.emit('REQUEST_NOTIF_CROSS_LAYOUT');
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_NOTIF_CROSS_LAYOUT'), 120);
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_NOTIF_CROSS_LAYOUT'), 320);
-      } else if (step.id === 'chit_plans') {
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PLANS_LAYOUT'), 180);
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PLANS_LAYOUT'), 450);
-      } else if (step.id === 'community') {
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_SOCIAL_LAYOUT'), 520);
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_SOCIAL_LAYOUT'), 850);
-      } else if (['portfolio_press', 'plus_press', 'chat_tab'].includes(step.id)) {
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_TAB_LAYOUT'), 150);
-      } else if (step.id === 'portfolio_explain') {
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PORTFOLIO_LAYOUT'), 250);
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PORTFOLIO_LAYOUT'), 600);
-      } else if (
-        ['plus_join', 'plus_group_card', 'plus_auction', 'plus_finance', 'plus_close'].includes(
-          step.id
-        )
-      ) {
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_MORE_LAYOUT'), 120);
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_MORE_LAYOUT'), 400);
-      } else if (step.id === 'chat_admin') {
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_CHAT_LAYOUT'), 250);
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_CHAT_LAYOUT'), 650);
-      } else if (
-        ['profile_nominee', 'profile_security', 'profile_location', 'profile_language'].includes(
-          step.id
-        )
-      ) {
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PROFILE_LAYOUT'), 520);
-        scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PROFILE_LAYOUT'), 820);
+      const runLayoutRequests = () => {
+        // Scroll handling
+        if (step.routeName === 'Home') {
+          if (step.scrollToSocial) {
+            scheduleStepTimer(() => DeviceEventEmitter.emit('SCROLL_TO_SOCIAL'), 100);
+          } else if (step.homeScrollY !== undefined) {
+            DeviceEventEmitter.emit('SCROLL_HOME', step.homeScrollY);
+          }
+        } else if (step.routeName === 'Profile') {
+          scheduleStepTimer(() => {
+            DeviceEventEmitter.emit('SCROLL_PROFILE_TO_ITEM', { stepId: step.id });
+          }, 120);
+        }
+
+        // Request dynamic layout measurements
+        if (step.id === 'notif_bell') {
+          DeviceEventEmitter.emit('REQUEST_NOTIF_LAYOUT');
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_NOTIF_LAYOUT'), 120);
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_NOTIF_LAYOUT'), 320);
+        } else if (step.id === 'notif_close') {
+          DeviceEventEmitter.emit('REQUEST_NOTIF_CROSS_LAYOUT');
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_NOTIF_CROSS_LAYOUT'), 120);
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_NOTIF_CROSS_LAYOUT'), 300);
+        } else if (step.id === 'chit_plans') {
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PLANS_LAYOUT'), 150);
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PLANS_LAYOUT'), 400);
+        } else if (step.id === 'community') {
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_SOCIAL_LAYOUT'), 380);
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_SOCIAL_LAYOUT'), 700);
+        } else if (['portfolio_press', 'plus_press', 'chat_tab'].includes(step.id)) {
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_TAB_LAYOUT'), 120);
+        } else if (step.id === 'portfolio_explain') {
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PORTFOLIO_LAYOUT'), 160);
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PORTFOLIO_LAYOUT'), 480);
+        } else if (
+          ['plus_join', 'plus_group_card', 'plus_auction', 'plus_finance', 'plus_close'].includes(
+            step.id
+          )
+        ) {
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_MORE_LAYOUT'), 100);
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_MORE_LAYOUT'), 340);
+        } else if (step.id === 'chat_admin') {
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_CHAT_LAYOUT'), 180);
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_CHAT_LAYOUT'), 520);
+        } else if (
+          ['profile_nominee', 'profile_security', 'profile_location', 'profile_language'].includes(
+            step.id
+          )
+        ) {
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PROFILE_LAYOUT'), 380);
+          scheduleStepTimer(() => DeviceEventEmitter.emit('REQUEST_PROFILE_LAYOUT'), 680);
+        }
+      };
+
+      if (didSwitchRoute) {
+        InteractionManager.runAfterInteractions(() => {
+          if (!isClosingRef.current) {
+            runLayoutRequests();
+          }
+        });
+      } else {
+        runLayoutRequests();
       }
 
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 260,
+        duration: 240,
         useNativeDriver: true,
       }).start();
 
@@ -877,55 +908,81 @@ const UserManual = ({ visible = false, onClose = null, forceShow = false }) => {
     if (!step?.waitForPress) return;
 
     isAdvancingRef.current = true;
-    setTimeout(() => {
+    scheduleStepTimer(() => {
       isAdvancingRef.current = false;
-    }, 700);
+    }, 650);
 
     if (step.id === 'notif_bell') {
-      DeviceEventEmitter.emit('OPEN_NOTIFICATIONS');
-      setIsNotifScreenOpen(true);
       hideHand();
-      setIsVisible(false);
-      setTimeout(() => {
-        setIsVisible(true);
-        goToStep(currentStep + 1);
-      }, 450);
+      smoothFadeOut(() => {
+        DeviceEventEmitter.emit('OPEN_NOTIFICATIONS');
+        setIsNotifScreenOpen(true);
+        scheduleStepTimer(() => {
+          InteractionManager.runAfterInteractions(() => {
+            if (!isClosingRef.current) goToStep(currentStep + 1);
+          });
+        }, 320);
+      });
     } else if (step.id === 'notif_close') {
       hideHand();
-      DeviceEventEmitter.emit('CLOSE_NOTIFICATIONS_TOUR');
+      smoothFadeOut(() => {
+        DeviceEventEmitter.emit('CLOSE_NOTIFICATIONS_TOUR');
+      });
     } else if (step.id === 'portfolio_press') {
       hideHand();
-      DeviceEventEmitter.emit('SWITCH_TAB', 'Portfolio');
-      setTimeout(() => goToStep(currentStep + 1), 380);
+      smoothFadeOut(() => {
+        lastRouteRef.current = 'Portfolio';
+        DeviceEventEmitter.emit('SWITCH_TAB', 'Portfolio');
+        scheduleStepTimer(() => {
+          InteractionManager.runAfterInteractions(() => {
+            if (!isClosingRef.current) goToStep(currentStep + 1);
+          });
+        }, 260);
+      });
     } else if (step.id === 'plus_press') {
       hideHand();
-      DeviceEventEmitter.emit('OPEN_MORE_MODAL');
-      setIsMoreModalOpen(true);
-      setIsVisible(false);
-      setTimeout(() => {
-        setIsVisible(true);
-        goToStep(currentStep + 1);
-      }, 480);
+      smoothFadeOut(() => {
+        DeviceEventEmitter.emit('OPEN_MORE_MODAL');
+        setIsMoreModalOpen(true);
+        scheduleStepTimer(() => {
+          InteractionManager.runAfterInteractions(() => {
+            if (!isClosingRef.current) goToStep(currentStep + 1);
+          });
+        }, 340);
+      });
     } else if (step.id === 'plus_close') {
       hideHand();
-      DeviceEventEmitter.emit('CLOSE_MORE_MODAL');
-      setIsMoreModalOpen(false);
-      setTimeout(() => goToStep(currentStep + 1), 300);
+      smoothFadeOut(() => {
+        DeviceEventEmitter.emit('CLOSE_MORE_MODAL');
+        setIsMoreModalOpen(false);
+        scheduleStepTimer(() => {
+          if (!isClosingRef.current) goToStep(currentStep + 1);
+        }, 240);
+      });
     } else if (step.id === 'chat_tab') {
       hideHand();
-      DeviceEventEmitter.emit('SWITCH_TAB', 'Chat');
-      setTimeout(() => goToStep(currentStep + 1), 380);
+      smoothFadeOut(() => {
+        lastRouteRef.current = 'Chat';
+        DeviceEventEmitter.emit('SWITCH_TAB', 'Chat');
+        scheduleStepTimer(() => {
+          InteractionManager.runAfterInteractions(() => {
+            if (!isClosingRef.current) goToStep(currentStep + 1);
+          });
+        }, 260);
+      });
     }
-  }, [currentStep, goToStep, hideHand]);
+  }, [currentStep, goToStep, hideHand, scheduleStepTimer, smoothFadeOut]);
 
   // ─── Initialization ───
   useEffect(() => {
     if (forceShow || visible) {
       isClosingRef.current = false;
+      lastRouteRef.current = null;
       setIsVisible(true);
       setCurrentStep(0);
-      setTimeout(() => goToStep(0), 200);
+      scheduleStepTimer(() => goToStep(0), 200);
     } else {
+      lastRouteRef.current = null;
       setIsVisible(false);
     }
   }, [forceShow, visible]);

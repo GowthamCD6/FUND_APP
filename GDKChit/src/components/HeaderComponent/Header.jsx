@@ -77,14 +77,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'ios' ? 12 : 20,
+    paddingTop: 12,
     paddingBottom: 12,
   },
   backButton: {
     padding: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   backIconWrap: {
-    marginTop: -10,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   headerTitle: {
     fontSize: 22,
@@ -92,7 +95,6 @@ const styles = StyleSheet.create({
     color: '#212121',
     marginLeft: 16,
     fontFamily: Platform.OS === 'android' ? 'Roboto-Medium' : 'System',
-    marginTop: -10,
     flex: 1,
   },
   rightComponent: {

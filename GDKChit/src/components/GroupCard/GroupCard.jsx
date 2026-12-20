@@ -55,7 +55,7 @@ const GroupCard = ({ group, onPress, onArrowPress }) => {
     <TouchableOpacity
       style={styles.groupCard}
       onPress={() => onPress && onPress(group)}
-      activeOpacity={1}
+      activeOpacity={0.85}
     >
       <View style={styles.groupCardHeader}>
         <View style={styles.groupNameContainer}>
@@ -90,6 +90,7 @@ const GroupCard = ({ group, onPress, onArrowPress }) => {
           onPress={() => (onArrowPress ? onArrowPress(group) : onPress && onPress(group))}
           style={styles.arrowButton}
           activeOpacity={0.6}
+          hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
         >
           <MaterialCommunityIcons name="chevron-right" size={24} color="#9CA3AF" />
         </TouchableOpacity>

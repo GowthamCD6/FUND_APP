@@ -12,7 +12,7 @@ import AdminUserLocation from "../../pages/Admin/pages/Settings/pages/UserLocati
 import AuthLoader from "../../utils/authLoader";
 import SplashScreen from "../../pages/Fronter/Splash/Splash";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Welcome from "../../pages/Fronter/Welcome/Welcome";
 import Login from "../../pages/Fronter/Login/Login";
 import MemberDetails from "../../pages/Admin/pages/Reports/pages/MemberDetails/MemberDetails";
@@ -65,6 +65,7 @@ const AdminDataExport = props => {
 const STACK_SCREEN_OPTIONS = {
     headerShown: false,
     animation: 'slide_from_right',
+    animationDuration: 220,
     freezeOnBlur: true,
 };
 
@@ -77,18 +78,25 @@ const withSafe = (Component, bgColor = '#ffffffff') => {
         safeWrapperCache.set(Component, byColor);
     }
     if (!byColor.has(bgColor)) {
-        const SafeWrappedScreen = (props) => (
-            <SafeAreaView
-                style={{
-                    flex: 1,
-                    backgroundColor: bgColor,
-                    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0
-                }}
-                edges={Platform.OS === 'android' ? ['left', 'right'] : ['top', 'left', 'right']}
-            >
-                <Component {...props} />
-            </SafeAreaView>
-        );
+        const SafeWrappedScreen = (props) => {
+            const insets = useSafeAreaInsets();
+            const topInset = Math.max(
+                insets.top,
+                Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0
+            );
+            return (
+                <SafeAreaView
+                    style={{
+                        flex: 1,
+                        backgroundColor: bgColor,
+                        paddingTop: Platform.OS === 'android' ? topInset : 0,
+                    }}
+                    edges={Platform.OS === 'android' ? ['left', 'right'] : ['top', 'left', 'right']}
+                >
+                    <Component {...props} />
+                </SafeAreaView>
+            );
+        };
         byColor.set(bgColor, SafeWrappedScreen);
     }
     return byColor.get(bgColor);

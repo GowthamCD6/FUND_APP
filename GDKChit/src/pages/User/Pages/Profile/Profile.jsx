@@ -18,6 +18,7 @@ import RateModal from './Modals/Rate';
 import { BackHandler, Dimensions } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { navigate as navigateRef } from '../../../../utils/navigation';
 import ApiService from '../../../../services/ApiService';
 import { useAuth } from '../../../../utils/AuthContext';
@@ -28,6 +29,8 @@ import measureOnScreen from '../../../../utils/measureOnScreen';
 const Profile = () => {
   const { user: authUser } = useAuth();
   const { t, language } = useLanguage();
+  const insets = useSafeAreaInsets();
+  const topInset = Math.max(insets.top, Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showRateModal, setShowRateModal] = useState(false);
   const [profileUser, setProfileUser] = useState(authUser);
@@ -175,7 +178,7 @@ const Profile = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: topInset }]}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
       {/* Main Profile Content */}
       <View style={{ flex: 1 }}>
@@ -568,7 +571,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight : 0,
     marginTop: 0,
   },
   content: {

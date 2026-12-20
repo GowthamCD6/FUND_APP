@@ -406,13 +406,15 @@ const ChitfundPortfolio = ({ navigation, route }) => {
       <Modal
         animationType="slide"
         transparent={false}
-        visible={modalVisible}
+        visible={modalVisible && Boolean(selectedModalGroup)}
         onRequestClose={closeModal}
       >
-        <GroupCardInfo
-          group={selectedModalGroup}
-          onClose={closeModal}
-        />
+        {selectedModalGroup && (
+          <GroupCardInfo
+            group={selectedModalGroup}
+            onClose={closeModal}
+          />
+        )}
       </Modal>
     </SafeAreaView>
   );

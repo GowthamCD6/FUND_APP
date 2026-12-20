@@ -311,6 +311,8 @@ const PlanPage = React.memo(({
                 source={plan.lottie}
                 autoPlay
                 loop
+                cacheComposition={true}
+                renderMode="HARDWARE"
                 style={styles.lottie}
                 resizeMode="contain"
               />
