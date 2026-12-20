@@ -1,8 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import Lottie from 'lottie-react';
 import { makeRequest } from '../../../../api/apiClient.js';
 import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { X, Building2, Phone, Navigation, Compass, RefreshCw, Check, Copy } from 'lucide-react';
+import navigateAnimation from '../../../../animation/Navigate_House_Address.json';
 import './ProfileModals.css';
+
+const LottieComponent = Lottie?.default || Lottie;
 
 const DEFAULT_OFFICES = [
   {
@@ -90,6 +94,17 @@ const AdminLocationModal = ({ isOpen, onClose }) => {
         </div>
 
         <div className="pm-body">
+          <div className="pm-lottie-hero">
+            <div className="pm-lottie-box">
+              <LottieComponent
+                animationData={navigateAnimation}
+                loop
+                autoplay
+                style={{ width: '100%', height: '100%' }}
+              />
+            </div>
+          </div>
+
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 12.5, color: '#6B7A6E', fontWeight: 600 }}>
               {t('Authorized Locations ({count})', { count: locations.length })}

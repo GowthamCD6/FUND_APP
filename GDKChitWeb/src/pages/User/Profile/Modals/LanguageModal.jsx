@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
+import Lottie from 'lottie-react';
 import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { Languages, X, Check } from 'lucide-react';
+import languageAnimation from '../../../../animation/language.json';
 import './ProfileModals.css';
+
+const LottieComponent = Lottie?.default || Lottie;
 
 const LANGUAGES = [
   {
@@ -58,6 +62,17 @@ const LanguageModal = ({ isOpen, onClose, onLanguageChanged }) => {
         </div>
 
         <div className="pm-body">
+          <div className="pm-lottie-hero">
+            <div className="pm-lottie-box sm">
+              <LottieComponent
+                animationData={languageAnimation}
+                loop
+                autoplay
+                style={{ width: '100%', height: '100%' }}
+              />
+            </div>
+          </div>
+
           <p className="pm-desc">
             {t('Select the primary language for your dashboard, chit contracts, notices, and payment receipts.')}
           </p>

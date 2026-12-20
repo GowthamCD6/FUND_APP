@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
+import Lottie from 'lottie-react';
 import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { AlertCircle, X, Check, Shield } from 'lucide-react';
+import lockAuthAnimation from '../../../../animation/Lock_Authentication.1.json';
 import './ProfileModals.css';
+
+const LottieComponent = Lottie?.default || Lottie;
 
 const SecurityModal = ({ isOpen, onClose }) => {
   const { t } = useLanguage();
@@ -60,6 +64,17 @@ const SecurityModal = ({ isOpen, onClose }) => {
 
         <form onSubmit={handleSave} className="pm-form">
           <div className="pm-body">
+            <div className="pm-lottie-hero">
+              <div className="pm-lottie-box sm">
+                <LottieComponent
+                  animationData={lockAuthAnimation}
+                  loop
+                  autoplay
+                  style={{ width: '100%', height: '100%' }}
+                />
+              </div>
+            </div>
+
             <p className="pm-desc">
               {t('Protect your portal session with local 4-digit PIN authentication to prevent unauthorized physical access.')}
             </p>

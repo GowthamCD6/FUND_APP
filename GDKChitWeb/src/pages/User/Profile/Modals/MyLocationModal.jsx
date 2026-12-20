@@ -1,8 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import Lottie from 'lottie-react';
 import { makeRequest } from '../../../../api/apiClient.js';
 import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import { MapPin, X, Navigation, Check, AlertCircle, Loader2, Compass, ExternalLink } from 'lucide-react';
+import shareLocationAnimation from '../../../../animation/Share_Location.json';
 import './ProfileModals.css';
+
+const LottieComponent = Lottie?.default || Lottie;
 
 const MyLocationModal = ({ isOpen, onClose }) => {
   const { t, language } = useLanguage();
@@ -184,6 +188,16 @@ const MyLocationModal = ({ isOpen, onClose }) => {
         </div>
 
         <div className="pm-body">
+          <div className="pm-lottie-hero">
+            <div className="pm-lottie-box">
+              <LottieComponent
+                animationData={shareLocationAnimation}
+                loop
+                autoplay
+                style={{ width: '100%', height: '100%' }}
+              />
+            </div>
+          </div>
           {errorMsg && (
             <div className="pm-alert-error">
               <AlertCircle size={16} />

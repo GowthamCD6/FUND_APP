@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import Lottie from 'lottie-react';
 import { useLanguage } from '../../../../context/LanguageContext.jsx';
 import {
   HelpCircle,
@@ -11,7 +12,10 @@ import {
   Clock,
   Search
 } from 'lucide-react';
+import customerCareAnimation from '../../../../animation/Customer_care.json';
 import './ProfileModals.css';
+
+const LottieComponent = Lottie?.default || Lottie;
 
 const FAQ_DATA = [
   {
@@ -108,6 +112,17 @@ const HelpSupportModal = ({ isOpen, onClose }) => {
         </div>
 
         <div className="pm-body">
+          <div className="pm-lottie-hero">
+            <div className="pm-lottie-box sm">
+              <LottieComponent
+                animationData={customerCareAnimation}
+                loop
+                autoplay
+                style={{ width: '100%', height: '100%' }}
+              />
+            </div>
+          </div>
+
           {/* Quick Contact Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
             <a
