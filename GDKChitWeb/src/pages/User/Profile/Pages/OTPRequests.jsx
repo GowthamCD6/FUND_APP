@@ -260,12 +260,6 @@ const OTPRequests = () => {
 
                 return (
                   <div key={req.id} className={`otp-card ${isExpired ? 'expired' : ''}`}>
-                    <div
-                      className={`otp-card-strip ${
-                        isVerified ? 'verified' : isExpired ? 'expired' : ''
-                      }`}
-                    />
-
                     <div className="otp-card-head">
                       <div className="otp-card-title-row">
                         <span

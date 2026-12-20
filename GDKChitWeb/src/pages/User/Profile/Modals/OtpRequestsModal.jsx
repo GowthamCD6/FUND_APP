@@ -254,12 +254,6 @@ const OtpRequestsModal = ({ isOpen, onClose }) => {
 
                     return (
                       <div key={item.id} className={`otp-card ${isExpired ? 'expired' : ''}`}>
-                        <div
-                          className={`otp-card-strip ${
-                            isVerified ? 'verified' : isExpired ? 'expired' : ''
-                          }`}
-                        />
-
                         <div className="otp-card-head">
                           <div className="otp-card-title-row">
                             <span
