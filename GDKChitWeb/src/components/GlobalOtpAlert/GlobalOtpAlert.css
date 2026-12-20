@@ -1,21 +1,20 @@
-/* ── Floating Top Alert Banner (Minimized / Active Indicator) ── */
+/* ── Top-Only OTP Alert Banner (Steady Growth Forest Green Theme) ── */
 .goa-banner {
   position: fixed;
   top: 14px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(560px, calc(100vw - 24px));
+  width: min(720px, calc(100vw - 24px));
   z-index: 99990;
-  background: linear-gradient(135deg, #5b21b6 0%, #6b46c1 55%, #7c3aed 100%);
+  background: linear-gradient(135deg, #0b140e 0%, #1b3322 52%, #2e7d32 100%);
   color: #ffffff;
   border-radius: 16px;
-  border: 1.5px solid rgba(196, 181, 253, 0.55);
-  box-shadow: 0 14px 36px rgba(91, 33, 182, 0.38);
-  padding: 12px 14px;
+  border: 1.5px solid rgba(200, 222, 201, 0.45);
+  box-shadow: 0 16px 38px rgba(11, 20, 14, 0.34), 0 4px 12px rgba(27, 51, 34, 0.22);
+  padding: 12px 16px;
   display: flex;
   align-items: center;
-  gap: 12px;
-  cursor: pointer;
+  gap: 14px;
   animation: goaSlideDown 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -31,24 +30,24 @@
 }
 
 .goa-banner-icon {
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.2);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(200, 222, 201, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  animation: goaPulse 1.8s ease-in-out infinite;
+  animation: goaPulse 2s ease-in-out infinite;
 }
 
 @keyframes goaPulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35);
+    box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.4);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(255, 255, 255, 0);
+    box-shadow: 0 0 0 8px rgba(76, 175, 80, 0);
   }
 }
 
@@ -65,50 +64,106 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .goa-banner-sub {
   margin: 2px 0 0;
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.9);
+  color: rgba(235, 243, 237, 0.88);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .goa-banner-timer {
-  padding: 2px 7px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(163, 112, 76, 0.28);
+  border: 1px solid rgba(232, 213, 196, 0.35);
+  color: #f7f1eb;
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
-.goa-banner-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.goa-banner-timer.expired {
+  background: rgba(211, 47, 47, 0.28);
+  border-color: rgba(255, 205, 210, 0.4);
+  color: #ffebee;
+}
+
+.goa-banner-otp-pill {
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px dashed rgba(200, 222, 201, 0.65);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 }
 
-.goa-banner-pill {
-  padding: 6px 12px;
+.goa-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.goa-banner-btn {
+  padding: 7px 12px;
   border-radius: 999px;
   background: #ffffff;
-  color: #5b21b6;
+  color: #1b3322;
   font-size: 12px;
   font-weight: 800;
   border: none;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  transition: transform 0.15s ease;
+  gap: 5px;
+  transition: transform 0.15s ease, background 0.15s ease;
+  white-space: nowrap;
 }
 
-.goa-banner-pill:hover {
-  transform: scale(1.03);
+.goa-banner-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #ebf3ed;
+}
+
+.goa-banner-btn.copied {
+  background: #4caf50;
+  color: #ffffff;
+}
+
+.goa-banner-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.goa-banner-link {
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(200, 222, 201, 0.35);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.goa-banner-link:hover {
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .goa-banner-close {
@@ -116,320 +171,31 @@
   height: 28px;
   border-radius: 50%;
   border: none;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .goa-banner-close:hover {
-  background: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.28);
 }
 
-/* ── Proper Dialog Modal ── */
-.goa-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.56);
-  backdrop-filter: blur(5px);
-  z-index: 99998;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  animation: goaFadeIn 0.2s ease-out;
-}
-
-@keyframes goaFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-.goa-modal {
-  width: 100%;
-  max-width: 440px;
-  background: #ffffff;
-  border-radius: 22px;
-  border: 1px solid #e2e8f0;
-  overflow: hidden;
-  box-shadow: 0 26px 56px rgba(15, 23, 42, 0.28);
-  animation: goaScaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes goaScaleIn {
-  from { transform: translateY(18px) scale(0.95); opacity: 0; }
-  to { transform: translateY(0) scale(1); opacity: 1; }
-}
-
-.goa-modal-topstrip {
-  height: 5px;
-  background: linear-gradient(90deg, #5b21b6, #7c3aed, #a78bfa);
-}
-
-.goa-modal-body {
-  padding: 22px 24px 24px;
-}
-
-.goa-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.goa-header-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.goa-shield-badge {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #5b21b6, #7c3aed);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  box-shadow: 0 8px 20px rgba(107, 70, 193, 0.3);
-}
-
-.goa-title {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 800;
-  color: #0f172a;
-}
-
-.goa-subtitle {
-  margin: 2px 0 0;
-  font-size: 12.5px;
-  color: #64748b;
-}
-
-.goa-close-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-  color: #475569;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.goa-close-btn:hover {
-  background: #f1f5f9;
-  color: #0f172a;
-}
-
-.goa-meta-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: #f5f3ff;
-  border: 1px solid #ddd6fe;
-  margin-bottom: 16px;
-}
-
-.goa-group-label {
-  display: block;
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #6d28d9;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.goa-group-name {
-  display: block;
-  font-size: 14px;
-  font-weight: 800;
-  color: #1e1b4b;
-  margin-top: 1px;
-}
-
-.goa-timer-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
-  background: #fef3c7;
-  color: #b45309;
-  border: 1px solid #fde68a;
-  flex-shrink: 0;
-}
-
-.goa-timer-chip.expired {
-  background: #fef2f2;
-  color: #dc2626;
-  border-color: #fecaca;
-}
-
-.goa-code-card {
-  padding: 18px 16px;
-  border-radius: 16px;
-  background: linear-gradient(145deg, #4c1d95 0%, #6b46c1 100%);
-  text-align: center;
-  margin-bottom: 14px;
-}
-
-.goa-code-card.expired {
-  background: #1f2937;
-}
-
-.goa-code-label {
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: rgba(255, 255, 255, 0.85);
-  margin-bottom: 12px;
-}
-
-.goa-digits-row {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-}
-
-.goa-digit-box {
-  width: 42px;
-  height: 50px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1.5px solid rgba(255, 255, 255, 0.35);
-  color: #ffffff;
-  font-size: 24px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.goa-code-hint {
-  margin: 12px 0 0;
-  font-size: 11.5px;
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.goa-security-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 12px;
-  line-height: 1.45;
-  color: #475569;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 9px 11px;
-  margin-bottom: 16px;
-}
-
-.goa-actions {
-  display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  gap: 10px;
-}
-
-.goa-btn-secondary {
-  padding: 11px 12px;
-  border-radius: 11px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #334155;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.goa-btn-secondary:hover {
-  background: #f1f5f9;
-}
-
-.goa-btn-primary {
-  padding: 11px 12px;
-  border-radius: 11px;
-  border: none;
-  background: #6b46c1;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.goa-btn-primary:hover:not(:disabled) {
-  background: #5b21b6;
-}
-
-.goa-btn-primary.copied {
-  background: #059669;
-}
-
-.goa-btn-primary:disabled {
-  background: #94a3b8;
-  cursor: not-allowed;
-}
-
-.goa-footer-link {
-  margin-top: 10px;
-  width: 100%;
-  border: none;
-  background: transparent;
-  color: #6b46c1;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 4px 0;
-}
-
-.goa-footer-link:hover {
-  text-decoration: underline;
-}
-
-@media (max-width: 520px) {
+@media (max-width: 680px) {
   .goa-banner {
-    padding: 10px 11px;
-    gap: 9px;
+    flex-wrap: wrap;
+    padding: 11px 12px;
+    gap: 10px;
   }
-  .goa-banner-pill {
-    padding: 5px 9px;
-    font-size: 11px;
+  .goa-banner-otp-pill {
+    font-size: 15px;
+    padding: 5px 10px;
   }
-  .goa-modal-body {
-    padding: 18px 18px 20px;
-  }
-  .goa-digit-box {
-    width: 36px;
-    height: 44px;
-    font-size: 20px;
+  .goa-banner-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
