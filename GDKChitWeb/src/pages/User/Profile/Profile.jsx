@@ -89,6 +89,39 @@ const Profile = () => {
   const [showManualModal, setShowManualModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showRateModal, setShowRateModal] = useState(false);
+  const [activeOtpCount, setActiveOtpCount] = useState(0);
+
+  const fetchActiveOtpCount = useCallback(async () => {
+    try {
+      const res = await makeRequest('/user/otp-requests');
+      const data = await safeJson(res);
+      if (data?.success && Array.isArray(data.data)) {
+        const count = data.data.filter((otp) => {
+          const st = String(otp.status || '').toLowerCase();
+          const exp = otp.expiresAt ?? otp.expires_at;
+          const isExpired = exp && new Date(exp).getTime() <= Date.now();
+          return (st === 'pending' || st === 'viewed') && !isExpired;
+        }).length;
+        setActiveOtpCount(count);
+      }
+    } catch {
+      // silent
+    }
+  }, []);
+
+  useEffect(() => {
+    const initTimer = setTimeout(fetchActiveOtpCount, 0);
+    const handleRealtime = (event) => {
+      if (event?.detail?.notificationType === 'otp_request') {
+        fetchActiveOtpCount();
+      }
+    };
+    window.addEventListener('dk-realtime-notification', handleRealtime);
+    return () => {
+      clearTimeout(initTimer);
+      window.removeEventListener('dk-realtime-notification', handleRealtime);
+    };
+  }, [fetchActiveOtpCount]);
 
   const fetchProfile = useCallback(async () => {
     try {
@@ -160,7 +193,7 @@ const Profile = () => {
       label: t('Authorization OTP Requests'),
       subtitle: t('Active verification codes & session authorization tokens'),
       tone: 'forest',
-      badge: t('Live Codes'),
+      badge: activeOtpCount > 0 ? t('{count} Active', { count: activeOtpCount }) : t('Live Codes'),
       onClick: () => setShowOtpModal(true),
     },
   ];
@@ -497,7 +530,10 @@ const Profile = () => {
 
       <OtpRequestsModal
         isOpen={showOtpModal}
-        onClose={() => setShowOtpModal(false)}
+        onClose={() => {
+          setShowOtpModal(false);
+          fetchActiveOtpCount();
+        }}
       />
 
       <MyLocationModal

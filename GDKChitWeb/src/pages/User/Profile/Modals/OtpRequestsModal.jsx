@@ -58,10 +58,17 @@ const OtpRequestsModal = ({ isOpen, onClose }) => {
     const initTimer = setTimeout(() => fetchOtps(true), 0);
     const poll = setInterval(() => fetchOtps(false), 12000);
     const countdown = setInterval(() => setTick((n) => n + 1), 1000);
+    const handleRealtime = (event) => {
+      if (event?.detail?.notificationType === 'otp_request') {
+        fetchOtps(false);
+      }
+    };
+    window.addEventListener('dk-realtime-notification', handleRealtime);
     return () => {
       clearTimeout(initTimer);
       clearInterval(poll);
       clearInterval(countdown);
+      window.removeEventListener('dk-realtime-notification', handleRealtime);
     };
   }, [isOpen, fetchOtps]);
 

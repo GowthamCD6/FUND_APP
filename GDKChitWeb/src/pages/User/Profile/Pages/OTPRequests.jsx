@@ -113,9 +113,16 @@ const OTPRequests = () => {
     const initTimer = setTimeout(() => fetchRequests(true), 0);
     // Auto-refresh every 12 seconds (matches mobile app)
     const interval = setInterval(() => fetchRequests(false), 12000);
+    const handleRealtime = (event) => {
+      if (event?.detail?.notificationType === 'otp_request') {
+        fetchRequests(false);
+      }
+    };
+    window.addEventListener('dk-realtime-notification', handleRealtime);
     return () => {
       clearTimeout(initTimer);
       clearInterval(interval);
+      window.removeEventListener('dk-realtime-notification', handleRealtime);
     };
   }, [fetchRequests]);
 

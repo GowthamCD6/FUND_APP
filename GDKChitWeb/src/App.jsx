@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import AppNavigation from './Navigation/AppNavigation.jsx';
 import GlobalAuctionModal from './components/GlobalAuctionModal/GlobalAuctionModal.jsx';
+import GlobalOtpAlert from './components/GlobalOtpAlert/GlobalOtpAlert.jsx';
 import GlobalSlowScroll from './components/GlobalSlowScroll/GlobalSlowScroll.jsx';
 import { useAuth } from './context/AuthContext.jsx';
 import { tokenStore } from './api/apiClient.js';
@@ -30,6 +31,7 @@ function App() {
       <WebNotificationBridge />
       <AppNavigation />
       <GlobalAuctionModal />
+      <GlobalOtpAlert />
     </GlobalSlowScroll>
   );
 }
