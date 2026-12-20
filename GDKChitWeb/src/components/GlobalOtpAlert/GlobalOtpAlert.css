@@ -10,7 +10,6 @@
   color: var(--text-heading, #0b140e);
   border-radius: 14px;
   border: 1px solid var(--primary-border, #c8dec9);
-  border-left: 4px solid var(--primary, #1b3322);
   box-shadow: 0 14px 32px rgba(27, 51, 34, 0.14), 0 4px 10px rgba(11, 20, 14, 0.06);
   padding: 11px 14px;
   display: flex;
