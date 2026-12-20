@@ -1,4 +1,4 @@
-/* ── Top-Only OTP Alert Banner (Steady Growth Forest Green Theme) ── */
+/* ── Top-Only OTP Alert Banner (Exact Steady Growth Project Theme) ── */
 .goa-banner {
   position: fixed;
   top: 14px;
@@ -6,16 +6,17 @@
   transform: translateX(-50%);
   width: min(720px, calc(100vw - 24px));
   z-index: 99990;
-  background: linear-gradient(135deg, #0b140e 0%, #1b3322 52%, #2e7d32 100%);
-  color: #ffffff;
-  border-radius: 16px;
-  border: 1.5px solid rgba(200, 222, 201, 0.45);
-  box-shadow: 0 16px 38px rgba(11, 20, 14, 0.34), 0 4px 12px rgba(27, 51, 34, 0.22);
-  padding: 12px 16px;
+  background: var(--surface, #ffffff);
+  color: var(--text-heading, #0b140e);
+  border-radius: 14px;
+  border: 1px solid var(--primary-border, #c8dec9);
+  border-left: 4px solid var(--primary, #1b3322);
+  box-shadow: 0 14px 32px rgba(27, 51, 34, 0.14), 0 4px 10px rgba(11, 20, 14, 0.06);
+  padding: 11px 14px;
   display: flex;
   align-items: center;
-  gap: 14px;
-  animation: goaSlideDown 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  gap: 12px;
+  animation: goaSlideDown 0.26s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @keyframes goaSlideDown {
@@ -30,11 +31,12 @@
 }
 
 .goa-banner-icon {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(200, 222, 201, 0.35);
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--primary-light, #ebf3ed);
+  border: 1px solid var(--primary-border, #c8dec9);
+  color: var(--primary, #1b3322);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -44,10 +46,10 @@
 
 @keyframes goaPulse {
   0%, 100% {
-    box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.4);
+    box-shadow: 0 0 0 0 rgba(46, 125, 50, 0.25);
   }
   50% {
-    box-shadow: 0 0 0 8px rgba(76, 175, 80, 0);
+    box-shadow: 0 0 0 7px rgba(46, 125, 50, 0);
   }
 }
 
@@ -60,7 +62,7 @@
   margin: 0;
   font-size: 13.5px;
   font-weight: 800;
-  letter-spacing: 0.01em;
+  color: var(--text-heading, #0b140e);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -70,7 +72,7 @@
 .goa-banner-sub {
   margin: 2px 0 0;
   font-size: 12px;
-  color: rgba(235, 243, 237, 0.88);
+  color: var(--muted, #6b7a6e);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -82,28 +84,28 @@
   gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(163, 112, 76, 0.28);
-  border: 1px solid rgba(232, 213, 196, 0.35);
-  color: #f7f1eb;
+  background: var(--warning-bg, #fbf6f0);
+  border: 1px solid var(--warning-border, #e8d5c4);
+  color: var(--secondary, #a3704c);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 
 .goa-banner-timer.expired {
-  background: rgba(211, 47, 47, 0.28);
-  border-color: rgba(255, 205, 210, 0.4);
-  color: #ffebee;
+  background: var(--danger-bg, #ffebee);
+  border-color: var(--danger-border, #ffcdd2);
+  color: var(--danger, #d32f2f);
 }
 
 .goa-banner-otp-pill {
   padding: 6px 12px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1.5px dashed rgba(200, 222, 201, 0.65);
-  font-size: 17px;
+  background: var(--primary, #1b3322);
+  border: 1px solid var(--primary-dark, #0b140e);
+  font-size: 16px;
   font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.16em;
   color: #ffffff;
   font-variant-numeric: tabular-nums;
   flex-shrink: 0;
@@ -112,34 +114,34 @@
 .goa-banner-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
 .goa-banner-btn {
   padding: 7px 12px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #1b3322;
+  border-radius: 9px;
+  background: var(--accent-cta, #2e7d32);
+  color: #ffffff;
   font-size: 12px;
-  font-weight: 800;
-  border: none;
+  font-weight: 700;
+  border: 1px solid var(--accent-cta, #2e7d32);
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: transform 0.15s ease, background 0.15s ease;
+  transition: background 0.15s ease, transform 0.12s ease;
   white-space: nowrap;
 }
 
 .goa-banner-btn:hover:not(:disabled) {
-  transform: translateY(-1px);
-  background: #ebf3ed;
+  background: var(--primary, #1b3322);
+  border-color: var(--primary, #1b3322);
 }
 
 .goa-banner-btn.copied {
-  background: #4caf50;
-  color: #ffffff;
+  background: var(--success, #4caf50);
+  border-color: var(--success, #4caf50);
 }
 
 .goa-banner-btn:disabled {
@@ -149,10 +151,10 @@
 
 .goa-banner-link {
   padding: 7px 11px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
-  border: 1px solid rgba(200, 222, 201, 0.35);
-  color: #ffffff;
+  border-radius: 9px;
+  background: var(--primary-light, #ebf3ed);
+  border: 1px solid var(--primary-border, #c8dec9);
+  color: var(--primary, #1b3322);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
@@ -160,19 +162,20 @@
   align-items: center;
   gap: 4px;
   white-space: nowrap;
+  transition: background 0.15s ease;
 }
 
 .goa-banner-link:hover {
-  background: rgba(255, 255, 255, 0.24);
+  background: #dcebdd;
 }
 
 .goa-banner-close {
   width: 28px;
   height: 28px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
+  border-radius: 8px;
+  border: 1px solid var(--border, #dce3dc);
+  background: var(--bg, #f4f6f4);
+  color: var(--muted, #6b7a6e);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -181,17 +184,18 @@
 }
 
 .goa-banner-close:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--surface2, #e8ece8);
+  color: var(--text-heading, #0b140e);
 }
 
 @media (max-width: 680px) {
   .goa-banner {
     flex-wrap: wrap;
-    padding: 11px 12px;
-    gap: 10px;
+    padding: 10px 12px;
+    gap: 9px;
   }
   .goa-banner-otp-pill {
-    font-size: 15px;
+    font-size: 14px;
     padding: 5px 10px;
   }
   .goa-banner-actions {

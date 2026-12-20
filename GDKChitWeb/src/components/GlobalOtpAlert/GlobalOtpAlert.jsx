@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import {
   ShieldCheck,
   Copy,
@@ -11,6 +11,7 @@ import {
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useLanguage } from '../../context/LanguageContext.jsx';
 import { makeRequest, safeJson, tokenStore } from '../../api/apiClient.js';
+import OtpRequestsModal from '../../pages/User/Profile/Modals/OtpRequestsModal.jsx';
 import './GlobalOtpAlert.css';
 
 const getTimeRemaining = (expiresAt) => {
@@ -31,13 +32,13 @@ const getTimeRemaining = (expiresAt) => {
 const GlobalOtpAlert = () => {
   const { user, status, isAdminRole } = useAuth();
   const { t } = useLanguage();
-  const navigate = useNavigate();
   const location = useLocation();
 
   const isUserRole = status === 'authed' && Boolean(user?.id) && !isAdminRole(user?.role);
   const isOnOtpPage = location.pathname.startsWith('/user/profile/otp-requests');
 
   const [activeOtp, setActiveOtp] = useState(null);
+  const [showOtpModal, setShowOtpModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ minutes: 0, seconds: 0, expired: false, unknown: true });
 
@@ -147,7 +148,8 @@ const GlobalOtpAlert = () => {
   }, [activeOtp?.expiresAt]);
 
   // Hide banner when already on OTP Requests page or no active OTP
-  if (!isUserRole || !activeOtp || isOnOtpPage) return null;
+  const showBanner = Boolean(isUserRole && activeOtp && !isOnOtpPage && !showOtpModal);
+  if (!showBanner && !showOtpModal) return null;
 
   const isExpired = timeLeft.expired;
   const formattedTime = timeLeft.unknown
@@ -169,12 +171,12 @@ const GlobalOtpAlert = () => {
     }
   };
 
-  const handleOpenOtpPage = (e) => {
-    e.stopPropagation();
-    if (activeOtp.id) {
+  const handleOpenOtpModal = (e) => {
+    if (e) e.stopPropagation();
+    if (activeOtp?.id) {
       makeRequest(`/user/otp-requests/${activeOtp.id}/viewed`, { method: 'POST' }).catch(() => {});
     }
-    navigate('/user/profile/otp-requests');
+    setShowOtpModal(true);
   };
 
   const handleDismiss = (e) => {
@@ -186,63 +188,75 @@ const GlobalOtpAlert = () => {
   };
 
   return (
-    <div className="goa-banner" role="alert" aria-live="assertive">
-      <div className="goa-banner-icon">
-        <ShieldCheck size={20} color="#ffffff" />
-      </div>
+    <>
+      {showBanner && (
+        <div className="goa-banner" role="alert" aria-live="assertive">
+          <div className="goa-banner-icon">
+            <ShieldCheck size={20} />
+          </div>
 
-      <div className="goa-banner-content">
-        <p className="goa-banner-title">
-          <span>{t('OTP Authorization')}</span>
-          <span className={`goa-banner-timer ${isExpired ? 'expired' : ''}`}>
-            <Clock size={11} />
-            {isExpired ? t('Expired') : formattedTime}
-          </span>
-        </p>
-        <p className="goa-banner-sub">
-          {t('Admin requested OTP for {group}. Share code to verify payment.', {
-            group: activeOtp.groupName,
-          })}
-        </p>
-      </div>
+          <div className="goa-banner-content">
+            <p className="goa-banner-title">
+              <span>{t('OTP Authorization')}</span>
+              <span className={`goa-banner-timer ${isExpired ? 'expired' : ''}`}>
+                <Clock size={11} />
+                {isExpired ? t('Expired') : formattedTime}
+              </span>
+            </p>
+            <p className="goa-banner-sub">
+              {t('Admin requested OTP for {group}. Share code to verify payment.', {
+                group: activeOtp.groupName,
+              })}
+            </p>
+          </div>
 
-      {!isExpired && activeOtp.otpCode && (
-        <div className="goa-banner-otp-pill" aria-label={t('OTP Code')}>
-          {activeOtp.otpCode}
+          {!isExpired && activeOtp.otpCode && (
+            <div className="goa-banner-otp-pill" aria-label={t('OTP Code')}>
+              {activeOtp.otpCode}
+            </div>
+          )}
+
+          <div className="goa-banner-actions">
+            <button
+              type="button"
+              className={`goa-banner-btn ${copied ? 'copied' : ''}`}
+              onClick={handleCopy}
+              disabled={isExpired || !activeOtp.otpCode}
+            >
+              {copied ? <Check size={13} /> : <Copy size={13} />}
+              <span>{copied ? t('Copied') : t('Copy')}</span>
+            </button>
+
+            <button
+              type="button"
+              className="goa-banner-link"
+              onClick={handleOpenOtpModal}
+            >
+              <span>{t('Open')}</span>
+              <ArrowRight size={13} />
+            </button>
+
+            <button
+              type="button"
+              className="goa-banner-close"
+              onClick={handleDismiss}
+              aria-label={t('Dismiss OTP alert')}
+              title={t('Dismiss')}
+            >
+              <X size={15} />
+            </button>
+          </div>
         </div>
       )}
 
-      <div className="goa-banner-actions">
-        <button
-          type="button"
-          className={`goa-banner-btn ${copied ? 'copied' : ''}`}
-          onClick={handleCopy}
-          disabled={isExpired || !activeOtp.otpCode}
-        >
-          {copied ? <Check size={13} /> : <Copy size={13} />}
-          <span>{copied ? t('Copied') : t('Copy')}</span>
-        </button>
-
-        <button
-          type="button"
-          className="goa-banner-link"
-          onClick={handleOpenOtpPage}
-        >
-          <span>{t('Open')}</span>
-          <ArrowRight size={13} />
-        </button>
-
-        <button
-          type="button"
-          className="goa-banner-close"
-          onClick={handleDismiss}
-          aria-label={t('Dismiss OTP alert')}
-          title={t('Dismiss')}
-        >
-          <X size={15} />
-        </button>
-      </div>
-    </div>
+      <OtpRequestsModal
+        isOpen={showOtpModal}
+        onClose={() => {
+          setShowOtpModal(false);
+          checkPendingOtp(false);
+        }}
+      />
+    </>
   );
 };
 
