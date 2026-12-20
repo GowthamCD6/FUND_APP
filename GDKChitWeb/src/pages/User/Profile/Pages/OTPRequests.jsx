@@ -20,6 +20,8 @@ import otpAnimation from '../../../../animation/OTP-Verification.json';
 import './ProfilePages.css';
 import './OTPRequests.css';
 
+const LottieComponent = Lottie?.default || Lottie;
+
 const getTimeRemaining = (expiresAt) => {
   if (!expiresAt) return { minutes: 0, seconds: 0, expired: false, unknown: true };
   const expiry = typeof expiresAt === 'number' ? expiresAt : new Date(expiresAt).getTime();
@@ -226,7 +228,7 @@ const OTPRequests = () => {
           {/* Mobile-style Lottie Animation Hero */}
           <div className="otp-lottie-hero">
             <div className="otp-lottie-box">
-              <Lottie
+              <LottieComponent
                 animationData={otpAnimation}
                 loop
                 autoplay
