@@ -187,6 +187,18 @@
   color: var(--text-heading, #0b140e);
 }
 
+.goa-banner.success {
+  border-color: var(--success-border, #c8e6c9);
+  background: #f4fbf5;
+}
+
+.goa-banner-icon.success {
+  background: var(--success-bg, #e8f5e9);
+  border-color: var(--success-border, #c8e6c9);
+  color: var(--accent-cta, #2e7d32);
+  animation: none;
+}
+
 @media (max-width: 680px) {
   .goa-banner {
     flex-wrap: wrap;

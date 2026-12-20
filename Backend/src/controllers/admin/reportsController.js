@@ -925,6 +925,27 @@ exports.verifyPaymentOTP = async (req, res) => {
       [otpRecord.id]
     );
 
+    // Notify user immediately over WebSocket that their OTP was verified
+    try {
+      const [grpRows] = await db.promise().query('SELECT group_name FROM `groups` WHERE id = ?', [numGroupId]);
+      const verifiedGroupName = grpRows.length > 0 ? grpRows[0].group_name : `Group ${numGroupId}`;
+      realtimeBroadcastService.sendToChatUser(numUserId, {
+        type: 'broadcast_announcement',
+        data: {
+          title: 'Payment Verified Successfully',
+          message: `Your OTP for "${verifiedGroupName}" was verified by admin. Payment marked as PAID.`,
+          targetGroupId: numGroupId,
+          groupName: verifiedGroupName,
+          notificationType: 'otp_verified',
+          screen: 'Portfolio',
+          notificationKey: `otp-verified-${otpRecord.id}`,
+          timestamp: Date.now(),
+        },
+      });
+    } catch (wsErr) {
+      console.warn('⚠️ [OTP Verified WS Broadcast]', wsErr?.message);
+    }
+
     return res.status(200).json({
       success: true,
       message: 'OTP verified successfully',

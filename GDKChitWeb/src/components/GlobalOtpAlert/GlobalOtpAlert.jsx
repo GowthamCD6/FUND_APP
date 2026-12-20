@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import {
   ShieldCheck,
+  CheckCircle2,
   Copy,
   Check,
   Clock,
@@ -38,10 +39,38 @@ const GlobalOtpAlert = () => {
   const isOnOtpPage = location.pathname.startsWith('/user/profile/otp-requests');
 
   const [activeOtp, setActiveOtp] = useState(null);
+  const [successNotice, setSuccessNotice] = useState(null);
   const [copied, setCopied] = useState(false);
   const [timeLeft, setTimeLeft] = useState({ minutes: 0, seconds: 0, expired: false, unknown: true });
 
   const dismissedIdsRef = useRef(new Set());
+  const activeOtpRef = useRef(null);
+  const successTimerRef = useRef(null);
+
+  useEffect(() => {
+    activeOtpRef.current = activeOtp;
+  }, [activeOtp]);
+
+  const showSuccessNotification = useCallback((groupName, message) => {
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    setSuccessNotice({
+      groupName: groupName || '',
+      message:
+        message ||
+        t('Admin verified your OTP for {group}. Your chit payment has been marked as PAID.', {
+          group: groupName || t('Chit Group'),
+        }),
+    });
+    successTimerRef.current = setTimeout(() => {
+      setSuccessNotice(null);
+    }, 6000);
+  }, [t]);
+
+  useEffect(() => {
+    return () => {
+      if (successTimerRef.current) clearTimeout(successTimerRef.current);
+    };
+  }, []);
 
   // Reset state when user logs out / switches account
   useEffect(() => {
@@ -49,6 +78,7 @@ const GlobalOtpAlert = () => {
       dismissedIdsRef.current = new Set();
       const resetTimer = setTimeout(() => {
         setActiveOtp(null);
+        setSuccessNotice(null);
         setCopied(false);
       }, 0);
       return () => clearTimeout(resetTimer);
@@ -73,6 +103,13 @@ const GlobalOtpAlert = () => {
       });
 
       if (!candidate) {
+        const prevOtp = activeOtpRef.current;
+        if (prevOtp && !dismissedIdsRef.current.has(prevOtp.id)) {
+          const prevTime = getTimeRemaining(prevOtp.expiresAt);
+          if (!prevTime.expired) {
+            showSuccessNotification(prevOtp.groupName);
+          }
+        }
         setActiveOtp(null);
         return;
       }
@@ -111,8 +148,14 @@ const GlobalOtpAlert = () => {
     }, 12000);
 
     const handleRealtime = (event) => {
-      if (event?.detail?.notificationType === 'otp_request') {
+      const detail = event?.detail;
+      if (detail?.notificationType === 'otp_request') {
+        setSuccessNotice(null);
         checkPendingOtp(true);
+      } else if (detail?.notificationType === 'otp_verified') {
+        const prevGroup = detail?.groupName || activeOtpRef.current?.groupName || '';
+        setActiveOtp(null);
+        showSuccessNotification(prevGroup, detail?.message);
       }
     };
 
@@ -131,7 +174,7 @@ const GlobalOtpAlert = () => {
       window.removeEventListener('dk-realtime-notification', handleRealtime);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [isUserRole, checkPendingOtp]);
+  }, [isUserRole, checkPendingOtp, showSuccessNotification]);
 
   // Live 1s countdown while banner is visible
   useEffect(() => {
@@ -146,8 +189,36 @@ const GlobalOtpAlert = () => {
     return () => clearInterval(timer);
   }, [activeOtp?.expiresAt]);
 
-  // Hide banner when already on OTP Requests page or no active OTP
-  if (!isUserRole || !activeOtp || isOnOtpPage) return null;
+  // Show success toast banner even if there is no active OTP
+  if (!isUserRole) return null;
+
+  if (successNotice && !activeOtp) {
+    return (
+      <div className="goa-banner success" role="status" aria-live="polite">
+        <div className="goa-banner-icon success">
+          <CheckCircle2 size={20} />
+        </div>
+        <div className="goa-banner-content">
+          <p className="goa-banner-title">
+            <span>{t('OTP Verified Successfully')}</span>
+          </p>
+          <p className="goa-banner-sub">{successNotice.message}</p>
+        </div>
+        <button
+          type="button"
+          className="goa-banner-close"
+          onClick={() => setSuccessNotice(null)}
+          aria-label={t('Dismiss')}
+          title={t('Dismiss')}
+        >
+          <X size={15} />
+        </button>
+      </div>
+    );
+  }
+
+  // Hide active OTP banner when already on OTP Requests page or no active OTP
+  if (!activeOtp || isOnOtpPage) return null;
 
   const isExpired = timeLeft.expired;
   const formattedTime = timeLeft.unknown
