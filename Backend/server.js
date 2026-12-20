@@ -18,12 +18,18 @@ const realtimeBroadcastService = require('./src/services/realtimeBroadcastServic
 const wss = new WebSocket.Server({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: false });
 const chatWss = new WebSocket.Server({ noServer: true });
 
-const allowedAuctionOrigins = new Set(
-  (process.env.AUCTION_WS_ALLOWED_ORIGINS || '')
+const defaultAuctionOrigins = [
+  'https://fund.gowthamcd.in',
+  'https://www.fund.gowthamcd.in',
+];
+
+const allowedAuctionOrigins = new Set([
+  ...defaultAuctionOrigins,
+  ...(process.env.AUCTION_WS_ALLOWED_ORIGINS || '')
     .split(',')
     .map(origin => origin.trim())
-    .filter(Boolean)
-);
+    .filter(Boolean),
+]);
 
 // Handle WebSocket upgrade routing manually to prevent multi-listener conflicts
 server.on('upgrade', (request, socket, head) => {
@@ -34,15 +40,28 @@ server.on('upgrade', (request, socket, head) => {
     if (pathname === '/api/auction') {
       const origin = request.headers.origin;
       const forwardedProto = String(request.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
-      const secureTransport = Boolean(request.socket.encrypted) || forwardedProto === 'https';
+      const cfVisitor = String(request.headers['cf-visitor'] || '').toLowerCase();
+      const secureTransport =
+        Boolean(request.socket.encrypted) ||
+        forwardedProto === 'https' ||
+        cfVisitor.includes('"https"');
 
-      if (
-        (process.env.NODE_ENV === 'production' && !secureTransport) ||
-        (process.env.NODE_ENV === 'production' && origin && !allowedAuctionOrigins.has(origin)) ||
-        (origin && allowedAuctionOrigins.size > 0 && !allowedAuctionOrigins.has(origin))
-      ) {
+      if (process.env.NODE_ENV === 'production' && !secureTransport) {
+        console.warn('Auction WS upgrade rejected: insecure transport');
         socket.destroy();
         return;
+      }
+
+      if (origin && !allowedAuctionOrigins.has(origin)) {
+        // Always allow local dev origins in non-production
+        const isLocalDev =
+          process.env.NODE_ENV !== 'production' &&
+          /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+        if (!isLocalDev) {
+          console.warn(`Auction WS upgrade rejected: disallowed origin "${origin}"`);
+          socket.destroy();
+          return;
+        }
       }
 
       wss.handleUpgrade(request, socket, head, (ws) => {
