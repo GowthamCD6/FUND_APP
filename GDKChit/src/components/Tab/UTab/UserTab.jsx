@@ -190,7 +190,10 @@ const UserTabs = () => {
                   color={focused ? '#6B46C1' : '#6B7280'}
                   style={styles.iconStyle}
                 />
-                <Text style={[styles.tabLabel, { color: focused ? '#6B46C1' : '#6B7280' }, language === 'ta' && { fontSize: 10 }]}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.tabLabel, { color: focused ? '#6B46C1' : '#6B7280' }, language === 'ta' && { fontSize: 9.5 }]}
+                >
                   {t('Home')}
                 </Text>
               </View>
@@ -211,7 +214,10 @@ const UserTabs = () => {
                   color={focused ? '#6B46C1' : '#6B7280'}
                   style={styles.iconStyle}
                 />
-                <Text style={[styles.tabLabel, { color: focused ? '#6B46C1' : '#6B7280' }, language === 'ta' && { fontSize: 10 }]}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.tabLabel, { color: focused ? '#6B46C1' : '#6B7280' }, language === 'ta' && { fontSize: 9.5 }]}
+                >
                   {t('Portfolio')}
                 </Text>
               </View>
@@ -246,7 +252,10 @@ const UserTabs = () => {
                   color={focused ? '#6B46C1' : '#6B7280'}
                   style={styles.iconStyle}
                 />
-                <Text style={[styles.tabLabel, { color: focused ? '#6B46C1' : '#6B7280' }, language === 'ta' && { fontSize: 10 }]}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.tabLabel, { color: focused ? '#6B46C1' : '#6B7280' }, language === 'ta' && { fontSize: 9.5 }]}
+                >
                   {t('Chat')}
                 </Text>
               </View>
@@ -267,7 +276,10 @@ const UserTabs = () => {
                   color={focused ? '#6B46C1' : '#6B7280'}
                   style={styles.iconStyle}
                 />
-                <Text style={[styles.tabLabel, { color: focused ? '#6B46C1' : '#6B7280' }, language === 'ta' && { fontSize: 10 }]}>
+                <Text
+                  numberOfLines={1}
+                  style={[styles.tabLabel, { color: focused ? '#6B46C1' : '#6B7280' }, language === 'ta' && { fontSize: 9.5 }]}
+                >
                   {t('Profile')}
                 </Text>
               </View>

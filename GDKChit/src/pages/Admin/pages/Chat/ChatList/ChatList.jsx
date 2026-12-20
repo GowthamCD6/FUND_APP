@@ -664,7 +664,19 @@ const ChatList = ({ navigation }) => {
               {getAvatarUrl(item.avatar) ? (
                 <Image source={{ uri: getAvatarUrl(item.avatar) }} style={{ width: '100%', height: '100%' }} />
               ) : (
-                <MaterialCommunityIcons name={item.isGroup ? "account-group" : "account-circle"} size={30} color={isUnread ? "#FFFFFF" : "#7C3AED"} />
+                <MaterialCommunityIcons
+                  name={
+                    item.isBot
+                      ? "robot-outline"
+                      : String(item.type || '').toLowerCase() === 'community'
+                        ? "google-circles-communities"
+                        : item.isGroup
+                          ? "account-group"
+                          : "account-circle"
+                  }
+                  size={30}
+                  color="#111827"
+                />
               )}
             </View>
             {item.isOnline && <View style={styles.onlineIndicator} />}

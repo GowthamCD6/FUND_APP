@@ -360,7 +360,7 @@ const ta = {
   'View and manage user passwords': 'பயனர் கடவுச்சொற்களைப் பார்க்கவும் நிர்வகிக்கவும்',
 
   // ===== Portfolio =====
-  'Portfolio': 'போர்ட்ஃபோலியோ',
+  'Portfolio': 'முதலீடு',
   'Summary': 'சுருக்கம்',
   'Total Paid Amount': 'மொத்த செலுத்திய தொகை',
   'Select a Group': 'குழுவைத் தேர்ந்தெடுக்கவும்',
@@ -573,7 +573,7 @@ const ta = {
   'Are you sure you want to delete this admin location?': 'இந்த நிர்வாகி இருப்பிடத்தை நிச்சயமாக நீக்க விரும்புகிறீர்களா?',
   // ===== Bottom Tabs & Navigation =====
   'Home': 'முகப்பு',
-  'Portfolio': 'போர்ட்ஃபோலியோ',
+  'Portfolio': 'முதலீடு',
   'Chat': 'செய்திகள்',
   'Profile': 'சுயவிவரம்',
   'More': 'கூடுதல்',
@@ -680,6 +680,91 @@ const ta = {
   'Nominee name is required': 'வேட்பாளர் பெயர் தேவை',
   'Nominee phone is required': 'வேட்பாளர் தொலைபேசி எண் தேவை',
   'Close': 'மூடு',
+
+  // App Feature Guide
+  'Skip': 'தவிர்',
+  'Explore App': 'செயலியை ஆராய்',
+  'Next Step': 'அடுத்த படி',
+
+  // More Modal
+  'Finance & Loan Assistance': 'நிதி மற்றும் கடன் உதவி',
+  'Fast emergency funding, EMI schemes & daily collection': 'விரைவு அவசர நிதி, மாதத் தவணை திட்டங்கள் & தினசரி வசூல்',
+  'E-Sign & Document Vault': 'மின்-கையொப்பம் & ஆவணப் பெட்டகம்',
+  'Sign agreement and download verified PDF receipts': 'ஒப்பந்தத்தில் கையொப்பமிட்டு சரிபார்க்கப்பட்ட PDF ரசீதுகளைப் பதிவிறக்கவும்',
+  'Background Alerts & Autostart': 'பின்னணி எச்சரிக்கைகள் & தானியங்கி தொடக்கம்',
+  'Ensure live auctions wake up your device reliably': 'நேரடி ஏல அறிவிப்புகள் உங்கள் சாதனத்தில் உடனே வருவதை உறுதிசெய்யவும்',
+
+  // Betting Auction
+  'Auto-Bid Activated': 'தானியங்கி ஏலம் இயக்கப்பட்டது',
+  'Automated proxy bidding active down to floor:': 'தானியங்கி ஏலம் செயல்படும் குறைந்தபட்ச தொகை:',
+  'Auto-Bid Deactivated': 'தானியங்கி ஏலம் நிறுத்தப்பட்டது',
+  'Automated bidding has been turned off.': 'தானியங்கி ஏலம் அணைக்கப்பட்டுள்ளது.',
+  'Not Eligible to Bid': 'ஏலத்தில் பங்கேற்க தகுதியில்லை',
+  'You cannot place a bid in this auction.': 'இந்த ஏலத்தில் நீங்கள் ஏலம் கோர முடியாது.',
+  'This auction has already concluded.': 'இந்த ஏலம் ஏற்கனவே முடிவடைந்துவிட்டது.',
+  'Bid Too High': 'ஏலத் தொகை மிக அதிகம்',
+  'Your bid must be at least ₹500 lower than the current lowest bid': 'உங்கள் ஏலம் தற்போதைய குறைந்த ஏலத்தை விட குறைந்தது ₹500 குறைவாக இருக்க வேண்டும்',
+  'Bid amount must be in multiples of ₹100': 'ஏலத் தொகை ₹100 மடங்குகளில் இருக்க வேண்டும்',
+  'Failed to place bid. Please try again.': 'ஏலம் வைக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
+  'Not Eligible': 'தகுதியில்லை',
+  'You cannot enable auto-bid.': 'நீங்கள் தானியங்கி ஏலத்தை இயக்க முடியாது.',
+  'Invalid Amount': 'தவறான தொகை',
+  'Please enter a valid floor amount.': 'சரியான குறைந்தபட்ச தொகையை உள்ளிடவும்.',
+  'Floor Too High': 'குறைந்தபட்ச தொகை மிக அதிகம்',
+  'Floor amount must be lower than current lowest bid': 'குறைந்தபட்ச தொகை தற்போதைய குறைந்த ஏலத்தை விட குறைவாக இருக்க வேண்டும்',
+  'Eligible Member': 'தகுதியான உறுப்பினர்',
+  'Ineligible to Bid': 'ஏலத்தில் பங்கேற்க தகுதியற்றவர்',
+  'You have full clearance to place live bids.': 'நேரடி ஏலத்தில் பங்கேற்க உங்களுக்கு முழு அனுமதி உள்ளது.',
+  'Bidding is restricted for this group.': 'இந்தக் குழுவிற்கு ஏலம் கட்டுப்படுத்தப்பட்டுள்ளது.',
+  'Eligible to Bid': 'ஏலம் கோர தகுதி உள்ளது',
+  'Reconnecting to live auction...': 'நேரடி ஏலத்துடன் மீண்டும் இணைக்கிறது...',
+
+  // Group Cards & Join Group
+  'PAID': 'செலுத்தப்பட்டது',
+  'PENDING': 'நிலுவையில்',
+  'Something went wrong. Please try again.': 'ஏதோ தவறு நடந்துவிட்டது. மீண்டும் முயற்சிக்கவும்.',
+  'Group': 'குழு',
+  'Duration': 'கால அளவு',
+  'Joining...': 'சேர்கிறது...',
+
+  // Chit Plans & Home
+  'Chit Plans': 'சீட்டு திட்டங்கள்',
+  'Hello, ': 'Hello, ',
+  'Popular Plans 🌟': 'பிரபலமான திட்டங்கள் 🌟',
+  'Explore DK Chit Funds': 'DK சீட்டு நிதியை ஆராயுங்கள்',
+  'Get Exclusive Offers and Market Updates': 'பிரத்யேக சலுகைகள் மற்றும் சந்தை செய்திகளைப் பெறுங்கள்',
+  'Join Our WhatsApp Community': 'எங்கள் வாட்ஸ்அப் சமூகத்தில் சேருங்கள்',
+  'Follow Us On Instagram': 'இன்ஸ்டாகிராமில் எங்களைப் பின்தொடருங்கள்',
+  'Your Savings.Insured and Protected.': 'உங்கள் சேமிப்பு. காப்பீடு மற்றும் பாதுகாப்புடன்.',
+  'Certified storage backed by global\nsafety standards': 'உலகளாவிய பாதுகாப்பு தரநிலைகளால்\nஅங்கீகரிக்கப்பட்ட பாதுகாப்பான சேமிப்பு',
+  'Know More': 'மேலும் அறிக',
+  'Invest like\na pro!': 'நிபுணரைப் போல\nமுதலீடு செய்யுங்கள்!',
+  'Trusted by 15 Lakh Indians': '15 லட்சம் இந்தியர்களின் நம்பிக்கை',
+  '© 2025 CHITFUNDS. All rights reserved.': '© 2025 DK சிட் ஃபண்ட்ஸ். அனைத்து உரிமைகளும் பாதுகாக்கப்பட்டவை.',
+
+  // Notifications
+  'Read': 'படித்தவை',
+  'New': 'புதியவை',
+  'No notifications in this tab': 'இந்தப் பிரிவில் அறிவிப்புகள் இல்லை',
+  'Switch tabs or tap refresh to check for new alerts.': 'புதிய அறிவிப்புகளைப் பார்க்க பிரிவை மாற்றவும் அல்லது புதுப்பிக்கவும்.',
+
+  // Account Details / Nominee / Profile
+  'Success': 'வெற்றி',
+  'Loading profile details...': 'சுயவிவர விவரங்கள் ஏற்றப்படுகின்றன...',
+  'Select date of birth': 'பிறந்த தேதியைத் தேர்ந்தெடுக்கவும்',
+  'Select Date': 'தேதியைத் தேர்ந்தெடுக்கவும்',
+  'Enter your street address': 'உங்கள் தெரு முகவரியை உள்ளிடவும்',
+  'Validation Error': 'சரிபார்ப்பு பிழை',
+  'App Feature Guide': 'செயலி வழிகாட்டி',
+
+  // Document Vault
+  'Signature Required': 'கையொப்பம் தேவை',
+  'Please enter your full legal name to execute the digital signature.': 'மின்-கையொப்பமிட உங்கள் முழு சட்டப்பூர்வ பெயரை உள்ளிடவும்.',
+  'Accept Terms': 'விதிமுறைகளை ஏற்கவும்',
+  'Please confirm that you have read and accepted the Chit Funds Act clauses.': 'சீட்டு நிதி சட்ட விதிகளைப் படித்து ஏற்றுக்கொண்டதை உறுதிப்படுத்தவும்.',
+  'E-Sign Complete': 'மின்-கையொப்பம் முடிந்தது',
+  'Your chit enrollment agreement has been digitally signed and sealed with timestamp:': 'உங்கள் சீட்டு சேர்க்கை ஒப்பந்தம் நேர முத்திரையுடன் மின்-கையொப்பமிடப்பட்டது:',
+  'Failed to generate document PDF. Please try again.': 'ஆவண PDF உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
 };
 
 export default ta;

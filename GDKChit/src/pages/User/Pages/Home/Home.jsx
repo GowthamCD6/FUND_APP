@@ -1130,9 +1130,9 @@ const Home = () => {
           <View style={styles.whatsappContent}>
             <View style={styles.whatsappHeaderRow}>
               <View style={styles.whatsappIconCircle}>
-                <WhatsappIcon size={26} color="#25D366" />
+                <WhatsappIcon size={20} color="#25D366" />
               </View>
-              <Text style={styles.whatsappTitle}>
+              <Text style={[styles.whatsappTitle, language === 'ta' && { fontSize: 12.5, lineHeight: 18 }]}>
                 {t('Get Exclusive Offers and Market Updates')}
               </Text>
             </View>
@@ -1216,7 +1216,7 @@ const Home = () => {
 
           {/* Text content area */}
           <View style={styles.insuranceTextContent}>
-            <Text style={styles.insuranceTitle}>
+            <Text style={[styles.insuranceTitle, language === 'ta' && { fontSize: 15.5, lineHeight: 22 }]}>
               {t('Your Savings.Insured and Protected.')}
             </Text>
             <Text style={styles.insuranceSubtitle}>
