@@ -5,8 +5,6 @@ import Join from './Pages/JoinGroup/JoinGroup';
 import GroupCards from './Pages/ChitGroupCard/GroupCards';
 import Auction from './Pages/Auction/Auction';
 import Finance from './Pages/Finance/Finance';
-import DocumentVault from '../Pages/Tools/DocumentVault/DocumentVault';
-import PushNotificationService from '../../../services/PushNotificationService';
 import { useRef } from 'react';
 
 import Header from '../../../components/HeaderComponent/Header';
@@ -18,7 +16,6 @@ const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) =
   const [showGroupCard, setShowGroupCard] = useState(false);
   const [showAuction, setShowAuction] = useState(false);
   const [showFinance, setShowFinance] = useState(false);
-  const [showDocumentVault, setShowDocumentVault] = useState(false);
   const [joinGroupCode, setJoinGroupCode] = useState('');
   const { t, language } = useLanguage();
 
@@ -98,7 +95,6 @@ const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) =
     setShowGroupCard(false);
     setShowAuction(false);
     setShowFinance(false);
-    setShowDocumentVault(false);
     setJoinGroupCode('');
     onClose();
   };
@@ -155,19 +151,6 @@ const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) =
     );
   }
 
-  if (showDocumentVault) {
-    return (
-      <Modal
-        animationType="slide"
-        transparent={false}
-        visible={visible}
-        onRequestClose={() => setShowDocumentVault(false)}
-      >
-        <DocumentVault onBack={() => setShowDocumentVault(false)} />
-      </Modal>
-    );
-  }
-
   return (
     <Modal
       animationType="slide"
@@ -210,22 +193,6 @@ const MoreModal = ({ visible, onClose, selectedGroup, initialGroupCode = '' }) =
                 title={t('Finance & Loan Assistance')}
                 description={t('Fast emergency funding, EMI schemes & daily collection')}
                 onPress={handleFinancePress}
-                language={language}
-              />
-              <MenuItem
-                icon={<MaterialCommunityIcons name="folder-text" size={26} color="#7C3AED" />}
-                title={t('E-Sign & Document Vault')}
-                description={t('Sign agreement and download verified PDF receipts')}
-                onPress={() => setShowDocumentVault(true)}
-                language={language}
-              />
-              <MenuItem
-                icon={<MaterialCommunityIcons name="battery-charging-high" size={26} color="#EAB308" />}
-                title={t('Background Alerts & Autostart')}
-                description={t('Ensure live auctions wake up your device reliably')}
-                onPress={async () => {
-                  await PushNotificationService.openOEMAutostartSettings();
-                }}
                 language={language}
               />
             </View>

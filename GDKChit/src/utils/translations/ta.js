@@ -689,10 +689,6 @@ const ta = {
   // More Modal
   'Finance & Loan Assistance': 'நிதி மற்றும் கடன் உதவி',
   'Fast emergency funding, EMI schemes & daily collection': 'விரைவு அவசர நிதி, மாதத் தவணை திட்டங்கள் & தினசரி வசூல்',
-  'E-Sign & Document Vault': 'மின்-கையொப்பம் & ஆவணப் பெட்டகம்',
-  'Sign agreement and download verified PDF receipts': 'ஒப்பந்தத்தில் கையொப்பமிட்டு சரிபார்க்கப்பட்ட PDF ரசீதுகளைப் பதிவிறக்கவும்',
-  'Background Alerts & Autostart': 'பின்னணி எச்சரிக்கைகள் & தானியங்கி தொடக்கம்',
-  'Ensure live auctions wake up your device reliably': 'நேரடி ஏல அறிவிப்புகள் உங்கள் சாதனத்தில் உடனே வருவதை உறுதிசெய்யவும்',
 
   // Betting Auction
   'Auto-Bid Activated': 'தானியங்கி ஏலம் இயக்கப்பட்டது',
@@ -756,15 +752,6 @@ const ta = {
   'Enter your street address': 'உங்கள் தெரு முகவரியை உள்ளிடவும்',
   'Validation Error': 'சரிபார்ப்பு பிழை',
   'App Feature Guide': 'செயலி வழிகாட்டி',
-
-  // Document Vault
-  'Signature Required': 'கையொப்பம் தேவை',
-  'Please enter your full legal name to execute the digital signature.': 'மின்-கையொப்பமிட உங்கள் முழு சட்டப்பூர்வ பெயரை உள்ளிடவும்.',
-  'Accept Terms': 'விதிமுறைகளை ஏற்கவும்',
-  'Please confirm that you have read and accepted the Chit Funds Act clauses.': 'சீட்டு நிதி சட்ட விதிகளைப் படித்து ஏற்றுக்கொண்டதை உறுதிப்படுத்தவும்.',
-  'E-Sign Complete': 'மின்-கையொப்பம் முடிந்தது',
-  'Your chit enrollment agreement has been digitally signed and sealed with timestamp:': 'உங்கள் சீட்டு சேர்க்கை ஒப்பந்தம் நேர முத்திரையுடன் மின்-கையொப்பமிடப்பட்டது:',
-  'Failed to generate document PDF. Please try again.': 'ஆவண PDF உருவாக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
 };
 
 export default ta;
