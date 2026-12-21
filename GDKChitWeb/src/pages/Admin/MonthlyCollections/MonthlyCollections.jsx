@@ -1099,16 +1099,16 @@ const MonthlyCollections = () => {
           )}
 
           <div className="mc-table-container">
-            <table className="mc-table">
+            <table className="mc-table mc-table-ledger">
               <thead>
                 <tr>
-                  <th style={{ width: 52 }}>#</th>
-                  <th>{t('Member Name')}</th>
-                  <th>{t('Phone')}</th>
-                  <th className="num">{t('Amount Due')}</th>
-                  <th className="num">{t('Paid')}</th>
-                  <th className="num">{t('Balance')}</th>
-                  <th>{t('Status')}</th>
+                  <th className="center" style={{ width: '56px' }}>#</th>
+                  <th style={{ width: '25%' }}>{t('Member Name')}</th>
+                  <th style={{ width: '17%' }}>{t('Phone')}</th>
+                  <th className="num" style={{ width: '14%' }}>{t('Amount Due')}</th>
+                  <th className="num" style={{ width: '13%' }}>{t('Paid')}</th>
+                  <th className="num" style={{ width: '14%' }}>{t('Balance')}</th>
+                  <th className="center" style={{ width: '17%' }}>{t('Status')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1124,16 +1124,16 @@ const MonthlyCollections = () => {
                 ) : (
                   filteredSubscribers.map((s, idx) => (
                     <tr key={s.id || `${s.userId}-${idx}`}>
-                      <td>{idx + 1}</td>
+                      <td className="center" style={{ color: '#6B7A6E', fontWeight: 600 }}>{idx + 1}</td>
                       <td>
                         <strong>{s.name}</strong>
                         {s.status === 'paid' && s.receiptNumber && s.receiptNumber !== '—' && (
-                          <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                          <div style={{ fontSize: 12, color: '#6B7A6E', marginTop: 2 }}>
                             {s.paymentMethod !== '—' ? `${t(s.paymentMethod)} · ` : ''}{s.receiptNumber}
                           </div>
                         )}
                       </td>
-                      <td>{s.phone}</td>
+                      <td style={{ color: '#4A564C', fontVariantNumeric: 'tabular-nums' }}>{s.phone}</td>
                       <td className="num">{formatCurrency(s.dueAmount)}</td>
                       <td className="num">
                         {s.paidAmount > 0 ? (
@@ -1149,7 +1149,7 @@ const MonthlyCollections = () => {
                           <span className="mc-zero-val">₹0</span>
                         )}
                       </td>
-                      <td>
+                      <td className="center">
                         {s.status === 'paid' ? (
                           <span className="mc-badge-status paid">
                             <CheckCircle2 size={12} /> {t('Paid')}
@@ -1177,7 +1177,11 @@ const MonthlyCollections = () => {
                     <td className="num">{formatCurrency(subscriberTotals.due)}</td>
                     <td className="num text-emerald">{formatCurrency(subscriberTotals.paid)}</td>
                     <td className="num text-amber">{formatCurrency(subscriberTotals.balance)}</td>
-                    <td />
+                    <td className="center" style={{ fontSize: 12, color: '#4A564C', fontWeight: 700 }}>
+                      {subscriberTotals.due > 0
+                        ? `${Math.round((subscriberTotals.paid / subscriberTotals.due) * 100)}% ${t('Collected')}`
+                        : '0%'}
+                    </td>
                   </tr>
                 </tfoot>
               )}

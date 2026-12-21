@@ -693,6 +693,17 @@
 .mc-table th.num,
 .mc-table td.num {
   text-align: right;
+  padding-right: 24px;
+}
+
+.mc-table th.center,
+.mc-table td.center {
+  text-align: center;
+}
+
+.mc-table-ledger {
+  table-layout: fixed;
+  min-width: 760px;
 }
 
 .mc-table tbody tr {
