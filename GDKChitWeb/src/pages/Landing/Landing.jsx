@@ -41,19 +41,21 @@ import {
 import { useAuth } from '../../context/AuthContext.jsx';
 import Footer from '../../components/Footer/Footer.jsx';
 import BrandLogo from '../../components/BrandLogo/BrandLogo.jsx';
-import dkChitHeroBusiness from '../../assets/Landing/dk_chit_hero_business.jpg';
-import southIndianFamilyLegacy from '../../assets/Landing/south_indian_family_legacy.png';
-import southIndianBusinessCommunity from '../../assets/Landing/south_indian_business_community.jpg';
-import southIndianKuthuvilakkuCelebration from '../../assets/Landing/south_indian_kuthuvilakku_celebration.jpg';
-import GoldenRangoli from '../../assets/UserHomePage/GoldenRangoli.png';
-import GoldenRangoliWhite from '../../assets/UserHomePage/GoldenRangoli_White.png';
-import RangoliFlankGold from '../../assets/UserHomePage/RangoliFlankGold.png';
-import RangoliFlankGoldWhite from '../../assets/UserHomePage/RangoliFlankGold_White.png';
-import ZoomGoldenRangoli from '../../assets/UserHomePage/ZoomGoldenRangoli.png';
-import ZoomGoldenRangoliWhite from '../../assets/UserHomePage/ZoomGoldenRangoli_White.png';
-import ZoomRangoliGold from '../../assets/UserHomePage/ZoomRangoliGold.png';
-import ZoomRangoliGoldWhite from '../../assets/UserHomePage/ZoomRangoliGold_White.png';
+import { getCloudinaryAsset } from '../../utils/cloudinaryAssetHelper.js';
 import './Landing.css';
+
+const dkChitHeroBusiness = getCloudinaryAsset('Landing/dk_chit_hero_business.jpg');
+const southIndianFamilyLegacy = getCloudinaryAsset('Landing/south_indian_family_legacy.png');
+const southIndianBusinessCommunity = getCloudinaryAsset('Landing/south_indian_business_community.jpg');
+const southIndianKuthuvilakkuCelebration = getCloudinaryAsset('Landing/south_indian_kuthuvilakku_celebration.jpg');
+const GoldenRangoli = getCloudinaryAsset('UserHomePage/GoldenRangoli.png');
+const GoldenRangoliWhite = getCloudinaryAsset('UserHomePage/GoldenRangoli_White.png');
+const RangoliFlankGold = getCloudinaryAsset('UserHomePage/RangoliFlankGold.png');
+const RangoliFlankGoldWhite = getCloudinaryAsset('UserHomePage/RangoliFlankGold_White.png');
+const ZoomGoldenRangoli = getCloudinaryAsset('UserHomePage/ZoomGoldenRangoli.png');
+const ZoomGoldenRangoliWhite = getCloudinaryAsset('UserHomePage/ZoomGoldenRangoli_White.png');
+const ZoomRangoliGold = getCloudinaryAsset('UserHomePage/ZoomRangoliGold.png');
+const ZoomRangoliGoldWhite = getCloudinaryAsset('UserHomePage/ZoomRangoliGold_White.png');
 
 const STAR_PATH = "M 50 5 C 50 32 68 50 95 50 C 68 50 50 68 50 95 C 50 68 32 50 5 50 C 32 50 50 32 50 5 Z";
 

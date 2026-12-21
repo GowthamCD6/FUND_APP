@@ -1,54 +1,53 @@
-import React from 'react';
+import React, { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { Loader2 as RiLoader4Line } from 'lucide-react';
 import DefaultSidebar from '../components/Sidebar/DefaultSidebar.jsx';
 
-// ── Admin Pages ──
-import AdminTool from '../pages/Admin/AdminTools/AdminTool.jsx';
-import AddUser from "../pages/Admin/AdminTools/AddUser/AddUser.jsx";
-import CreateGroup from "../pages/Admin/CreateGroup/CreateGroup.jsx";
-import Dashboard from '../pages/Admin/Dashboard/Dashboard.jsx';
-import ManageGroups from '../pages/Admin/ManageGroup/ManageGroups.jsx';
-import ManageUsers from "../pages/Admin/ManageUser/ManageUsers.jsx";
-import Reports from '../pages/Admin/Reports/Reports.jsx';
-import Chat from '../pages/Admin/Chat/Chat.jsx';
-import UserLocation from '../pages/Admin/UserLocation/UserLocation.jsx';
-import Auction from '../pages/Admin/Auction/Auction.jsx';
-import BlockUser from '../pages/Admin/BlockUser/BlockUser.jsx';
-import PasswordManagement from '../pages/Admin/PasswordManagement/PasswordManagement.jsx';
-import Settings from '../pages/Admin/Settings/Settings.jsx';
-import Defaulters from '../pages/Admin/Defaulters/Defaulters.jsx';
-import DataExportPage from '../pages/Admin/AdminTools/DataExport/DataExportPage.jsx';
-import OtpRequestsPage from '../pages/Admin/AdminTools/OtpRequests/OtpRequestsPage.jsx';
-import AuctionSettingsPage from '../pages/Admin/AdminTools/AuctionSettings/AuctionSettingsPage.jsx';
-import OfficeLocationPage from '../pages/Admin/AdminTools/OfficeLocation/OfficeLocationPage.jsx';
-import DeviceRevocationPage from '../pages/Admin/AdminTools/DeviceRevocation/DeviceRevocationPage.jsx';
-import MonthlyCollections from '../pages/Admin/MonthlyCollections/MonthlyCollections.jsx';
+// ── Admin Pages (lazy-loaded inside persistent sidebar/topbar shell) ──
+const AdminTool = lazy(() => import('../pages/Admin/AdminTools/AdminTool.jsx'));
+const AddUser = lazy(() => import('../pages/Admin/AdminTools/AddUser/AddUser.jsx'));
+const CreateGroup = lazy(() => import('../pages/Admin/CreateGroup/CreateGroup.jsx'));
+const Dashboard = lazy(() => import('../pages/Admin/Dashboard/Dashboard.jsx'));
+const ManageGroups = lazy(() => import('../pages/Admin/ManageGroup/ManageGroups.jsx'));
+const ManageUsers = lazy(() => import('../pages/Admin/ManageUser/ManageUsers.jsx'));
+const Reports = lazy(() => import('../pages/Admin/Reports/Reports.jsx'));
+const Chat = lazy(() => import('../pages/Admin/Chat/Chat.jsx'));
+const UserLocation = lazy(() => import('../pages/Admin/UserLocation/UserLocation.jsx'));
+const Auction = lazy(() => import('../pages/Admin/Auction/Auction.jsx'));
+const BlockUser = lazy(() => import('../pages/Admin/BlockUser/BlockUser.jsx'));
+const PasswordManagement = lazy(() => import('../pages/Admin/PasswordManagement/PasswordManagement.jsx'));
+const Settings = lazy(() => import('../pages/Admin/Settings/Settings.jsx'));
+const Defaulters = lazy(() => import('../pages/Admin/Defaulters/Defaulters.jsx'));
+const DataExportPage = lazy(() => import('../pages/Admin/AdminTools/DataExport/DataExportPage.jsx'));
+const OtpRequestsPage = lazy(() => import('../pages/Admin/AdminTools/OtpRequests/OtpRequestsPage.jsx'));
+const AuctionSettingsPage = lazy(() => import('../pages/Admin/AdminTools/AuctionSettings/AuctionSettingsPage.jsx'));
+const OfficeLocationPage = lazy(() => import('../pages/Admin/AdminTools/OfficeLocation/OfficeLocationPage.jsx'));
+const DeviceRevocationPage = lazy(() => import('../pages/Admin/AdminTools/DeviceRevocation/DeviceRevocationPage.jsx'));
+const MonthlyCollections = lazy(() => import('../pages/Admin/MonthlyCollections/MonthlyCollections.jsx'));
 
-// ── User Pages ──
-import UserHome from '../pages/User/Home/Home.jsx';
-import Portfolio from '../pages/User/Portfolio/Portfolio.jsx';
-import UserProfile from '../pages/User/Profile/Profile.jsx';
-import UserChat from '../pages/User/Chat/UserChat.jsx';
-import UserNotifications from '../pages/User/Notifications/Notifications.jsx';
+// ── User Pages (lazy-loaded inside persistent sidebar/topbar shell) ──
+const UserHome = lazy(() => import('../pages/User/Home/Home.jsx'));
+const Portfolio = lazy(() => import('../pages/User/Portfolio/Portfolio.jsx'));
+const UserProfile = lazy(() => import('../pages/User/Profile/Profile.jsx'));
+const UserChat = lazy(() => import('../pages/User/Chat/UserChat.jsx'));
+const UserNotifications = lazy(() => import('../pages/User/Notifications/Notifications.jsx'));
 
 // ── User Chit Pages ──
-import JoinGroup from '../pages/User/JoinGroup/JoinGroup.jsx';
-import GroupCard from '../pages/User/GroupCard/GroupCard.jsx';
-import UserAuction from '../pages/User/Auction/Auction.jsx';
-import Finance from '../pages/User/Finance/Finance.jsx';
+const JoinGroup = lazy(() => import('../pages/User/JoinGroup/JoinGroup.jsx'));
+const GroupCard = lazy(() => import('../pages/User/GroupCard/GroupCard.jsx'));
+const UserAuction = lazy(() => import('../pages/User/Auction/Auction.jsx'));
+const Finance = lazy(() => import('../pages/User/Finance/Finance.jsx'));
 
 // ── User Profile Sub-Pages ──
-import AccountDetails from '../pages/User/Profile/Pages/AccountDetails.jsx';
-import NomineeDetails from '../pages/User/Profile/Pages/NomineeDetails.jsx';
-import SecurityPermission from '../pages/User/Profile/Pages/SecurityPermission.jsx';
-import MyLocation from '../pages/User/Profile/Pages/MyLocation.jsx';
-import AdminLocation from '../pages/User/Profile/Pages/AdminLocation.jsx';
-import PrivacyPolicy from '../pages/User/Profile/Pages/PrivacyPolicy.jsx';
-import HelpSupport from '../pages/User/Profile/Pages/HelpSupport.jsx';
-import OTPRequests from '../pages/User/Profile/Pages/OTPRequests.jsx';
-import LanguageSettings from '../pages/User/Profile/Pages/LanguageSettings.jsx';
+const AccountDetails = lazy(() => import('../pages/User/Profile/Pages/AccountDetails.jsx'));
+const NomineeDetails = lazy(() => import('../pages/User/Profile/Pages/NomineeDetails.jsx'));
+const SecurityPermission = lazy(() => import('../pages/User/Profile/Pages/SecurityPermission.jsx'));
+const MyLocation = lazy(() => import('../pages/User/Profile/Pages/MyLocation.jsx'));
+const AdminLocation = lazy(() => import('../pages/User/Profile/Pages/AdminLocation.jsx'));
+const PrivacyPolicy = lazy(() => import('../pages/User/Profile/Pages/PrivacyPolicy.jsx'));
+const HelpSupport = lazy(() => import('../pages/User/Profile/Pages/HelpSupport.jsx'));
+const OTPRequests = lazy(() => import('../pages/User/Profile/Pages/OTPRequests.jsx'));
+const LanguageSettings = lazy(() => import('../pages/User/Profile/Pages/LanguageSettings.jsx'));
 
 // ── Public Pages ──
 import Landing from '../pages/Landing/Landing.jsx';
@@ -56,29 +55,19 @@ import Login, { NotAuthorized, NotFound } from '../pages/Login/Login.jsx';
 import TermsAndConditions from '../pages/Legal/TermsAndConditions.jsx';
 import PublicPrivacyPolicy from '../pages/Legal/PrivacyPolicy.jsx';
 
-/* ── Loading Spinner ── */
-const LoadingScreen = () => (
-  <div className="page center">
-    <div className="panel" style={{ textAlign: 'center' }}>
-      <RiLoader4Line size={40} color="#059669" style={{ animation: 'spin 1s linear infinite', marginBottom: 12 }} />
-      <p style={{ color: 'var(--muted)' }}>Loading session...</p>
-    </div>
-  </div>
-);
-
-/* ── Admin Protected Route ── */
+/* ── Admin Protected Route (keeps sidebar/topbar mounted while session verifies) ── */
 const AdminRoute = ({ children }) => {
   const { status, user, isAdminRole } = useAuth();
-  if (status === 'loading') return <LoadingScreen />;
+  if (status === 'loading') return children;
   if (status !== 'authed' || !user) return <Navigate to="/login" replace />;
   if (!isAdminRole(user?.role)) return <Navigate to="/unauthorized" replace />;
   return children;
 };
 
-/* ── User Protected Route ── */
+/* ── User Protected Route (keeps sidebar/topbar mounted while session verifies) ── */
 const UserRoute = ({ children }) => {
   const { status, user } = useAuth();
-  if (status === 'loading') return <LoadingScreen />;
+  if (status === 'loading') return children;
   if (status !== 'authed' || !user) return <Navigate to="/login" replace />;
   return children;
 };

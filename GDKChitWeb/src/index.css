@@ -1934,7 +1934,7 @@ textarea {
 }
 
 .auth-image {
-  background-image: url('./assets/login-bg.png');
+  background-image: url('https://res.cloudinary.com/fusr9o7o/image/upload/f_auto,q_auto/v1797866227/fundapp/assets/login-bg.jpg');
   background-size: cover;
   background-position: center;
   position: relative;
