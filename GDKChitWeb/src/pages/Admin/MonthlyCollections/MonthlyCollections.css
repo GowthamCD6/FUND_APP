@@ -151,53 +151,62 @@
 .mc-search-icon {
   position: absolute;
   left: 10px;
-  color: #64748b;
+  color: #6B7A6E;
   pointer-events: none;
 }
 
 .mc-select {
   height: 38px;
   padding: 0 12px 0 32px;
-  border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #DCE3DC;
+  background: #F8FAF8;
   font-size: 13.5px;
   font-weight: 600;
-  color: #0f172a;
+  color: #0B140E;
   outline: none;
   cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.mc-select:hover,
+.mc-search-input:hover {
+  background: #ffffff;
+  border-color: #C2CEC2;
 }
 
 .mc-select:focus,
 .mc-search-input:focus {
-  border-color: #2E7D32;
+  background: #ffffff;
+  border-color: #1B3322;
+  box-shadow: 0 0 0 3px rgba(27, 51, 34, 0.08);
 }
 
 .mc-search-input {
   height: 38px;
-  width: 215px;
+  width: 225px;
   padding: 0 30px 0 34px;
-  border-radius: 6px;
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #DCE3DC;
+  background: #F8FAF8;
   font-size: 13.5px;
   font-weight: 500;
-  color: #0f172a;
+  color: #0B140E;
   outline: none;
   box-sizing: border-box;
-  transition: border-color 0.15s ease;
+  transition: all 0.16s ease;
 }
 
 .mc-search-input::placeholder {
-  color: #64748b;
+  color: #7A887D;
 }
 
 .mc-search-clear {
   position: absolute;
   right: 7px;
   border: none;
-  background: #f1f5f9;
-  color: #475569;
+  background: #E8ECE8;
+  color: #4A564C;
   cursor: pointer;
   width: 20px;
   height: 20px;
@@ -208,30 +217,30 @@
 }
 
 .mc-search-clear:hover {
-  background: #e2e8f0;
-  color: #0f172a;
+  background: #DCE3DC;
+  color: #0B140E;
 }
 
 .mc-btn-secondary {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 0 16px;
+  padding: 0 15px;
   height: 38px;
-  border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  border: 1px solid #DCE3DC;
+  border-radius: 8px;
   background: #ffffff;
-  color: #0f172a;
+  color: #1B3322;
   font-weight: 600;
   font-size: 13.5px;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: all 0.16s ease;
 }
 
 .mc-btn-secondary:hover:not(:disabled) {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: #F4F7F4;
+  border-color: #C2CEC2;
 }
 
 .mc-btn-primary {
@@ -241,18 +250,18 @@
   padding: 0 16px;
   height: 38px;
   border: none;
-  border-radius: 6px;
-  background: #2E7D32;
+  border-radius: 8px;
+  background: #1B3322;
   color: #ffffff;
   font-weight: 600;
   font-size: 13.5px;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.15s ease;
+  transition: all 0.16s ease;
 }
 
 .mc-btn-primary:hover:not(:disabled) {
-  background: #1B3322;
+  background: #2E7D32;
 }
 
 .mc-btn-primary:disabled,
@@ -303,17 +312,19 @@
   background: #ffffff;
   border: 1px solid #DCE3DC;
   border-radius: 12px;
-  padding: 14px 18px;
+  padding: 15px 18px;
   display: flex;
   align-items: center;
   gap: 14px;
   text-align: left;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+  box-shadow: 0 1px 2px rgba(27, 51, 34, 0.03);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .mc-stat-card:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  border-color: #B4C6B6;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(27, 51, 34, 0.06);
 }
 
 .mc-stat-icon-wrap {
@@ -324,12 +335,13 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+  border: 1px solid transparent;
 }
 
-.mc-stat-icon-wrap.green { background: #EBF3ED; color: #1B5E20; }
-.mc-stat-icon-wrap.emerald { background: #dcfce7; color: #15803d; }
-.mc-stat-icon-wrap.amber { background: #fef3c7; color: #d97706; }
-.mc-stat-icon-wrap.purple { background: #f3e8ff; color: #7c3aed; }
+.mc-stat-icon-wrap.green { background: #EBF3ED; color: #1B3322; border-color: #D2E3D4; }
+.mc-stat-icon-wrap.emerald { background: #EBF3ED; color: #2E7D32; border-color: #C8E6C9; }
+.mc-stat-icon-wrap.amber { background: #F8F4EE; color: #8C5A32; border-color: #EDE1D1; }
+.mc-stat-icon-wrap.purple { background: #F1F4F1; color: #1B3322; border-color: #DCE3DC; }
 
 .mc-stat-info {
   display: flex;
@@ -338,11 +350,11 @@
 }
 
 .mc-stat-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  color: #64748b;
+  color: #6B7A6E;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   margin-bottom: 3px;
   white-space: nowrap;
   overflow: hidden;
@@ -352,7 +364,7 @@
 .mc-stat-value {
   font-size: 21px;
   font-weight: 800;
-  color: #0f172a;
+  color: #0B140E;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
@@ -360,30 +372,30 @@
 .mc-stat-sub {
   font-size: 12.5px;
   font-weight: 500;
-  color: #64748b;
+  color: #6B7A6E;
   margin-top: 3px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.text-emerald { color: #059669 !important; }
-.text-amber { color: #d97706 !important; }
-.text-purple { color: #7c3aed !important; }
-.text-red { color: #dc2626 !important; }
+.text-emerald { color: #2E7D32 !important; }
+.text-amber { color: #8C5A32 !important; }
+.text-purple { color: #1B3322 !important; }
+.text-red { color: #B91C1C !important; }
 
-/* ── 3. Unified Content Card (mirrors rp-table-container) ── */
+/* ── 3. Unified Content Card (mirrors def-table-card) ── */
 .mc-table-card {
   background: #ffffff;
   border-radius: 12px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  border: 1px solid #DCE3DC;
+  box-shadow: 0 1px 2px rgba(27, 51, 34, 0.03);
   overflow: hidden;
 }
 
 .mc-card-topbar {
   padding: 12px 18px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #E8ECE8;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -425,20 +437,20 @@
   align-items: center;
   gap: 7px;
   padding: 6px 13px;
-  border-radius: 6px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #F8FAF8;
+  border: 1px solid #DCE3DC;
   font-size: 13.5px;
   font-weight: 600;
-  color: #334155;
+  color: #333D35;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s ease;
 }
 
 .mc-group-chip:hover {
-  border-color: #cbd5e1;
-  background: #f1f5f9;
+  border-color: #B4C6B6;
+  background: #F1F4F1;
 }
 
 .mc-group-chip.active {
@@ -450,12 +462,12 @@
 .mc-chip-amount {
   font-size: 12px;
   font-weight: 600;
-  color: #64748b;
+  color: #6B7A6E;
   font-variant-numeric: tabular-nums;
 }
 
 .mc-group-chip.active .mc-chip-amount {
-  color: #cbd5e1;
+  color: #C8DEC9;
 }
 
 .mc-card-topbar-right {
@@ -469,34 +481,34 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  background: #f1f5f9;
+  background: #F1F4F1;
   padding: 3px;
-  border-radius: 7px;
-  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  border: 1px solid #E2E7E2;
 }
 
 .mc-filter-pill {
   border: none;
   background: transparent;
-  color: #475569;
+  color: #4A564C;
   font-size: 12.5px;
   font-weight: 600;
   padding: 5px 12px;
-  border-radius: 5px;
+  border-radius: 6px;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.14s ease;
 }
 
 .mc-filter-pill:hover {
-  color: #0f172a;
+  color: #0B140E;
 }
 
 .mc-filter-pill.active {
   background: #ffffff;
   color: #1B3322;
   font-weight: 700;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px rgba(27, 51, 34, 0.08);
 }
 
 .mc-btn-calc-launch {
@@ -505,10 +517,10 @@
   gap: 5px;
   background: #ffffff;
   color: #1B3322;
-  border: 1px solid #cbd5e1;
+  border: 1px solid #DCE3DC;
   height: 30px;
   padding: 0 11px;
-  border-radius: 6px;
+  border-radius: 7px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
@@ -524,14 +536,14 @@
 /* Slim Group Summary Strip (flat row, zero inner nested cards) */
 .mc-group-meta-strip {
   padding: 11px 18px;
-  background: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
+  background: #F8FAF8;
+  border-bottom: 1px solid #DCE3DC;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   font-size: 13.5px;
-  color: #475569;
+  color: #4A564C;
 }
 
 .mc-meta-inline {
@@ -549,21 +561,24 @@
 
 .mc-meta-name {
   font-weight: 700;
-  color: #0f172a;
+  color: #0B140E;
   font-size: 15px;
 }
 
 .mc-status-pill {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
-  background: #dcfce7;
-  color: #15803d;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: #EBF3ED;
+  color: #1B3322;
+  border: 1px solid #C8DEC9;
   padding: 2px 9px;
   border-radius: 999px;
 }
 
 .mc-meta-sep {
-  color: #cbd5e1;
+  color: #C2CEC2;
 }
 
 .mc-meta-metrics {
@@ -577,7 +592,7 @@
 
 .mc-table-title-bar {
   padding: 14px 18px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #DCE3DC;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -588,12 +603,12 @@
   margin: 0;
   font-size: 16.5px;
   font-weight: 700;
-  color: #0f172a;
+  color: #0B140E;
 }
 
 .mc-table-subtitle {
   font-size: 13px;
-  color: #64748b;
+  color: #6B7A6E;
   display: block;
   margin-top: 2px;
 }
@@ -601,8 +616,9 @@
 .mc-table-counter {
   font-size: 12.5px;
   font-weight: 700;
-  background: #f1f5f9;
-  color: #334155;
+  background: #F1F4F1;
+  color: #1B3322;
+  border: 1px solid #DCE3DC;
   padding: 5px 12px;
   border-radius: 999px;
   white-space: nowrap;
@@ -654,21 +670,21 @@
 }
 
 .mc-table th {
-  background: #f8fafc;
+  background: #F4F7F4;
   padding: 13px 16px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
-  color: #64748b;
+  color: #6B7A6E;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #DCE3DC;
   white-space: nowrap;
 }
 
 .mc-table td {
   padding: 14px 16px;
-  border-bottom: 1px solid #f1f5f9;
-  color: #0f172a;
+  border-bottom: 1px solid #EDF2ED;
+  color: #0B140E;
   font-size: 14px;
   white-space: nowrap;
   vertical-align: middle;
@@ -684,16 +700,16 @@
 }
 
 .mc-table tbody tr:hover {
-  background: #f8fafc;
+  background: #F7FAF7;
 }
 
 .mc-table tfoot tr.mc-tfoot-row td {
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  background: #F4F7F4;
+  border-top: 1px solid #DCE3DC;
   border-bottom: none;
   font-weight: 700;
-  color: #0f172a;
-  padding: 12px;
+  color: #0B140E;
+  padding: 12px 16px;
 }
 
 .mc-cell-period {
@@ -715,13 +731,13 @@
 }
 
 .mc-collected-val {
-  color: #059669;
-  font-weight: 600;
+  color: #2E7D32;
+  font-weight: 700;
 }
 
 .mc-pending-val {
-  color: #d97706;
-  font-weight: 600;
+  color: #8C5A32;
+  font-weight: 700;
 }
 
 .mc-zero-val {
