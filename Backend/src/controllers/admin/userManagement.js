@@ -67,15 +67,6 @@ exports.addUser = async (req, res) => {
         }
 
         // Log audit event
-        // Revoke active sessions if role or active flag changed
-        if ((oldUser.role || '').toLowerCase() !== (roleVal || '').toLowerCase() || (isActive !== undefined && !isActive)) {
-            await db.promise().query(
-                `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'ACCOUNT_ROLE_OR_STATUS_UPDATED' WHERE user_id = ? AND is_revoked = 0`,
-                [targetUserId]
-            ).catch(() => {});
-            await db.promise().query('DELETE FROM refresh_tokens WHERE user_id = ?', [targetUserId]).catch(() => {});
-        }
-
         await logAuditEvent(req, {
             actionType: 'INSERT',
             tableName: 'users',
@@ -191,15 +182,6 @@ exports.deleteUser = async (req, res) => {
         await db.promise().query('DELETE FROM refresh_tokens WHERE user_id = ?', [userId]).catch(() => {});
 
         // Log audit event
-        // Revoke active sessions if role or active flag changed
-        if ((oldUser.role || '').toLowerCase() !== (roleVal || '').toLowerCase() || (isActive !== undefined && !isActive)) {
-            await db.promise().query(
-                `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'ACCOUNT_ROLE_OR_STATUS_UPDATED' WHERE user_id = ? AND is_revoked = 0`,
-                [targetUserId]
-            ).catch(() => {});
-            await db.promise().query('DELETE FROM refresh_tokens WHERE user_id = ?', [targetUserId]).catch(() => {});
-        }
-
         await logAuditEvent(req, {
             actionType: 'DELETE',
             tableName: 'users',
@@ -377,15 +359,6 @@ exports.updatePassword = async (req, res) => {
         await db.promise().query('DELETE FROM refresh_tokens WHERE user_id = ?', [userId]).catch(() => {});
 
         // Log audit event
-        // Revoke active sessions if role or active flag changed
-        if ((oldUser.role || '').toLowerCase() !== (roleVal || '').toLowerCase() || (isActive !== undefined && !isActive)) {
-            await db.promise().query(
-                `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'ACCOUNT_ROLE_OR_STATUS_UPDATED' WHERE user_id = ? AND is_revoked = 0`,
-                [targetUserId]
-            ).catch(() => {});
-            await db.promise().query('DELETE FROM refresh_tokens WHERE user_id = ?', [targetUserId]).catch(() => {});
-        }
-
         await logAuditEvent(req, {
             actionType: 'UPDATE',
             tableName: 'users',
@@ -451,15 +424,6 @@ exports.resetPassword = async (req, res) => {
         await db.promise().query('DELETE FROM refresh_tokens WHERE user_id = ?', [userId]).catch(() => {});
 
         // Log audit event
-        // Revoke active sessions if role or active flag changed
-        if ((oldUser.role || '').toLowerCase() !== (roleVal || '').toLowerCase() || (isActive !== undefined && !isActive)) {
-            await db.promise().query(
-                `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'ACCOUNT_ROLE_OR_STATUS_UPDATED' WHERE user_id = ? AND is_revoked = 0`,
-                [targetUserId]
-            ).catch(() => {});
-            await db.promise().query('DELETE FROM refresh_tokens WHERE user_id = ?', [targetUserId]).catch(() => {});
-        }
-
         await logAuditEvent(req, {
             actionType: 'UPDATE',
             tableName: 'users',
@@ -604,15 +568,6 @@ exports.blockUser = async (req, res) => {
         await db.promise().query('DELETE FROM refresh_tokens WHERE user_id = ?', [userId]).catch(() => {});
 
         // Log audit event
-        // Revoke active sessions if role or active flag changed
-        if ((oldUser.role || '').toLowerCase() !== (roleVal || '').toLowerCase() || (isActive !== undefined && !isActive)) {
-            await db.promise().query(
-                `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'ACCOUNT_ROLE_OR_STATUS_UPDATED' WHERE user_id = ? AND is_revoked = 0`,
-                [targetUserId]
-            ).catch(() => {});
-            await db.promise().query('DELETE FROM refresh_tokens WHERE user_id = ?', [targetUserId]).catch(() => {});
-        }
-
         await logAuditEvent(req, {
             actionType: 'UPDATE',
             tableName: 'users',
@@ -656,15 +611,6 @@ exports.unblockUser = async (req, res) => {
         await db.promise().query('DELETE FROM refresh_tokens WHERE user_id = ?', [userId]).catch(() => {});
 
         // Log audit event
-        // Revoke active sessions if role or active flag changed
-        if ((oldUser.role || '').toLowerCase() !== (roleVal || '').toLowerCase() || (isActive !== undefined && !isActive)) {
-            await db.promise().query(
-                `UPDATE user_sessions SET is_revoked = 1, revoked_reason = 'ACCOUNT_ROLE_OR_STATUS_UPDATED' WHERE user_id = ? AND is_revoked = 0`,
-                [targetUserId]
-            ).catch(() => {});
-            await db.promise().query('DELETE FROM refresh_tokens WHERE user_id = ?', [targetUserId]).catch(() => {});
-        }
-
         await logAuditEvent(req, {
             actionType: 'UPDATE',
             tableName: 'users',
