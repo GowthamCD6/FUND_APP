@@ -2027,7 +2027,7 @@
    ══════════════════════════════════════════════════════════════════ */
 .lx-story {
   position: relative;
-  height: 270vh;
+  height: 420vh;
   background: var(--lx-white);
 }
 
@@ -2054,7 +2054,7 @@
   overflow: hidden;
   background: var(--lx-navy);
   clip-path: inset(100% 0 0 0);
-  transition: clip-path 1.6s var(--lx-ease-io);
+  transition: clip-path 0.9s var(--lx-ease-io);
 }
 
 .lx-story__shot[data-index='1'] {
@@ -2088,8 +2088,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.22);
-  transition: transform 2.4s var(--lx-ease);
+  transform: scale(1.16);
+  transition: transform 1.4s var(--lx-ease);
 }
 
 .lx-story[data-step='0'] .lx-story__shot[data-index='0'],
@@ -5544,4 +5544,84 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: #c8a45d;
+}
+
+/* ══════════════════════════════════════════════════════════════════
+   LARGE DESKTOP & ULTRAWIDE SCALING (>= 1536px / >= 1920px)
+   Scales containers, images, animations, and grids proportionally
+   while preserving the exact layout and text readability.
+   ══════════════════════════════════════════════════════════════════ */
+@media (min-width: 1536px) {
+  .lx-nav__inner,
+  .lx-story__sticky,
+  .lx-stats__sticky {
+    max-width: min(1660px, 90vw);
+  }
+
+  .lx-story__sticky {
+    gap: clamp(44px, 4.8vw, 100px);
+  }
+
+  .lx-story__media {
+    height: min(74vh, 760px);
+  }
+
+  .lx-stats__viz {
+    width: min(100%, 64vh, 660px);
+  }
+
+  .lx-features__head,
+  .lx-features__stack,
+  .lx-timeline__inner,
+  .lx-faq__inner {
+    max-width: min(1480px, 86vw);
+  }
+
+  .lx-contact__inner {
+    max-width: min(1540px, 88vw);
+  }
+
+  .lx-testimonials__trust-bar {
+    max-width: min(1400px, 84vw);
+  }
+
+  .lx-fcard {
+    min-height: min(68vh, 660px);
+  }
+}
+
+@media (min-width: 1920px) {
+  .lx-nav__inner,
+  .lx-story__sticky,
+  .lx-stats__sticky {
+    max-width: min(1840px, 88vw);
+  }
+
+  .lx-story__sticky {
+    gap: clamp(56px, 5vw, 120px);
+  }
+
+  .lx-story__media {
+    height: min(76vh, 840px);
+  }
+
+  .lx-stats__viz {
+    width: min(100%, 68vh, 760px);
+  }
+
+  .lx-features__head,
+  .lx-features__stack,
+  .lx-timeline__inner,
+  .lx-faq__inner,
+  .lx-contact__inner {
+    max-width: min(1680px, 85vw);
+  }
+
+  .lx-testimonials__trust-bar {
+    max-width: min(1560px, 82vw);
+  }
+
+  .lx-fcard {
+    min-height: min(70vh, 740px);
+  }
 }
